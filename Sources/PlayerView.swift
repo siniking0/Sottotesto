@@ -28,74 +28,37 @@ struct MiniPlayer: View {
     }
 }
 
-private extension View {
-    /// Avvisa quando la pagina è scesa oltre un certo punto.
-    @ViewBuilder
-    func whenBelow(_ limit: CGFloat, _ f: @escaping (Bool) -> Void) -> some View {
-        if #available(iOS 18.0, *) {
-            self.onScrollGeometryChange(for: Bool.self, of: { $0.contentOffset.y + $0.contentInsets.top > limit }, action: { _, now in f(now) })
-        } else {
-            self
-        }
-    }
-}
-
-/// Sta fuori dallo stato della pagina: cambiarlo mentre trascini non deve ridisegnare niente.
-@MainActor
-final class LyricScroll {
-    var manualUntil = Date.distantPast
-}
-
-/// Copertina e comandi in alto; scorrendo, testo e crediti.
+/// Copertina, comandi, riquadro del testo e crediti. Il testo intero si apre a parte.
 struct PlayerView: View {
     @EnvironmentObject var library: Library
     @EnvironmentObject var player: Player
+    @EnvironmentObject var theme: Theme
     @Environment(\.dismiss) private var dismiss
     @State private var editing = false
-    @State private var down = false
-    @State private var scroll = LyricScroll()
+    @State private var big = false
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 16) {
-                    hero.id("inizio")
-                    ControlsView().padding(16).glass(RoundedRectangle(cornerRadius: 28, style: .continuous))
-                    LyricsView(editing: $editing, follow: down, proxy: proxy, scroll: scroll).id("testo")
-                    if let s = player.current { CreditsView(song: library.songs.first { $0.id == s.id } ?? s) }
-                }
-                .padding(20)
-                .background {
-                    // Fino a iOS 17 la posizione si legge così.
-                    if #unavailable(iOS 18.0) {
-                        GeometryReader { g in
-                            Color.clear.onChange(of: g.frame(in: .named("player")).minY < -430) { d in moved(d) }
-                        }
-                    }
-                }
+        ScrollView(showsIndicators: false) {
+            VStack(spacing: 16) {
+                hero
+                ControlsView().padding(16).glass(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                LyricsBox(editing: $editing, big: $big)
+                if let s = player.current { CreditsView(song: library.songs.first { $0.id == s.id } ?? s) }
             }
-            .coordinateSpace(name: "player")
-            .whenBelow(430) { d in moved(d) }
-            // Se scorri a mano, il testo aspetta 4 secondi prima di tornare alla riga giusta.
-            .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { _ in scroll.manualUntil = Date().addingTimeInterval(4) })
-            .safeAreaInset(edge: .bottom) { if down { CompactControls().transition(.move(edge: .bottom).combined(with: .opacity)) } }
-            .onChange(of: player.current?.id) { _ in if !down { proxy.scrollTo("inizio", anchor: .top) } }
-            #if DEBUG
-            .task {
-                guard ProcessInfo.processInfo.arguments.contains("testo") else { return }
-                try? await Task.sleep(nanoseconds: 1_500_000_000)
-                proxy.scrollTo("testo", anchor: .top)
-            }
-            #endif
+            .padding(20)
         }
         .background { Backdrop().ignoresSafeArea() }
         .sheet(isPresented: $editing) { if let s = player.current { LyricsEditor(song: s) } }
+        .fullScreenCover(isPresented: $big) { BigLyrics().tint(theme.color).preferredColorScheme(.dark) }
         .presentationDragIndicator(.visible)
         .onChange(of: player.current == nil) { gone in if gone { dismiss() } }
-    }
-
-    private func moved(_ d: Bool) {
-        if d != down { withAnimation(.easeInOut(duration: 0.2)) { down = d } }
+        #if DEBUG
+        .task {
+            guard ProcessInfo.processInfo.arguments.contains("testo") else { return }
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            big = true
+        }
+        #endif
     }
 
     private var place: String {
@@ -196,22 +159,61 @@ struct CreditsView: View {
     }
 }
 
-struct ControlsView: View {
+/// Barra della posizione. Mentre trascini si ridisegna solo lei; l'audio si sposta una volta, quando lasci.
+struct SeekBar: View {
     @EnvironmentObject var theme: Theme
     @EnvironmentObject var player: Player
     @EnvironmentObject var clock: Clock
     @State private var dragging: Double?
+    @State private var from = 0.0
 
     var body: some View {
-        VStack(spacing: 12) {
-            Slider(value: Binding(get: { dragging ?? clock.time }, set: { dragging = $0 }), in: 0...max(player.duration, 1)) { active in
-                if !active, let d = dragging { player.seek(d); dragging = nil }
-            }.accessibilityLabel("Posizione")
+        let total = max(player.duration, 1)
+        let now = min(max(dragging ?? clock.time, 0), total)
+        VStack(spacing: 2) {
+            GeometryReader { g in
+                let w = max(g.size.width, 1)
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.white.opacity(0.2))
+                    Capsule().fill(theme.color).frame(width: w * now / total)
+                }
+                .frame(height: dragging == nil ? 6 : 12)
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .highPriorityGesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { v in
+                            if dragging == nil {
+                                // Toccando la barra si va subito li'; poi si segue il dito.
+                                from = v.startLocation.x / w * total
+                            }
+                            dragging = min(max(from + v.translation.width / w * total, 0), total)
+                        }
+                        .onEnded { _ in if let d = dragging { player.seek(d); dragging = nil } }
+                )
+                .animation(.easeOut(duration: 0.15), value: dragging == nil)
+            }
+            .frame(height: 34)
             HStack {
-                Text(TextTools.time(dragging ?? clock.time))
+                Text(TextTools.time(now))
                 Spacer()
                 Text(TextTools.time(player.duration))
             }.font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Posizione")
+        .accessibilityValue(TextTools.time(now))
+        .accessibilityAdjustableAction { d in player.seek(now + (d == .increment ? 10 : -10)) }
+    }
+}
+
+struct ControlsView: View {
+    @EnvironmentObject var theme: Theme
+    @EnvironmentObject var player: Player
+
+    var body: some View {
+        VStack(spacing: 12) {
+            SeekBar()
             HStack {
                 icon("shuffle", "Casuale", on: player.shuffle) { player.toggleShuffle() }
                 Spacer()
@@ -233,22 +235,71 @@ struct ControlsView: View {
     }
 }
 
-struct LyricsView: View {
+/// Le righe del testo. Si ridisegnano solo quando cambia la riga, non cinque volte al secondo.
+struct LyricLines: View {
     @EnvironmentObject var theme: Theme
     @EnvironmentObject var player: Player
-    @Binding var editing: Bool
-    let follow: Bool
-    let proxy: ScrollViewProxy
-    let scroll: LyricScroll
-    @State private var genius = false
+    let big: Bool
     @State private var active: Int?
+    @State private var waitUntil = Date.distantPast
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        ScrollViewReader { proxy in
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: big ? 20 : 12) {
+                    ForEach(player.lyrics.lines) { l in
+                        Text(l.text.isEmpty ? " " : l.text)
+                            .font(big ? (player.lyrics.isSynced ? .largeTitle.bold() : .title2) : .title3.bold())
+                            .foregroundStyle(color(l.id))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                            .onTapGesture { if big, let t = l.time { waitUntil = .distantPast; player.seek(t) } }
+                            .allowsHitTesting(big)
+                            .id(l.id)
+                    }
+                }
+                .padding(.vertical, big ? 160 : 8)
+            }
+            .scrollDisabled(!big)
+            // Se scorri a mano, aspetta 4 secondi prima di tornare alla riga giusta.
+            .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { _ in waitUntil = Date().addingTimeInterval(4) }, including: big ? .all : .subviews)
+            .onReceive(player.clock.$time) { t in
+                let i = player.lyrics.index(at: t)
+                if i != active { active = i }
+            }
+            .onChange(of: active) { i in go(i, proxy) }
+            .onChange(of: player.lyrics) { _ in active = nil; if let f = player.lyrics.lines.first { proxy.scrollTo(f.id, anchor: .top) } }
+            .task { active = player.lyrics.index(at: player.clock.time); if let active { proxy.scrollTo(active, anchor: .center) } }
+        }
+    }
+
+    private func go(_ i: Int?, _ proxy: ScrollViewProxy) {
+        guard let i, Date() > waitUntil else { return }
+        withAnimation(.easeInOut(duration: 0.3)) { proxy.scrollTo(i, anchor: .center) }
+    }
+
+    private func color(_ id: Int) -> Color {
+        guard player.lyrics.isSynced else { return .primary }
+        return id == active ? theme.color : Color.white.opacity(0.45)
+    }
+}
+
+/// Il testo nel player: un riquadro di altezza fissa che segue la voce. Toccandolo si ingrandisce.
+struct LyricsBox: View {
+    @EnvironmentObject var player: Player
+    @Binding var editing: Bool
+    @Binding var big: Bool
+    @State private var genius = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("Testo").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                 Spacer()
-                if !player.lyrics.isEmpty { Button("Modifica") { editing = true }.font(.footnote) }
+                if !player.lyrics.isEmpty {
+                    Button("Modifica") { editing = true }.font(.footnote).frame(minHeight: 44)
+                    Button { big = true } label: { Image(systemName: "arrow.up.left.and.arrow.down.right").frame(width: 44, height: 44) }.accessibilityLabel("Ingrandisci il testo")
+                }
             }
             if player.lyrics.isEmpty {
                 Text("Nessun testo per questa canzone").foregroundStyle(.secondary)
@@ -256,38 +307,34 @@ struct LyricsView: View {
                     .buttonStyle(.borderedProminent).controlSize(.large)
                 Button { editing = true } label: { Text("Scrivi o incolla").frame(maxWidth: .infinity) }.glassButton()
             } else {
-                ForEach(player.lyrics.lines) { l in
-                    Text(l.text.isEmpty ? " " : l.text)
-                        .font(player.lyrics.isSynced ? .title2.bold() : .title3)
-                        .foregroundStyle(color(l.id, active))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
-                        .onTapGesture { if let t = l.time { scroll.manualUntil = .distantPast; player.seek(t) } }
-                        .id("riga\(l.id)")
-                }
+                LyricLines(big: false).frame(height: 230)
+                    .mask { LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.12), .init(color: .black, location: 0.85), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
+                    .contentShape(Rectangle())
+                    .onTapGesture { big = true }
             }
         }
-        .padding(20)
+        .padding(.horizontal, 20).padding(.vertical, 12)
         .background(Color.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
         .sheet(isPresented: $genius) { if let s = player.current { GeniusView(song: s) } }
-        // Il testo si ridisegna solo quando cambia la riga, non cinque volte al secondo.
-        .onReceive(player.clock.$time) { t in
-            let i = player.lyrics.index(at: t)
-            if i != active { active = i }
-        }
-        // Segue la voce solo quando stai guardando il testo.
-        .onChange(of: active) { i in go(i) }
-        .onChange(of: follow) { f in if f { go(active) } }
     }
+}
 
-    private func go(_ i: Int?) {
-        guard follow, let i, Date() > scroll.manualUntil else { return }
-        withAnimation(.easeInOut(duration: 0.3)) { proxy.scrollTo("riga\(i)", anchor: .center) }
-    }
+/// Testo a tutto schermo, con la copertina sfocata dietro.
+struct BigLyrics: View {
+    @EnvironmentObject var player: Player
+    @Environment(\.dismiss) private var dismiss
 
-    private func color(_ id: Int, _ active: Int?) -> Color {
-        guard player.lyrics.isSynced else { return .primary }
-        return id == active ? theme.color : Color.white.opacity(0.5)
+    var body: some View {
+        LyricLines(big: true).padding(.horizontal, 24)
+            .safeAreaInset(edge: .top) {
+                HStack {
+                    Spacer()
+                    Button { dismiss() } label: { Image(systemName: "chevron.down").font(.title3.weight(.semibold)).frame(width: 44, height: 44) }.accessibilityLabel("Riduci il testo")
+                }.padding(.horizontal, 16)
+            }
+            .safeAreaInset(edge: .bottom) { CompactControls() }
+            .background { Backdrop().ignoresSafeArea() }
+            .onChange(of: player.current == nil) { gone in if gone { dismiss() } }
     }
 }
 
@@ -339,7 +386,7 @@ struct LyricsEditor: View {
     }
 
     private func save() {
-        do { try library.setLyrics(text, for: song); player.reloadLyrics(); dismiss() }
+        do { try library.setLyrics(text, for: song); HandMade.add(song.id); player.reloadLyrics(); dismiss() }
         catch { note = "Salvataggio non riuscito." }
     }
 }

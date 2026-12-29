@@ -133,7 +133,7 @@ struct GeniusView: View {
 
     private func save() {
         do {
-            try library.setLyrics(page.text, for: song)
+            try library.setLyrics(page.text, for: song); HandMade.add(song.id)
             if player.current?.id == song.id { player.reloadLyrics() }
             dismiss()
         } catch { note = "Salvataggio non riuscito." }

@@ -30,6 +30,9 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private var index = 0
     private var timer: Timer?
     private var resumeAfterCall = false
+    private var later: Task<Void, Never>?
+    /// Spostamento dei tempi del testo, dalle correzioni online.
+    var shift: @MainActor (String) -> Double = { _ in 0 }
 
     var duration: Double { audio?.duration ?? current?.duration ?? 0 }
 
@@ -115,7 +118,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private func loadExtras(_ song: Song) async {
         let doc = await LyricsStore.load(id: song.id, url: song.url)
         guard current?.id == song.id else { return }
-        lyrics = doc
+        lyrics = doc.shifted(shift(song.id))
         nowPlaying()
         var image = await TagReader.artwork(song.url)
         if image == nil { image = Covers.custom(song.group) }
@@ -132,7 +135,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         guard let s = current else { return }
         Task {
             let d = await LyricsStore.load(id: s.id, url: s.url)
-            if current?.id == s.id { lyrics = d; nowPlaying() }
+            if current?.id == s.id { lyrics = d.shifted(shift(s.id)); nowPlaying() }
         }
     }
 
@@ -176,9 +179,17 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     func seek(_ t: Double) {
         guard let a = audio else { return }
+        // Fermo un istante l'audio durante il salto: spostarlo mentre suona lo fa andare a scatti.
+        if playing { a.pause() }
         a.currentTime = min(max(0, t), max(0, a.duration - 0.2))
+        if playing { a.play() }
         clock.time = a.currentTime
-        nowPlaying()
+        // Schermata di blocco e widget si aggiornano dopo, una volta sola, senza frenare l'audio.
+        later?.cancel()
+        later = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            if !Task.isCancelled { self?.nowPlaying() }
+        }
     }
 
     func next(auto: Bool = false) {

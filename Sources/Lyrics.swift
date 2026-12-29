@@ -61,6 +61,14 @@ struct LyricsDoc: Equatable {
         return LyricsDoc(lines: lines, isSynced: false, raw: clean)
     }
 
+    /// Lo stesso testo con i tempi spostati.
+    func shifted(_ s: Double) -> LyricsDoc {
+        guard s != 0, isSynced else { return self }
+        var d = self
+        d.lines = lines.map { LyricLine(id: $0.id, time: $0.time.map { max(0, $0 + s) }, text: $0.text) }
+        return d
+    }
+
     func index(at time: Double) -> Int? {
         guard isSynced else { return nil }
         var low = 0
@@ -148,6 +156,16 @@ enum OnlineLyrics {
         let duration: Double?
         let plainLyrics: String?
         let syncedLyrics: String?
+    }
+
+    /// Una scheda precisa di LRCLIB.
+    static func record(_ id: Int) async throws -> String {
+        var r = URLRequest(url: URL(string: "https://lrclib.net/api/get/\(id)")!)
+        r.setValue("Sottotesto/1.0 (uso personale)", forHTTPHeaderField: "User-Agent")
+        r.timeoutInterval = 20
+        let (d, _) = try await URLSession.shared.data(for: r)
+        let x = try JSONDecoder().decode(Record.self, from: d)
+        return x.syncedLyrics ?? x.plainLyrics ?? ""
     }
 
     /// LRCLIB: archivio libero. Prova anche i titoli alternativi del tracker.

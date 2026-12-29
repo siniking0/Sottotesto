@@ -30,7 +30,8 @@ struct Song: Identifiable, Codable, Hashable, Sendable {
     /// Disco, traccia e titolo per le canzoni della cartella "UNR Released": "2 Alivë/01 Poppin.mp3".
     var official: (disc: String, track: Int, title: String)? { Library.official(id) }
 
-    var isReleased: Bool { kind == "r" || kind == "?" }
+    /// Released vuol dire una cosa sola: e' nel catalogo ufficiale in streaming. Tutto il resto e' Unreleased.
+    var isReleased: Bool { kind == "r" }
     var isUnreleased: Bool { kind != "r" }
 
     var group: String { period ?? album }
@@ -58,6 +59,8 @@ final class Library: ObservableObject {
     @Published private(set) var coverVersion = 0
     @Published private(set) var periods = Periods.empty
     @Published private(set) var importNote = ""
+    @Published private(set) var fixes = Fixes.load().ready()
+    @Published private(set) var fixesNote = ""
     @Published var favorites: Set<String> = [] {
         didSet { UserDefaults.standard.set(Array(favorites), forKey: "preferiti") }
     }
@@ -103,6 +106,7 @@ final class Library: ObservableObject {
         let choices = kindChoices
         let marks = Library.marks()
         let marked2 = marks.names
+        let fix = fixes.songs
         UserDefaults.standard.set(marks.stamp, forKey: "segnateLette")
         let places = await Task.detached(priority: .userInitiated) { () -> [String: Song] in
             var out: [String: Song] = [:]
@@ -128,7 +132,7 @@ final class Library: ObservableObject {
                 let known = marked2.contains(Library.plain((s.id as NSString).lastPathComponent))
                 if known { n.kind = "r" }
                 if let k = choices[Library.moveKey(s)], r != nil || known { n.kind = k }
-                n.disc = r?.x ?? (known ? "Da controllare" : nil)
+                n.disc = r?.x
                 n.track = r?.tr
                 // Cartella preparata dal PC: disco e traccia sono gia' controllati.
                 if let o = s.official {
@@ -136,8 +140,24 @@ final class Library: ObservableObject {
                     n.disc = o.disc
                     n.track = o.track > 0 ? (r?.x == o.disc ? r?.tr ?? o.track : p.trackNumber(o.disc, o.title) ?? o.track) : 0
                 }
-                n.badge = n.kind == "r" && !(r?.st ?? "").isEmpty ? r?.st : nil
-                if s.official != nil, let i = s.id.range(of: "UNR Released/"), let c = marks.codes[Library.plain(String(s.id[i.upperBound...]))] { n.badge = c.isEmpty ? nil : c }
+                var code = r?.st ?? ""
+                if s.official != nil, let i = s.id.range(of: "UNR Released/"), let c = marks.codes[Library.plain(String(s.id[i.upperBound...]))], !c.isEmpty || r == nil { code = c } else if r == nil { code = "?" }
+                // Uscita solo altrove (SoundCloud, YouTube, CD...) o non trovata nel catalogo: resta tra le Unreleased, con la sua sigla.
+                n.badge = n.kind == "r" && !code.isEmpty && code != "?" ? code : nil
+                if !code.isEmpty {
+                    n.kind = "u"
+                    n.disc = nil
+                    n.track = nil
+                } else if ["SoundCloud e altro", "Da controllare"].contains(n.disc ?? "") { n.disc = "Singoli" }
+                // Le correzioni online valgono piu' di tutto, tranne che della scelta fatta a mano.
+                if let f = fix[Fixes.key(s.id)] {
+                    if let t = f.title { n.title = t }
+                    if let k = f.kind, choices[Library.moveKey(s)] == nil {
+                        n.kind = k
+                        if k == "r" { n.badge = nil; n.disc = f.disc ?? n.disc ?? r?.x ?? "Singoli"; n.track = f.track ?? n.track ?? r?.tr }
+                        else { n.disc = nil; n.track = nil }
+                    }
+                }
                 if n.kind == "r", let r { n.prod = r.p ?? n.prod; n.writers = r.w; n.made = r.d.isEmpty ? n.made : r.d; n.released = true }
                 n.outWriters = n.writers == nil ? p.releasedWriters(title: s.title, file: file) : nil
                 out[s.id] = n
@@ -152,6 +172,7 @@ final class Library: ObservableObject {
             m.kind = n.kind; m.disc = n.disc; m.track = n.track
             m.prod = n.prod; m.writers = n.writers; m.outWriters = n.outWriters
             m.badge = n.badge
+            m.title = n.title
             return m
         }
         // Tra le Released una sola canzone per nome: quella piu' vicina all'uscita originale. Le altre tornano tra le Unreleased.
@@ -159,13 +180,11 @@ final class Library: ObservableObject {
         for d in p.discs { for t in d.tracks { length[d.name + "|\(t.id)"] = t.seconds } }
         func name(_ s: Song) -> String { TextTools.key(TextTools.cleanTitle(s.title)) }
         func slot(_ s: Song) -> String { (s.disc ?? "") + "|" + ((s.track ?? 0) > 0 ? "\(s.track!)" : name(s)) }
-        // Le edizioni originali in piu' (CD, vinile, esclusive digitali) restano accanto a quella in streaming.
-        func edition(_ s: Song) -> String { ["CD", "DG"].contains(s.badge ?? "") ? s.badge! : "" }
         func rank(_ s: Song) -> (Int, Int, Int, Double, Int, Int) {
             let mine = choices[Library.moveKey(s)] == "r" ? 0 : 1
             let checked = s.official != nil ? 0 : marked2.contains(Library.plain((s.id as NSString).lastPathComponent)) ? 1 : 2
             let far = length[slot(s)].map { $0 > 0 ? (abs($0 - s.duration) * 2).rounded() : 0 } ?? 0
-            return (mine, checked, (s.badge ?? "").isEmpty ? 0 : 1, far, -s.lyrics, -s.size)
+            return (mine, checked, 0, far, -s.lyrics, -s.size)
         }
         let out = songs.filter { $0.isReleased }.sorted { a, b in
             let x = rank(a), y = rank(b)
@@ -175,11 +194,11 @@ final class Library: ObservableObject {
         var tracks: [String: [Double]] = [:]
         var extra = Set<String>()
         for s in out where (s.track ?? 0) > 0 {
-            if taken.insert(slot(s) + edition(s)).inserted { tracks[name(s), default: []].append(s.duration) } else { extra.insert(s.id) }
+            if taken.insert(slot(s)).inserted { tracks[name(s), default: []].append(s.duration) } else { extra.insert(s.id) }
         }
         for s in out where (s.track ?? 0) == 0 {
             let twin = (tracks[name(s)] ?? []).contains { abs($0 - s.duration) <= 6 }
-            if (twin && edition(s).isEmpty) || !taken.insert(slot(s) + edition(s)).inserted { extra.insert(s.id) }
+            if twin || !taken.insert(slot(s)).inserted { extra.insert(s.id) }
         }
         if !extra.isEmpty {
             songs = songs.map { s in
@@ -193,6 +212,40 @@ final class Library: ObservableObject {
         UserDefaults.standard.set(p.version, forKey: "versionePeriodi")
         UserDefaults.standard.set(app, forKey: "versioneRiordino")
         store()
+    }
+
+    /// Scarica le correzioni e le applica: niente versione nuova, niente cavo.
+    func updateFixes(force: Bool = false) async {
+        let last = UserDefaults.standard.double(forKey: "correzioniLette"), now = Date().timeIntervalSince1970
+        guard !busy, force || now - last > 900 else { return }
+        do {
+            let f = try await Fixes.download()
+            UserDefaults.standard.set(now, forKey: "correzioniLette")
+            if f.v != fixes.v {
+                fixes = f
+                _ = try? await updatePeriods()
+                await arrange(force: true)
+                fixesNote = "Correzione \(f.v) applicata."
+            } else {
+                if force { _ = try? await updatePeriods() }
+                fixesNote = force ? "Hai già l'ultima." : ""
+            }
+            await fixLyrics()
+        } catch { if force { fixesNote = "Senza rete: restano quelle salvate." } }
+    }
+
+    /// Scarica da LRCLIB i testi indicati nelle correzioni e li salva sul telefono.
+    private func fixLyrics() async {
+        var done = UserDefaults.standard.dictionary(forKey: "testiCorretti") as? [String: Int] ?? [:]
+        let mine = HandMade.ids
+        for s in songs {
+            let k = Fixes.key(s.id)
+            guard let n = fixes.songs[k]?.lrclib, done[s.id] != n, !mine.contains(k) else { continue }
+            guard let t = try? await OnlineLyrics.record(n), !t.isEmpty else { continue }
+            try? setLyrics(t, for: s)
+            done[s.id] = n
+            UserDefaults.standard.set(done, forKey: "testiCorretti")
+        }
     }
 
     func updatePeriods() async throws -> Bool {
