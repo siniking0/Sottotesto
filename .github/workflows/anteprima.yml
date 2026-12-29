@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches-ignore: [main]
-    paths: ['anteprima/**', '.github/workflows/anteprima.yml', 'Sources/**']
+    paths: ['anteprima/**', '.github/workflows/anteprima.yml', 'Sources/**', 'Shared/**', 'Widget/**', 'project.yml']
 permissions:
   contents: read
 jobs:
