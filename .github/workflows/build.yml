@@ -7,7 +7,11 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-15-intel, macos-14, macos-15]
+    runs-on: ${{ matrix.mac }}
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
@@ -30,5 +34,5 @@ jobs:
           ls -la Payload/Sottotesto.app
       - uses: actions/upload-artifact@v4
         with:
-          name: UNR-ipa
+          name: UNR-ipa-${{ matrix.mac }}
           path: UNR.ipa
