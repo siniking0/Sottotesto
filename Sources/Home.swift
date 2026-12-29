@@ -5,6 +5,7 @@ import SwiftUI
 struct HomeView: View {
     @EnvironmentObject var library: Library
     @EnvironmentObject var news: NewsStore
+    @EnvironmentObject var player: Player
     @AppStorage("ultimiAscolti") private var recent = Data()
     let openNews: () -> Void
 
@@ -17,11 +18,11 @@ struct HomeView: View {
                     if eras.isEmpty {
                         if !library.busy { EmptyLibrary().padding(.horizontal, 16).padding(.top, safe.top + 80) }
                     } else {
-                        EraPager(eras: eras, start: start(eras), size: CGSize(width: g.size.width, height: g.size.height + safe.top + safe.bottom), bottom: safe.bottom)
+                        EraPager(eras: eras, start: start(eras), size: CGSize(width: g.size.width, height: g.size.height + safe.top + safe.bottom), bottom: safe.bottom + (player.current == nil ? 0 : 70))
                     }
                     below
                 }
-                .padding(.bottom, 24)
+                .padding(.bottom, player.current == nil ? 24 : 94)
             }
             .ignoresSafeArea(edges: .top)
             .refreshable { await library.refresh(); await news.refresh(force: true); await library.updateFixes(force: true) }
@@ -226,7 +227,7 @@ struct EraPage: View {
             }
             .foregroundStyle(dark ? Color(white: 0.07) : .white)
             .padding(.horizontal, 28)
-            .padding(.bottom, bottom + 44)
+            .padding(.bottom, bottom + 32)
         }
         .frame(width: size.width, height: size.height)
         .clipped()

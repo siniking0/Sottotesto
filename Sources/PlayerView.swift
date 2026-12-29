@@ -54,6 +54,8 @@ struct PlayerView: View {
                     .padding(.bottom, 24)
                 }
                 .coordinateSpace(name: "lettore")
+                // Scorrendo, il contenuto sfuma prima dell'orologio.
+                .mask { VStack(spacing: 0) { LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 16); Color.black }.ignoresSafeArea(edges: .bottom) }
                 .scrollDisabled(pull > 0)
                 .onPreferenceChange(PlayerScroll.self) { y in
                     let t = y > -4, b = y < -g.size.height * 0.45
@@ -69,7 +71,7 @@ struct PlayerView: View {
                         Italian.shared.sample(player.lyrics)
                         UserDefaults.standard.set(true, forKey: "testoItaliano")
                         proxy.scrollTo("testo", anchor: UnitPoint(x: 0.5, y: 0.25))
-                    } else { big = true }
+                    } else { UserDefaults.standard.set(false, forKey: "testoItaliano"); big = true }
                 }
                 #endif
             }
