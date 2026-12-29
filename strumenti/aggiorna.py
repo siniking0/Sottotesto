@@ -70,6 +70,8 @@ def main():
     vecchio = json.load(open(PERIODI)); eras = {e for g in vecchio['groups'] for e in g['eras']}
     tabs = schede(); print('Schede:', len(tabs))
     crediti = json.load(open('tracker/crediti.json')) if os.path.exists('tracker/crediti.json') else {}
+    ufficiale, conta, diversi, mancanti = {}, C.Counter(), [], []
+    for z in (json.load(open('tracker/catalogo.json')) if os.path.exists('tracker/catalogo.json') else []): ufficiale.setdefault(z['k'], []).append(z)
     cat, info, dove, ignoti, trovate = [], [], [], C.Counter(), set()
     lette, gid = [], dict(tabs)
     for nome in ('Unreleased', 'Released'):
@@ -103,9 +105,18 @@ def main():
                 voce['x'], voce['tr'] = disco(g(h.index('rel. era')), g(h.index('type')).strip(), g(h.index('notes')))
                 w = next((crediti[z][k] for z in ([voce['x']] if voce['x'] in crediti else crediti) for k in ks if k in crediti[z]), None)
                 if w: voce['w'] = w
+                # Dove si trova: '' in streaming ufficiale, altrimenti una sigla. Vale il catalogo, poi il tracker.
+                dove_sta = g(h.index('streaming')).strip()
+                uguali = [z for k in ks for z in ufficiale.get(k, [])]
+                nel_catalogo = any(voce['s'] and abs(z['s'] - voce['s']) <= 3 for z in uguali)
+                voce['st'] = '' if nel_catalogo or dove_sta == 'Yes' else {'SoundCloud': 'SC', 'YouTube': 'YT', 'Physical Release': 'CD', 'Digital': 'DG', 'Lost': 'PERSA'}.get(dove_sta, 'OFF')
+                conta[dove_sta or '-', 'nel catalogo' if nel_catalogo else 'no'] += 1
+                if nel_catalogo and dove_sta != 'Yes': diversi.append((voce['a'][0], dove_sta))
+                if dove_sta == 'Yes' and not nel_catalogo: mancanti.append((voce['a'][0], voce['x'], voce['s'], [z['s'] for z in uguali][:3]))
             cat.append(voce)
             info.append((date(g(ileak))[1], g(iav).strip(), g(iq).strip()))
             dove.append(f'{FOGLIO}/edit?gid={gid[nome]}#gid={gid[nome]}&range=A{riga_n}')
+    print('CATALOGO', dict(conta)); print('IN CATALOGO MA NON PER IL TRACKER', diversi); print('IN STREAMING PER IL TRACKER, NON TROVATE', len(mancanti), mancanti[:60])
     ident = lambda s: (s['k'][0], s['v'], s['e'], s['r'])
     prima, ora = C.Counter(map(ident, vecchio['songs'])), C.Counter(map(ident, cat))
     comuni = sum((prima & ora).values())
