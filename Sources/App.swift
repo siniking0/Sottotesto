@@ -99,7 +99,7 @@ struct RootView: View {
             page { FavoritesView() }.tabItem { Label("Preferiti", systemImage: "heart") }.tag(2)
             page { ToolsView() }.tabItem { Label("Gestione", systemImage: "slider.horizontal.3") }.tag(3)
         }
-        .sheet(isPresented: $showPlayer) { PlayerView().tint(theme.color) }
+        .fullScreenCover(isPresented: $showPlayer) { PlayerView().tint(theme.color).preferredColorScheme(.dark) }
         .onAppear { player.shift = { [weak library = library] id in library?.fixes.songs[Fixes.key(id)]?.shift ?? 0 } }
         .onChange(of: library.fixes.v) { _ in player.reloadLyrics() }
         .onChange(of: player.current?.id) { _ in Task { await autoLyrics() } }
@@ -119,7 +119,7 @@ struct RootView: View {
         for _ in 0..<60 where library.songs.isEmpty || library.busy { try? await Task.sleep(nanoseconds: 500_000_000) }
         if let s = library.songs.first(where: { $0.lyrics == 2 }) { player.play(s, in: library.songs); player.seek(13) }
         switch args[i + 1] {
-        case "player", "testo": showPlayer = true
+        case "player", "testo", "italiano": showPlayer = true
         case "album": tab = 1; UserDefaults.standard.set(false, forKey: "sezioneAlbum")
         case "released": tab = 1; UserDefaults.standard.set(true, forKey: "sezioneAlbum"); UserDefaults.standard.set("medium", forKey: "misuraAlbum")
         case "piccoli": tab = 1; UserDefaults.standard.set("small", forKey: "misuraAlbum")

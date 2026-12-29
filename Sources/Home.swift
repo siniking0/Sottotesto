@@ -1,84 +1,93 @@
 import SwiftUI
 
-/// Pagina principale: le ere di Yeat, una fascia ciascuna, con sotto l'immagine del suo album.
-/// Prima gli ultimi ascolti; dopo le ere, preferiti e novita'.
+/// Pagina principale: un'era alla volta, a tutto schermo. Si scorre di lato per cambiare era,
+/// in giu' per ultimi ascolti, preferiti e novita'.
 struct HomeView: View {
     @EnvironmentObject var library: Library
     @EnvironmentObject var news: NewsStore
     @AppStorage("ultimiAscolti") private var recent = Data()
-    @State private var query = ""
     let openNews: () -> Void
 
     var body: some View {
-        Group {
-            if query.isEmpty { page } else { results }
+        GeometryReader { g in
+            let safe = g.safeAreaInsets
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 28) {
+                    let eras = library.albums.filter { library.periods.position($0.name) != nil }
+                    if eras.isEmpty {
+                        if !library.busy { EmptyLibrary().padding(.horizontal, 16).padding(.top, safe.top + 80) }
+                    } else {
+                        EraPager(eras: eras, start: start(eras), size: CGSize(width: g.size.width, height: g.size.height + safe.top + safe.bottom), bottom: safe.bottom)
+                    }
+                    below
+                }
+                .padding(.bottom, 24)
+            }
+            .ignoresSafeArea(edges: .top)
+            .refreshable { await library.refresh(); await news.refresh(force: true); await library.updateFixes(force: true) }
+            .overlay(alignment: .topTrailing) {
+                NavigationLink { SongsView() } label: {
+                    Image(systemName: "magnifyingglass").font(.title3.weight(.semibold)).foregroundStyle(.white)
+                        .frame(width: 46, height: 46).glass(Circle())
+                }
+                .buttonStyle(.plain).padding(.trailing, 16).padding(.top, 4)
+                .accessibilityLabel("Cerca una canzone")
+            }
+            .overlay(alignment: .top) { StatusPill() }
         }
-        .glassPage()
-        .navigationTitle("UNR #rr")
-        .searchable(text: $query, prompt: "Cerca una canzone")
-        .toolbar { NavigationLink { SongsView() } label: { Label("Tutte le canzoni", systemImage: "list.bullet") } }
-        .overlay(alignment: .top) { StatusPill() }
+        .background { Backdrop().ignoresSafeArea() }
+        .toolbar(.hidden, for: .navigationBar)
         .task(id: library.songs.count) { await news.compare(library.songs) }
     }
 
-    private var page: some View {
+    /// L'era dell'ultima canzone ascoltata; la prima volta la piu' recente.
+    private func start(_ eras: [Album]) -> String {
+        for id in Recents.ids(recent) {
+            if let g = library.songs.first(where: { $0.id == id })?.group, eras.contains(where: { $0.name == g }) { return g }
+        }
+        return eras.last?.name ?? ""
+    }
+
+    @ViewBuilder private var below: some View {
         let last = Recents.ids(recent).compactMap { id in library.songs.first { $0.id == id } }
         let loved = library.songs.filter { library.favorites.contains($0.id) }
         let fresh = Array(news.missing.prefix(3))
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                if library.songs.isEmpty && !library.busy { EmptyLibrary().padding(.horizontal, 16) }
-                if !last.isEmpty { shelf("Ultimi ascoltati", last) }
-                eras
-                if !loved.isEmpty { shelf("Preferiti", loved) }
-                if !fresh.isEmpty {
-                    VStack(alignment: .leading, spacing: 10) {
-                        head("Novità che non hai")
-                        ForEach(fresh) { x in
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(x.title).lineLimit(1)
-                                    Text(x.e).font(.caption).foregroundStyle(.secondary)
-                                }
-                                Spacer(minLength: 8)
-                                if x.s > 0 { Text(TextTools.time(x.s)).font(.caption.monospacedDigit()).foregroundStyle(.secondary) }
-                            }
-                            .frame(minHeight: 44).padding(.horizontal, 16)
+        let rest = library.albums.filter { library.periods.position($0.name) == nil }
+        if !last.isEmpty { shelf("Ultimi ascoltati", last) }
+        if !loved.isEmpty { shelf("Preferiti", loved) }
+        if !fresh.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                head("Novità che non hai")
+                ForEach(fresh) { x in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(x.title).lineLimit(1)
+                            Text(x.e).font(.caption).foregroundStyle(.secondary)
                         }
-                        Button("Vedi tutte le novità", action: openNews).frame(minHeight: 44).padding(.horizontal, 16)
+                        Spacer(minLength: 8)
+                        if x.s > 0 { Text(TextTools.time(x.s)).font(.caption.monospacedDigit()).foregroundStyle(.secondary) }
                     }
+                    .frame(minHeight: 44).padding(.horizontal, 16)
                 }
+                Button("Vedi tutte le novità", action: openNews).frame(minHeight: 44).padding(.horizontal, 16)
             }
-            .padding(.vertical, 12)
         }
-        .refreshable { await library.refresh(); await news.refresh(force: true); await library.updateFixes(force: true) }
-    }
-
-    private var eras: some View {
-        // Dalla piu' recente alla piu' vecchia; "Altre" e gli album creati a mano in fondo.
-        let all = library.albums
-        let known = all.filter { library.periods.position($0.name) != nil }.reversed()
-        let rest = all.filter { library.periods.position($0.name) == nil }
-        return VStack(spacing: 0) {
-            ForEach(Array(known) + rest) { a in
-                EraLink(album: a, years: library.periods.years(a.name))
-                // Le deluxe hanno la loro copertina e i loro colori: una fascia bassa sotto al disco.
-                ForEach(library.periods.discs.filter { $0.name.hasPrefix(a.name + " (") }) { d in
-                    NavigationLink { DiscView(name: d.name) } label: {
-                        EraBand(album: Album(name: d.name, songs: library.released(d.name)), years: "Deluxe, \(d.tracks.count) tracce", low: true)
+        if !rest.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                head("Fuori dalle ere")
+                ForEach(rest) { a in
+                    NavigationLink { AlbumView(name: a.name) } label: {
+                        HStack {
+                            Text(a.name).font(.headline)
+                            Spacer()
+                            Text("\(a.songs.count)").monospacedDigit().foregroundStyle(.secondary)
+                            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        }
+                        .frame(minHeight: 48).padding(.horizontal, 16).contentShape(Rectangle())
                     }.buttonStyle(.plain)
                 }
             }
         }
-    }
-
-    private var results: some View {
-        let q = TextTools.key(query)
-        let list = library.songs.filter { TextTools.key($0.title + $0.artist + $0.group + ($0.era ?? "") + ($0.names ?? []).joined()).contains(q) }
-        return List {
-            if list.isEmpty { Text("Nessuna canzone con questo nome.").foregroundStyle(.secondary).listRowBackground(Color.clear) }
-            ForEach(list) { SongRow(song: $0, list: list) }
-        }.listStyle(.plain)
     }
 
     private func head(_ t: String) -> some View { Text(t).font(.title3.bold()).padding(.horizontal, 16) }
@@ -112,65 +121,122 @@ struct SongTile: View {
     }
 }
 
-/// Una fascia: piu' canzoni ha l'era, piu' e' alta. Dietro al nome c'e' l'immagine dell'album.
-struct EraBand: View {
+/// Le ere da scorrere di lato, dalla piu' vecchia alla piu' recente, con il passaggio a specchio.
+struct EraPager: View {
+    @EnvironmentObject var library: Library
+    let eras: [Album]
+    let start: String
+    let size: CGSize
+    let bottom: CGFloat
+    @State private var at: String?
+    @State private var ready = false
+
+    var body: some View {
+        Group {
+            if #available(iOS 17.0, *) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(spacing: 0) { ForEach(eras) { a in page(a).modifier(Mirror()).id(a.name) } }
+                        .scrollTargetLayout()
+                }
+                .scrollTargetBehavior(.paging)
+                .scrollPosition(id: $at)
+            } else {
+                TabView(selection: $at) { ForEach(eras) { a in page(a).tag(Optional(a.name)) } }
+                    .tabViewStyle(.page(indexDisplayMode: .never))
+            }
+        }
+        .frame(width: size.width, height: size.height)
+        .background(Color.black)
+        .onAppear {
+            // Solo all'apertura: dopo, resta dove l'hai lasciata.
+            guard !ready else { return }
+            ready = true
+            at = start
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Ere, scorri di lato")
+    }
+
+    private func page(_ a: Album) -> some View {
+        EraLink(album: a, years: library.periods.years(a.name), size: size, bottom: bottom)
+            .frame(width: size.width, height: size.height)
+    }
+}
+
+/// Le due ere girano come due ante di uno specchio, unite sul bordo che le divide.
+@available(iOS 17.0, *)
+private struct Mirror: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    func body(content: Content) -> some View {
+        let still = still
+        content.visualEffect { c, g in
+            let w = max(g.size.width, 1)
+            let p = min(1, max(-1, g.frame(in: .scrollView(axis: .horizontal)).minX / w))
+            return c
+                .brightness(still ? 0 : -0.35 * abs(p))
+                .rotation3DEffect(.degrees(still ? 0 : p * -62), axis: (x: 0, y: 1, z: 0), anchor: p > 0 ? .leading : .trailing, perspective: 0.9)
+        }
+    }
+}
+
+/// Una pagina: la foto scelta dalla galleria che sfuma nel colore dell'era, davanti nome, anno e canzoni.
+struct EraPage: View {
     @EnvironmentObject var library: Library
     @EnvironmentObject var theme: Theme
     let album: Album
     let years: String
-    @State private var image: UIImage?
-
+    let size: CGSize
+    let bottom: CGFloat
+    let photo: UIImage?
+    let frame: EraFrame
     @State private var tone: Color?
-    var low = false
-    var photo: UIImage?
 
     /// Colori scelti da Sinisa. Per le altre ere vale la copertina. "dark": scritta scura su fondo chiaro.
     private static let themes: [String: (hex: String, dark: Bool)] = [
-        "Alivë": ("1F7A3D", false), "AftërLyfe": ("34373C", false), "2093": ("0E3B29", false),
-        "LYFESTYLE": ("B9521A", false), "ADL": ("A3181F", false), "COCOON e nuove": ("ECECEE", true)
+        "Alivë": ("1F7A3D", false), "4L": ("7F9AA6", false), "AftërLyfe": ("34373C", false), "2093": ("0E3B29", false),
+        "LYFESTYLE": ("B9521A", false), "ADL": ("A3181F", false), "COCOON e nuove": ("F1F1F3", true)
     ]
 
     var body: some View {
         let n = album.songs.count
-        let own = EraBand.themes[album.name.precomposedStringWithCanonicalMapping]
+        let own = EraPage.themes[album.name.precomposedStringWithCanonicalMapping]
         let tint = own.map { Color(hex: $0.hex) } ?? tone ?? theme.color
         let dark = own?.dark ?? false
-        HStack(alignment: photo == nil ? .bottom : .center, spacing: 14) {
-            if let photo {
-                Image(uiImage: photo).resizable().scaledToFill()
-                    .frame(width: 72, height: 88, alignment: .top)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .shadow(color: .black.opacity(0.35), radius: 8, y: 3)
+        ZStack(alignment: .bottomLeading) {
+            tint
+            if !dark { Color.black.opacity(0.5) }
+            VStack(spacing: 0) {
+                Group {
+                    if let photo { EraImage(image: photo, frame: frame, size: CGSize(width: size.width, height: size.height * 0.76)) }
+                    else { LinearGradient(colors: [tint, tint.opacity(0.7)], startPoint: .top, endPoint: .bottom).frame(height: size.height * 0.76) }
+                }
+                .mask { LinearGradient(stops: [.init(color: .black, location: 0.6), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
+                Spacer(minLength: 0)
             }
-            VStack(alignment: .leading, spacing: 0) {
-                Text(album.name).font(.system(size: low ? 24 : min(54, max(28, 24 + CGFloat(n) * 0.09)), weight: .heavy)).lineLimit(1).minimumScaleFactor(0.5)
-                if !years.isEmpty { Text(years).font(.subheadline.weight(.medium)) }
+            // L'ora e la batteria restano leggibili anche sulle foto chiare.
+            VStack { LinearGradient(colors: [.black.opacity(0.42), .clear], startPoint: .top, endPoint: .bottom).frame(height: 130); Spacer(minLength: 0) }
+            VStack(alignment: .leading, spacing: 10) {
+                Text(album.name == "COCOON e nuove" ? "COCOON" : album.name).font(.system(size: 54, weight: .heavy)).tracking(-1.5).lineLimit(1).minimumScaleFactor(0.5)
+                HStack(spacing: 18) {
+                    if !years.isEmpty { Text(years) }
+                    Text(n == 1 ? "1 canzone" : "\(n) canzoni")
+                }
+                .font(.title3).opacity(0.86)
             }
-            Spacer(minLength: 12)
-            Text("\(n)").font(.title3.weight(.bold).monospacedDigit())
+            .foregroundStyle(dark ? Color(white: 0.07) : .white)
+            .padding(.horizontal, 28)
+            .padding(.bottom, bottom + 44)
         }
-        .foregroundStyle(dark ? Color.black : Color.white)
-        .shadow(color: dark ? .white.opacity(0.6) : .black.opacity(0.45), radius: 6)
-        .padding(.horizontal, 20).padding(.vertical, 14)
-        .frame(maxWidth: .infinity, minHeight: low ? 84 : min(210, 92 + CGFloat(n) * 0.33), alignment: .bottomLeading)
-        .background {
-            ZStack {
-                tint
-                if let image { Color.clear.overlay { Image(uiImage: image).resizable().scaledToFill() }.clipped() }
-                // La foto resta con i suoi colori: sotto al nome c'e' solo la tinta presa dalla copertina.
-                if image != nil { LinearGradient(colors: [tint.opacity(0.9), tint.opacity(0.35), .clear], startPoint: .leading, endPoint: .trailing) }
-                LinearGradient(colors: [.clear, dark ? .white.opacity(0.55) : .black.opacity(0.5)], startPoint: .top, endPoint: .bottom)
-            }
-        }
+        .frame(width: size.width, height: size.height)
         .clipped()
         .contentShape(Rectangle())
-        .task(id: "\(album.name)|\(library.coverVersion)|\(n)") {
-            guard album.name != "Altre", let i = await Covers.load(album) else { return }
-            image = i
+        .task(id: "\(album.name)|\(library.coverVersion)") {
+            guard own == nil, let i = await Covers.load(album) else { return }
             tone = Color(uiColor: Tone.of(i))
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(album.name), \(n) canzoni")
+        .accessibilityLabel("\(album.name), \(years), \(n) canzoni")
         .accessibilityAddTraits(.isButton)
     }
 }
