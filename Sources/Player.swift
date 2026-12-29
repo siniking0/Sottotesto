@@ -11,6 +11,7 @@ final class Clock: ObservableObject {
 @MainActor
 final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     enum Repeat: Int { case off, all, one }
+    static let shared = Player()
 
     @Published private(set) var current: Song?
     @Published private(set) var playing = false
@@ -29,6 +30,9 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private var index = 0
     private var timer: Timer?
     private var resumeAfterCall = false
+    private var later: Task<Void, Never>?
+    /// Spostamento dei tempi del testo, dalle correzioni online.
+    var shift: @MainActor (String) -> Double = { _ in 0 }
 
     var duration: Double { audio?.duration ?? current?.duration ?? 0 }
 
@@ -36,6 +40,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         super.init()
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
         remote()
+        Remote.act = { [weak self] c in await self?.command(c) }
         let nc = NotificationCenter.default
         nc.addObserver(self, selector: #selector(interrupted(_:)), name: AVAudioSession.interruptionNotification, object: nil)
         nc.addObserver(self, selector: #selector(routeChanged(_:)), name: AVAudioSession.routeChangeNotification, object: nil)
@@ -105,6 +110,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         lyrics = LyricsDoc()
         artwork = nil
         tick()
+        remember()
+        Recents.add(song.id)
         nowPlaying()
         Task { await loadExtras(song) }
     }
@@ -112,7 +119,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private func loadExtras(_ song: Song) async {
         let doc = await LyricsStore.load(id: song.id, url: song.url)
         guard current?.id == song.id else { return }
-        lyrics = doc
+        lyrics = doc.shifted(shift(song.id))
+        nowPlaying()
         var image = await TagReader.artwork(song.url)
         if image == nil { image = Covers.custom(song.group) }
         if image == nil, song.group != "Altre" {
@@ -128,11 +136,30 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         guard let s = current else { return }
         Task {
             let d = await LyricsStore.load(id: s.id, url: s.url)
-            if current?.id == s.id { lyrics = d }
+            if current?.id == s.id { lyrics = d.shifted(shift(s.id)); nowPlaying() }
         }
     }
 
     func toggle() { playing ? pause() : resume() }
+
+    /// Comandi dei widget. Se l'app era chiusa riparte dall'ultima canzone.
+    private func command(_ c: String) async {
+        if current == nil { restore() }
+        else if c == "next" { next() } else { toggle() }
+        // Il tempo di preparare testo e copertina prima che il widget si ridisegni.
+        try? await Task.sleep(nanoseconds: 400_000_000)
+    }
+
+    private func remember() {
+        let part = Array(queue[index...].prefix(60))
+        if let d = try? JSONEncoder().encode(part) { UserDefaults.standard.set(d, forKey: "ultimaCoda") }
+    }
+
+    private func restore() {
+        guard let d = UserDefaults.standard.data(forKey: "ultimaCoda"), let l = try? JSONDecoder().decode([Song].self, from: d),
+              let s = l.first(where: { FileManager.default.fileExists(atPath: $0.url.path) }) else { return }
+        play(s, in: l)
+    }
 
     func pause() {
         audio?.pause()
@@ -153,9 +180,17 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     func seek(_ t: Double) {
         guard let a = audio else { return }
+        // Fermo un istante l'audio durante il salto: spostarlo mentre suona lo fa andare a scatti.
+        if playing { a.pause() }
         a.currentTime = min(max(0, t), max(0, a.duration - 0.2))
+        if playing { a.play() }
         clock.time = a.currentTime
-        nowPlaying()
+        // Schermata di blocco e widget si aggiornano dopo, una volta sola, senza frenare l'audio.
+        later?.cancel()
+        later = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            if !Task.isCancelled { self?.nowPlaying() }
+        }
     }
 
     func next(auto: Bool = false) {
@@ -183,6 +218,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             playing = false
             timer?.invalidate()
             index = 0
+            nowPlaying()
         } else if let c = current {
             index = queue.firstIndex(where: { $0.id == c.id }) ?? 0
         }
@@ -195,6 +231,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
                 guard let self, let a = self.audio, self.playing else { return }
                 self.clock.time = a.currentTime
                 self.stats.tick(a.currentTime)
+                if Live.shared.tick(a.currentTime), Live.barOn { self.systemPlayer() }
             }
         }
         RunLoop.main.add(t, forMode: .common)
@@ -252,11 +289,16 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         MPMediaItemArtwork(boundsSize: image.size) { _ in image }
     }
 
-    private func nowPlaying() {
+    func nowPlaying() {
+        Live.shared.set(song: current, lyrics: lyrics, artwork: artwork, time: audio?.currentTime ?? 0, duration: duration, playing: playing)
+        systemPlayer()
+    }
+
+    private func systemPlayer() {
         guard let s = current else { MPNowPlayingInfoCenter.default().nowPlayingInfo = nil; return }
         var i: [String: Any] = [
             MPMediaItemPropertyTitle: s.title,
-            MPMediaItemPropertyArtist: s.artist,
+            MPMediaItemPropertyArtist: Live.barOn && !Live.shared.line.isEmpty ? Live.shared.line : s.artist,
             MPMediaItemPropertyAlbumTitle: s.album,
             MPMediaItemPropertyPlaybackDuration: duration,
             MPNowPlayingInfoPropertyElapsedPlaybackTime: audio?.currentTime ?? 0,

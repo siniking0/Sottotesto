@@ -76,7 +76,7 @@ enum Covers {
         return small
     }
 
-    private static func shrink(_ image: UIImage, _ side: CGFloat) -> UIImage {
+    static func shrink(_ image: UIImage, _ side: CGFloat) -> UIImage {
         let big = max(image.size.width, image.size.height) * image.scale
         guard big > side else { return image }
         let k = side / big
@@ -187,7 +187,7 @@ struct AlbumsView: View {
             let n = Set(songs.compactMap { $0.track }).count
             return Tile(id: "r" + d.name, album: Album(name: d.name, songs: songs), info: "\(d.date) · \(n) di \(d.tracks.count)", short: "\(n) di \(d.tracks.count)")
         }
-        for g in ["Singoli", "Collaborazioni", "SoundCloud e altro", "Da controllare"] {
+        for g in ["Singoli", "Collaborazioni"] {
             guard let songs = by[g], !songs.isEmpty else { continue }
             let n = songs.count == 1 ? "1 canzone" : "\(songs.count) canzoni"
             out.append(Tile(id: "r" + g, album: Album(name: g, songs: songs), info: n, short: n))

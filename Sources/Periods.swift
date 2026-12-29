@@ -73,11 +73,13 @@ struct Periods: Sendable {
         entries = p.songs
         var byDisc: [String: [Int: Track]] = [:]
         for s in p.songs {
-            guard s.r, let x = s.x, let n = s.tr, n > 0, byDisc[x]?[n] == nil else { continue }
+            guard s.r, (s.st ?? "").isEmpty, let x = s.x, let n = s.tr, n > 0, byDisc[x]?[n] == nil else { continue }
             byDisc[x, default: [:]][n] = Track(id: n, title: s.a.first ?? "", seconds: s.s)
         }
-        discs = (p.discs ?? []).map { d in
-            Disc(name: d.name, date: d.date, order: d.order, tracks: (byDisc[d.name] ?? [:]).values.sorted { $0.id < $1.id })
+        // Solo i dischi e le tracce che ci sono in streaming ufficiale.
+        discs = (p.discs ?? []).compactMap { d in
+            guard let t = byDisc[d.name] else { return nil }
+            return Disc(name: d.name, date: d.date, order: d.order, tracks: t.values.sorted { $0.id < $1.id })
         }
         var i: [String: [Int]] = [:]
         for (n, x) in p.songs.enumerated() { for k in x.k { i[k, default: []].append(n) } }
@@ -186,7 +188,7 @@ struct Periods: Sendable {
         for k in Periods.keys(title) + Periods.keys(file) { for i in index[k] ?? [] { seen.insert(i) } }
         return seen.sorted().map { entries[$0] }.filter { $0.r && $0.s > 0 && abs($0.s - s) <= 2.5 }.min { a, b in
             func rank(_ x: Entry) -> (Int, Int, Int, Double) {
-                (version != nil && x.v != version ? 1 : 0, (x.tr ?? 0) > 0 ? 0 : 1, (x.st ?? "").isEmpty ? 0 : 1, abs(x.s - s))
+                (version != nil && x.v != version ? 1 : 0, (x.st ?? "").isEmpty ? 0 : 1, (x.tr ?? 0) > 0 ? 0 : 1, abs(x.s - s))
             }
             return rank(a) < rank(b)
         }

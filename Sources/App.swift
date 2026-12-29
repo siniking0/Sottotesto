@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 @main
 struct SottotestoApp: App {
     @StateObject private var library = Library()
-    @StateObject private var player = Player()
+    @StateObject private var player = Player.shared
     @StateObject private var theme = Theme()
     @StateObject private var news = NewsStore()
     @StateObject private var cloud = CloudFolder()
@@ -27,14 +27,18 @@ struct SottotestoApp: App {
                     await cloud.sync(library)
                     await news.refresh()
                     await freshPeriods()
+                    await library.updateFixes()
                 }
+                .onChange(of: theme.hex) { _ in player.nowPlaying() }
                 .onChange(of: phase) { p in
+                    if p == .active, player.playing { Live.shared.switched() }
                     if p == .background { player.stats.save() }
                     guard p == .active, !library.songs.isEmpty else { return }
                     Task {
                         await cloud.sync(library)
                         await news.refresh()
                         await freshPeriods()
+                        await library.updateFixes()
                     }
                 }
         }
@@ -90,18 +94,20 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            page { SongsView() }.tabItem { Label("Canzoni", systemImage: "music.note") }.tag(0)
+            page { HomeView { tab = 4 } }.tabItem { Label("Home", systemImage: "house") }.tag(0)
             page { AlbumsView() }.tabItem { Label("Album", systemImage: "square.stack") }.tag(1)
             page { NewsView() }.tabItem { Label("News", systemImage: "newspaper") }.tag(4)
             page { FavoritesView() }.tabItem { Label("Preferiti", systemImage: "heart") }.tag(2)
             page { ToolsView() }.tabItem { Label("Gestione", systemImage: "slider.horizontal.3") }.tag(3)
         }
         .sheet(isPresented: $showPlayer) { PlayerView().tint(theme.color) }
+        .onAppear { player.shift = { [weak library = library] id in library?.fixes.songs[Fixes.key(id)]?.shift ?? 0 } }
+        .onChange(of: library.fixes.v) { _ in player.reloadLyrics() }
         .onChange(of: player.current?.id) { _ in Task { await autoLyrics() } }
         #if DEBUG
         .task { await preview() }
         .sheet(isPresented: Binding(get: { !extra.isEmpty }, set: { if !$0 { extra = "" } })) {
-            NavigationStack { if extra == "disco" { DiscView(name: "2 Alivë") } else if extra == "sigle" { DiscView(name: "SoundCloud e altro") } else if extra == "ascolti" { StatsView() } else { KindView() } }
+            NavigationStack { if extra == "disco" { DiscView(name: "2 Alivë") } else if extra == "sigle" { AlbumView(name: "Altre") } else if extra == "blocco" { LivePreview() } else if extra == "ascolti" { StatsView() } else { KindView() } }
         }
         #endif
     }
@@ -125,8 +131,11 @@ struct RootView: View {
             UserDefaults.standard.set(0, forKey: "sezioneNews")
             cloud.link(FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("UNR"))
             await cloud.sync(library)
+        case "blocco": try? await Task.sleep(nanoseconds: 2_000_000_000); extra = "blocco"
         case "sigle": tab = 1; UserDefaults.standard.set(true, forKey: "sezioneAlbum"); extra = "sigle"
         case "disco", "ascolti", "conferma": player.stats.fill(library.songs); extra = args[i + 1]
+        case "ere":
+            if let s = library.songs.first(where: { $0.group == "2 Alivë" }) { library.toggleFavorite(s) }
         case "gestione": tab = 3
         default: tab = 0
         }
@@ -150,10 +159,10 @@ struct RootView: View {
     }
 }
 
-/// Sigla delle canzoni uscite ma non in streaming ufficiale.
+/// Sigla delle canzoni uscite ma non in streaming ufficiale: stanno tra le Unreleased.
 struct Badge: View {
     let code: String
-    static let meaning = ["SC": "Solo su SoundCloud", "YT": "Solo su YouTube", "CD": "Solo su CD o vinile", "DG": "Solo in vendita digitale", "OFF": "Uscita, non più in streaming", "PERSA": "Uscita e poi sparita"]
+    static let meaning = ["SC": "Solo su SoundCloud", "YT": "Solo su YouTube", "CD": "Solo su CD o vinile", "DG": "Solo in vendita digitale", "OFF": "Uscita, non più in streaming", "PERSA": "Uscita e poi sparita", "NV": "Non trovata nel catalogo ufficiale"]
 
     var body: some View {
         Text(code).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
@@ -170,7 +179,6 @@ struct SongRow: View {
     @EnvironmentObject var player: Player
     let song: Song
     let list: [Song]
-    @State private var confirm = false
     @State private var moving = false
 
     private var detail: String {
@@ -218,12 +226,6 @@ struct SongRow: View {
             Button { library.toggleFavorite(song) } label: {
                 Label("Preferito", systemImage: library.favorites.contains(song.id) ? "heart.slash" : "heart")
             }.tint(.pink)
-        }
-        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button { confirm = true } label: { Label("Elimina", systemImage: "trash") }.tint(.red)
-        }
-        .confirmationDialog("Eliminare \(song.title) dal telefono?", isPresented: $confirm, titleVisibility: .visible) {
-            Button("Elimina", role: .destructive) { player.stopIfPlaying(song.id); library.delete(song) }
         }
     }
 }
@@ -305,15 +307,18 @@ struct ToolsView: View {
                 HStack { Text("Versione dell'app"); Spacer(); Text("V" + version).foregroundStyle(.secondary) }
             }
             ColorSection()
+            LiveSection()
             Section {
                 NavigationLink("Senza testo (\(library.songs.filter { $0.lyrics == 0 }.count))") { MissingView() }
                 NavigationLink("Pulisci doppioni") { CopiesView() }
                 NavigationLink("Periodi e date") { PeriodsView() }
                 NavigationLink("Released o Unreleased (\(library.songs.filter { $0.kind == "?" }.count))") { KindView() }
                 NavigationLink("Ascolti") { StatsView() }
+                NavigationLink("Elimina canzoni") { DeleteView() }
             }
-            Section("Sigle delle Released") {
-                ForEach(["SC", "YT", "CD", "DG", "OFF", "PERSA"], id: \.self) { c in
+            FixesSection()
+            Section("Uscite, ma non in streaming ufficiale") {
+                ForEach(["SC", "YT", "CD", "DG", "OFF", "PERSA", "NV"], id: \.self) { c in
                     HStack { Badge(code: c); Text(Badge.meaning[c] ?? ""); Spacer(); Text("\(library.songs.filter { $0.badge == c }.count)").foregroundStyle(.secondary) }
                 }
             }
@@ -390,5 +395,39 @@ struct MissingView: View {
             note = "\(i + 1) di \(list.count), trovati \(found)"
             try? await Task.sleep(nanoseconds: 600_000_000)
         }
+    }
+}
+
+/// L'unico posto da cui si elimina una canzone: si cerca, si tocca e si conferma.
+struct DeleteView: View {
+    @EnvironmentObject var library: Library
+    @EnvironmentObject var player: Player
+    @State private var query = ""
+    @State private var chosen: Song?
+
+    var body: some View {
+        let q = TextTools.key(query)
+        let list = q.isEmpty ? [] : library.songs.filter { TextTools.key($0.title + $0.group).contains(q) }
+        List {
+            if q.isEmpty { Text("Cerca la canzone da eliminare.").foregroundStyle(.secondary).listRowBackground(Color.clear) }
+            ForEach(list) { s in
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(s.title).lineLimit(1)
+                        Text(s.group + " · " + TextTools.time(s.duration)).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 4)
+                    Button { chosen = s } label: { Image(systemName: "trash").frame(width: 44, height: 44) }
+                        .buttonStyle(.borderless).tint(.red).accessibilityLabel("Elimina " + s.title)
+                }.glassCard()
+            }
+        }
+        .listStyle(.plain).glassPage()
+        .navigationTitle("Elimina canzoni").navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $query, prompt: "Titolo o album")
+        .alert("Eliminare \(chosen?.title ?? "") dal telefono?", isPresented: Binding(get: { chosen != nil }, set: { if !$0 { chosen = nil } }), presenting: chosen) { s in
+            Button("Elimina", role: .destructive) { player.stopIfPlaying(s.id); library.delete(s) }
+            Button("Annulla", role: .cancel) {}
+        } message: { _ in Text("Il file viene tolto dal telefono. Sul PC resta.") }
     }
 }

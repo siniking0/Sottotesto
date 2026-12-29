@@ -106,11 +106,11 @@ def main():
                 voce['x'], voce['tr'] = disco(g(h.index('rel. era')), g(h.index('type')).strip(), g(h.index('notes')))
                 w = next((crediti[z][k] for z in ([voce['x']] if voce['x'] in crediti else crediti) for k in ks if k in crediti[z]), None)
                 if w: voce['w'] = w
-                # Dove si trova: '' in streaming ufficiale, altrimenti una sigla. Vale il catalogo, poi il tracker.
+                # Dove si trova: '' solo se e' nel catalogo ufficiale, altrimenti una sigla. NV: il tracker la da' in streaming, il catalogo no.
                 dove_sta = g(h.index('streaming')).strip()
                 uguali = [z for k in ks for z in ufficiale.get(k, [])]
                 nel_catalogo = any(voce['s'] and abs(z['s'] - voce['s']) <= 3 for z in uguali)
-                voce['st'] = '' if dove_sta == 'Yes' or nel_catalogo and dove_sta not in ('Physical Release', 'Digital') else {'SoundCloud': 'SC', 'YouTube': 'YT', 'Physical Release': 'CD', 'Digital': 'DG', 'Lost': 'PERSA'}.get(dove_sta, 'OFF')
+                voce['st'] = '' if nel_catalogo and dove_sta not in ('Physical Release', 'Digital') else {'Yes': 'NV', 'SoundCloud': 'SC', 'YouTube': 'YT', 'Physical Release': 'CD', 'Digital': 'DG', 'Lost': 'PERSA'}.get(dove_sta, 'OFF')
                 conta[dove_sta or '-', 'nel catalogo' if nel_catalogo else 'no'] += 1
                 if nel_catalogo and dove_sta != 'Yes': diversi.append((voce['a'][0], dove_sta))
                 if dove_sta == 'Yes' and not nel_catalogo: mancanti.append((voce['a'][0], voce['x'], voce['s'], [z['s'] for z in uguali][:3]))
