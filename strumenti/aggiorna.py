@@ -111,8 +111,8 @@ def main():
         return '- ' + ' · '.join(p for p in [x['t'], ('uscita ' if x['r'] else 'creata ') + x['d'] if x['d'] else '', dur, x['av'], x['q'], 'prima: ' + x['prima'] if x.get('prima') else ''] if p)
     out = ['# Novita\' dal tracker', '', f"Ultimo controllo: {oggi}. Elenco versione {vecchio['version']}, {len(cat)} voci.", '']
     limite = int((oggi - D.timedelta(days=7)).strftime('%Y%m%d')); tetto = int((oggi + D.timedelta(days=1)).strftime('%Y%m%d'))
-    leak = sorted(((l, s, av, q) for s, (l, av, q) in zip(cat, info) if limite <= l <= tetto), key=lambda z: -z[0])
-    out += ['## Segnate come disponibili negli ultimi 7 giorni', '']
+    leak = sorted(((l, s, av, q) for s, (l, av, q) in zip(cat, info) if limite <= l <= tetto and q.lower() != 'not available'), key=lambda z: -z[0])
+    out += ['## Diventate ascoltabili negli ultimi 7 giorni', '']
     out += [riga(dict(t=f"{s['a'][0]}{' [' + s['v'] + ']' if s['v'] else ''} ({s['e']})", d=s['d'], s=s['s'], av=av, q=q, r=s['r'])) for l, s, av, q in leak] or ['Nessuna.']
     for giorno, g in storico.items():
         out += ['', f'## Cambiamenti del {giorno}', '']
