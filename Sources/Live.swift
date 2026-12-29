@@ -7,8 +7,8 @@ import WidgetKit
 @MainActor
 final class Live {
     static let shared = Live()
-    static var lockOn: Bool { UserDefaults.standard.object(forKey: "testoBlocco") as? Bool ?? true }
-    static var barOn: Bool { UserDefaults.standard.bool(forKey: "rigaLettore") }
+    static var lockOn: Bool { UserDefaults.standard.bool(forKey: "riquadroTesto") }
+    static var barOn: Bool { UserDefaults.standard.object(forKey: "rigaLettore") as? Bool ?? true }
 
     private var state = NowState()
     private var mini: Data?
@@ -45,6 +45,7 @@ final class Live {
 
     /// In pausa il riquadro resta 20 secondi, poi sparisce. Torna quando riparti dall'app.
     private func later() {
+        guard Live.lockOn else { return }
         rest?.cancel()
         let app = UIApplication.shared
         // iOS sospende l'app poco dopo la pausa: chiedo il tempo per spegnere il riquadro.
@@ -147,15 +148,15 @@ final class Live {
 }
 
 struct LiveSection: View {
-    @AppStorage("testoBlocco") private var lock = true
-    @AppStorage("rigaLettore") private var bar = false
+    @AppStorage("riquadroTesto") private var lock = false
+    @AppStorage("rigaLettore") private var bar = true
 
     var body: some View {
         Section {
-            if #available(iOS 18.0, *) { Toggle("Testo sulla schermata di blocco", isOn: $lock).onChange(of: lock) { _ in Live.shared.switched() } }
-            Toggle("Riga del testo nel lettore di sistema", isOn: $bar)
+            Toggle("Riga del testo nel lettore dell'iPhone", isOn: $bar)
+            if #available(iOS 18.0, *) { Toggle("Secondo riquadro con due righe", isOn: $lock).onChange(of: lock) { _ in Live.shared.switched() } }
         } header: { Text("Schermata di blocco e auto") } footer: {
-            Text("Il riquadro compare quando avvii una canzone dall'app. La seconda voce mette la riga al posto dell'artista: si vede anche sullo schermo dell'auto.")
+            Text("La riga cantata compare sotto al titolo, al posto dell'artista, anche sullo schermo dell'auto. Il secondo riquadro si aggiunge al lettore dell'iPhone, che iOS non permette di nascondere.")
         }
     }
 }
