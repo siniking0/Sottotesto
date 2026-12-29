@@ -62,7 +62,7 @@ struct RootView: View {
     /// Se la canzone non ha testo lo cerca su LRCLIB una volta sola; se c'e' resta salvato, anche offline.
     private func autoLyrics() async {
         guard let s = player.current, let now = library.songs.first(where: { $0.id == s.id }), now.lyrics == 0, tried.insert(s.id).inserted else { return }
-        guard let t = try? await OnlineLyrics.find(title: s.title, artist: s.artist, duration: s.duration) else { return }
+        guard let t = try? await OnlineLyrics.find(title: s.title, artist: s.artist, duration: s.duration, other: s.names ?? []) else { return }
         guard library.songs.first(where: { $0.id == s.id })?.lyrics == 0 else { return }
         try? library.setLyrics(t, for: s)
         if player.current?.id == s.id { player.reloadLyrics() }
@@ -85,6 +85,13 @@ struct SongRow: View {
     @State private var confirm = false
     @State private var moving = false
 
+    private var detail: String {
+        var p: [String] = song.artist == "Yeat" ? [] : [song.artist]
+        p.append(song.era ?? (song.group == "Altre" ? "Altre" : song.album))
+        if let d = song.made { p.append((song.released == true ? "uscita " : "") + d) }
+        return p.joined(separator: " · ")
+    }
+
     var body: some View {
         Button { player.play(song, in: list) } label: {
             HStack(spacing: 12) {
@@ -92,7 +99,7 @@ struct SongRow: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(song.title).lineLimit(1)
                         .foregroundStyle(player.current?.id == song.id ? theme.color : Color.primary)
-                    Text(song.artist + " · " + song.album).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 4)
                 if song.lyrics > 0 {
@@ -134,7 +141,7 @@ struct SongsView: View {
 
     private var shown: [Song] {
         let q = TextTools.key(query)
-        return q.isEmpty ? library.songs : library.songs.filter { TextTools.key($0.title + $0.artist + $0.album).contains(q) }
+        return q.isEmpty ? library.songs : library.songs.filter { TextTools.key($0.title + $0.artist + $0.group + ($0.era ?? "") + ($0.names ?? []).joined()).contains(q) }
     }
 
     var body: some View {
@@ -204,15 +211,8 @@ struct ToolsView: View {
             ColorSection()
             Section {
                 NavigationLink("Senza testo (\(library.songs.filter { $0.lyrics == 0 }.count))") { MissingView() }
-                NavigationLink { CopiesView() } label: {
-                    HStack {
-                        Text("Rimuovi copie identiche")
-                        Spacer()
-                        if library.probableCopies > 0 { Text("\(library.probableCopies)").foregroundStyle(.orange) }
-                    }
-                }
-                NavigationLink("Versioni simili") { DuplicatesView() }
-                NavigationLink("Riordina Altre") { ArrangeView() }
+                NavigationLink("Pulisci doppioni") { CopiesView() }
+                NavigationLink("Periodi e date") { PeriodsView() }
             }
             Section {
                 Button("Importa cartella o canzoni") { picking = true }.disabled(library.busy)
@@ -265,7 +265,7 @@ struct MissingView: View {
         for (i, s) in list.enumerated() {
             if Task.isCancelled { return }
             do {
-                if let t = try await OnlineLyrics.find(title: s.title, artist: s.artist, duration: s.duration) {
+                if let t = try await OnlineLyrics.find(title: s.title, artist: s.artist, duration: s.duration, other: s.names ?? []) {
                     try library.setLyrics(t, for: s)
                     found += 1
                 }
@@ -277,20 +277,5 @@ struct MissingView: View {
             note = "\(i + 1) di \(list.count), trovati \(found)"
             try? await Task.sleep(nanoseconds: 600_000_000)
         }
-    }
-}
-
-struct DuplicatesView: View {
-    @EnvironmentObject var library: Library
-    var body: some View {
-        let groups = library.duplicates()
-        List {
-            if groups.isEmpty { Text("Nessuna versione simile.").foregroundStyle(.secondary) }
-            ForEach(groups) { g in
-                Section(g.reason) { ForEach(g.songs) { SongRow(song: $0, list: g.songs) } }
-            }
-        }
-        .glassPage()
-        .navigationTitle("Versioni simili").navigationBarTitleDisplayMode(.inline)
     }
 }

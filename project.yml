@@ -10,19 +10,20 @@ targets:
     sources:
       - Sources
       - Assets.xcassets
+      - Resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: it.sottotesto.player
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        MARKETING_VERSION: "1.3"
+        MARKETING_VERSION: "1.4"
         CURRENT_PROJECT_VERSION: "1"
     info:
       path: Info.plist
       properties:
         CFBundleDisplayName: "UNR #rr"
-        CFBundleShortVersionString: "1.3"
+        CFBundleShortVersionString: "1.4"
         CFBundleVersion: "1"
         UIBackgroundModes: [audio]
         UIFileSharingEnabled: true

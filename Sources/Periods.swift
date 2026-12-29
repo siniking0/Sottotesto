@@ -1,0 +1,192 @@
+import Foundation
+
+/// Elenco dei periodi, ricavato dal tracker: nomi alternativi, durata e data di creazione (non del leak).
+struct Periods: Sendable {
+    struct Entry: Decodable, Sendable {
+        let k: [String]    // titoli in forma confrontabile
+        let a: [String]    // titoli leggibili
+        let v: String      // versione, es. V2
+        let e: String      // periodo dettagliato
+        let s: Double      // durata
+        let d: String      // data scritta
+        let n: Int         // data per ordinare
+        let r: Bool        // uscita ufficialmente: in quel caso la data e' quella di uscita
+    }
+    struct Group: Decodable, Sendable {
+        let name: String
+        let years: String
+        let eras: [String]
+    }
+    private struct Payload: Decodable {
+        let version: Int
+        let groups: [Group]
+        let songs: [Entry]
+    }
+    struct Place: Sendable {
+        var period: String
+        var era: String?
+        var date: String?
+        var order: Int?
+        var released: Bool
+        var check: String?
+        var names: [String]?
+    }
+
+    let version: Int
+    let groups: [Group]
+    let entries: [Entry]
+    private let index: [String: [Int]]
+    private let groupOf: [String: String]
+
+    static let empty = Periods(Payload(version: 0, groups: [], songs: []))
+    static let address = URL(string: "https://raw.githubusercontent.com/siniking0/Sottotesto/main/Resources/periodi.json")!
+
+    private init(_ p: Payload) {
+        version = p.version
+        groups = p.groups
+        entries = p.songs
+        var i: [String: [Int]] = [:]
+        for (n, x) in p.songs.enumerated() { for k in x.k { i[k, default: []].append(n) } }
+        index = i
+        var g: [String: String] = [:]
+        for x in p.groups { for e in x.eras { g[e] = x.name }; g[x.name] = x.name }
+        groupOf = g
+    }
+
+    private static func decode(_ d: Data) -> Periods? {
+        (try? JSONDecoder().decode(Payload.self, from: d)).map { Periods($0) }
+    }
+
+    private static var saved: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("periodi.json")
+    }
+
+    static func load() -> Periods {
+        let inside = Bundle.main.url(forResource: "periodi", withExtension: "json").flatMap { try? Data(contentsOf: $0) }.flatMap { decode($0) }
+        let newer = (try? Data(contentsOf: saved)).flatMap { decode($0) }
+        if let newer, newer.version > (inside?.version ?? 0) { return newer }
+        return inside ?? .empty
+    }
+
+    static func download() async throws -> Periods {
+        var r = URLRequest(url: address)
+        r.cachePolicy = .reloadIgnoringLocalCacheData
+        let (d, answer) = try await URLSession.shared.data(for: r)
+        guard (answer as? HTTPURLResponse)?.statusCode == 200, let p = decode(d), !p.entries.isEmpty else { throw URLError(.badServerResponse) }
+        try d.write(to: saved, options: .atomic)
+        return p
+    }
+
+    func years(_ group: String) -> String { groups.first(where: { $0.name == group })?.years ?? "" }
+    func position(_ group: String) -> Int? { groups.firstIndex(where: { $0.name == group }) }
+    func eras(_ group: String) -> [String] { groups.first(where: { $0.name == group })?.eras ?? [] }
+
+    // MARK: titoli
+
+    private static func sub(_ t: String, _ pattern: String, _ with: String = " ") -> String {
+        t.replacingOccurrences(of: pattern, with: with, options: .regularExpression)
+    }
+
+    static func key(_ t: String) -> String {
+        var x = t.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en_US")).lowercased()
+        x = sub(x, "\\b(tha|the|da)\\b")
+        x = sub(x, "ing\\b", "in")
+        return sub(x, "[^a-z0-9]", "")
+    }
+
+    private static let junk = #"(?i)「[^」]*」|＊[^＊]*＊|\b(exclusive|undefined|extended|snippet|unreleased|official|offical|audio|lyrics|hq|cdq|leak|leaked|full|original|midnight arcade|new leak|yeat|og|solo|only|remastered|open|era|visualizer|visualzz)\b|[+＋].*$|@\S+"#
+
+    static func keys(_ title: String) -> [String] {
+        var b = title.replacingOccurrences(of: "%20", with: " ").replacingOccurrences(of: "_", with: " ")
+        b = sub(b, "(?i)\\.(mp3|m4a|mp4|wav|webm|mkv)\\b", "")
+        b = sub(b, "\\[[^\\]]*\\]|\\([^)]*\\)?")
+        b = sub(b, "(?i)\\bprod\\b.*$|\\b(ft|feat)\\b.*$")
+        b = sub(b, "(?i)\\bv\\d+\\b")
+        b = sub(b, "-2\\s*$", "")
+        b = b.trimmingCharacters(in: .whitespaces)
+        func slashes(_ t: String) -> [String] { t.components(separatedBy: CharacterSet(charactersIn: "⧸/")).filter { !$0.isEmpty } }
+        var parts = [b] + slashes(b)
+        if let r = b.range(of: "\\s+[-–—~]\\s*|(?<=\\w)-\\s+", options: .regularExpression) {
+            let left = String(b[..<r.lowerBound])
+            let right = String(b[r.upperBound...])
+            parts += [right] + slashes(right)
+            if right.lowercased().contains("yeat") { parts.append(left) }
+        }
+        var out: [String] = []
+        for p in parts + parts.map({ sub($0, junk) }) {
+            let k = key(p)
+            if k.count > 1, k != "yeat", !out.contains(k) { out.append(k) }
+        }
+        return out
+    }
+
+    static func versionTag(_ t: String) -> String? {
+        guard let r = t.range(of: "[\\[ (][vV]\\d+\\b", options: .regularExpression) else { return nil }
+        return String(t[r].dropFirst()).uppercased()
+    }
+
+    private static func likeness(_ a: String, _ b: String) -> Double {
+        if a.contains(b) || b.contains(a) { return 0.86 }
+        let x = Array(a.utf8), y = Array(b.utf8)
+        var p = Array(0...y.count)
+        for i in 1...x.count {
+            var q = [i]
+            for j in 1...y.count { q.append(min(q[j - 1] + 1, p[j] + 1, p[j - 1] + (x[i - 1] == y[j - 1] ? 0 : 1))) }
+            p = q
+        }
+        return 1 - Double(p[y.count]) / Double(max(x.count, y.count))
+    }
+
+    // MARK: abbinamento
+
+    func place(title: String, file: String, duration s: Double, album: String) -> Place? {
+        var ks = Periods.keys(title)
+        for k in Periods.keys(file) where !ks.contains(k) { ks.append(k) }
+        let version = Periods.versionTag(title + " " + file)
+        var hits: [Int] = []
+        for k in ks { for i in index[k] ?? [] where !hits.contains(i) { hits.append(i) } }
+        func wrong(_ x: Entry) -> Int { version != nil && x.v != version ? 1 : 0 }
+        func gap(_ x: Entry) -> Double { x.s > 0 && s > 0 ? abs(x.s - s) : 9999 }
+        func full(_ x: Entry, _ check: String?) -> Place {
+            Place(period: groupOf[x.e] ?? "Altre", era: x.e, date: x.d.isEmpty ? nil : x.d, order: x.n > 0 ? x.n : nil, released: x.r, check: check, names: x.a)
+        }
+        let found = hits.map { entries[$0] }
+
+        if let g = groupOf[album] {
+            let same = found.filter { groupOf[$0.e] == g }
+            let best = same.min { a, b in
+                let x = (a.e == album ? 0 : 1, wrong(a), gap(a)), y = (b.e == album ? 0 : 1, wrong(b), gap(b))
+                return x < y
+            }
+            let isEra = groups.contains { $0.eras.contains(album) }
+            if let best, gap(best) <= 2.5 || (version != nil && wrong(best) == 0) {
+                var p = full(best, nil)
+                if isEra { p.era = album }
+                return p
+            }
+            return Place(period: g, era: isEra ? album : nil, date: nil, order: nil, released: false, check: nil, names: nil)
+        }
+        if let best = found.filter({ gap($0) <= 2.5 }).min(by: { a, b in
+            (wrong(a), a.r ? 1 : 0, gap(a)) < (wrong(b), b.r ? 1 : 0, gap(b))
+        }) { return full(best, nil) }
+        if !found.isEmpty {
+            guard (ks.map { $0.count }.max() ?? 0) > 3, let best = found.min(by: { (wrong($0), gap($0)) < (wrong($1), gap($1)) }) else { return nil }
+            let one = Set(found.compactMap { groupOf[$0.e] }).count == 1
+            // Durata diversa: il periodo e' indicativo e la data non si mostra.
+            return Place(period: groupOf[best.e] ?? "Altre", era: best.e, date: nil, order: nil, released: false,
+                         check: one ? "Stesso titolo, durata diversa" : "Titolo presente in piu' periodi", names: nil)
+        }
+        guard s > 0 else { return nil }
+        var best: Entry?
+        var top = 0.8
+        for k in ks where k.count >= 5 {
+            for x in entries where gap(x) <= 1.6 {
+                for q in x.k where q.count >= 5 {
+                    let z = Periods.likeness(k, q)
+                    if z > top { top = z; best = x }
+                }
+            }
+        }
+        return best.map { full($0, "Titolo simile, stessa durata") }
+    }
+}

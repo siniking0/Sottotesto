@@ -150,10 +150,22 @@ enum OnlineLyrics {
         let syncedLyrics: String?
     }
 
-    /// LRCLIB: archivio libero. Il testo a tempo si usa solo se la durata coincide.
-    static func find(title: String, artist: String, duration: Double) async throws -> String? {
-        let t = TextTools.cleanTitle(title)
-        guard !t.isEmpty else { return nil }
+    /// LRCLIB: archivio libero. Prova anche i titoli alternativi del tracker.
+    static func find(title: String, artist: String, duration: Double, other: [String] = []) async throws -> String? {
+        var titles: [String] = []
+        for t in [title] + other {
+            let c = TextTools.cleanTitle(t)
+            if !c.isEmpty, !titles.contains(where: { TextTools.key($0) == TextTools.key(c) }) { titles.append(c) }
+        }
+        let want = Set(titles.map { TextTools.key($0) })
+        for t in titles.prefix(4) {
+            if let found = try await search(t, want: want, artist: artist, duration: duration) { return found }
+        }
+        return nil
+    }
+
+    /// Il testo a tempo si usa solo se la durata coincide.
+    private static func search(_ t: String, want: Set<String>, artist: String, duration: Double) async throws -> String? {
         let a = artist.isEmpty ? "Yeat" : artist
         var c = URLComponents(string: "https://lrclib.net/api/search")!
         c.queryItems = [URLQueryItem(name: "q", value: a + " " + t.folding(options: .diacriticInsensitive, locale: nil))]
@@ -162,11 +174,10 @@ enum OnlineLyrics {
         r.timeoutInterval = 20
         let (data, _) = try await URLSession.shared.data(for: r)
         let list = try JSONDecoder().decode([Record].self, from: data)
-        let want = TextTools.key(t)
         let who = TextTools.key(a)
         var best: (score: Double, text: String)?
         for x in list {
-            guard TextTools.key(TextTools.cleanTitle(x.trackName ?? "")) == want else { continue }
+            guard want.contains(TextTools.key(TextTools.cleanTitle(x.trackName ?? ""))) else { continue }
             let by = TextTools.key(x.artistName ?? "")
             guard by.contains(who) || who.contains(by) else { continue }
             let d = abs((x.duration ?? 0) - duration)

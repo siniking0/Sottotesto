@@ -201,7 +201,7 @@ struct LyricsEditor: View {
         searching = true
         defer { searching = false }
         do {
-            if let t = try await OnlineLyrics.find(title: song.title, artist: song.artist, duration: song.duration) { text = t; note = "Trovato. Controlla e salva." }
+            if let t = try await OnlineLyrics.find(title: song.title, artist: song.artist, duration: song.duration, other: song.names ?? []) { text = t; note = "Trovato. Controlla e salva." }
             else { note = "Non trovato: prova con Genius." }
         } catch { note = "Connessione non riuscita." }
     }

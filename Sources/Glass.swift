@@ -78,8 +78,8 @@ struct SongThumb: View {
         }
         .frame(width: side, height: side)
         .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-        .task(id: "\(song.id)|\(song.album)|\(library.coverVersion)") {
-            let found = await Covers.thumb(song) { library.album(song.album) }
+        .task(id: "\(song.id)|\(song.group)|\(library.coverVersion)") {
+            let found = await Covers.thumb(song) { library.album(song.group) }
             if !Task.isCancelled { image = found }
         }
         .accessibilityHidden(true)

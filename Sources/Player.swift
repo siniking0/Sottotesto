@@ -110,10 +110,10 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         let doc = await LyricsStore.load(id: song.id, url: song.url)
         guard current?.id == song.id else { return }
         lyrics = doc
-        var image = Covers.custom(song.album)
-        if image == nil { image = await TagReader.artwork(song.url) }
-        if image == nil, song.album != "Altre" {
-            image = await Covers.load(Album(name: song.album, songs: original.filter { $0.album == song.album }))
+        var image = await TagReader.artwork(song.url)
+        if image == nil { image = Covers.custom(song.group) }
+        if image == nil, song.group != "Altre" {
+            image = await Covers.load(Album(name: song.group, songs: original.filter { $0.group == song.group }))
         }
         guard current?.id == song.id else { return }
         artwork = image

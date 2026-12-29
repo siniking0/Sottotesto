@@ -12,6 +12,15 @@ struct Song: Identifiable, Codable, Hashable, Sendable {
     var lyrics: Int        // 0 nessuno, 1 semplice, 2 a tempo
     var fingerprint: String
     var home: String? = nil   // album di partenza, se spostata a mano
+    var period: String? = nil // gruppo largo
+    var era: String? = nil
+    var made: String? = nil
+    var order: Int? = nil
+    var released: Bool? = nil
+    var check: String? = nil
+    var names: [String]? = nil
+
+    var group: String { period ?? album }
 
     var url: URL { Library.root.appendingPathComponent(id) }
 }
@@ -34,6 +43,7 @@ final class Library: ObservableObject {
     @Published private(set) var status = ""
     @Published private(set) var busy = false
     @Published private(set) var coverVersion = 0
+    @Published private(set) var periods = Periods.empty
     @Published private(set) var importNote = ""
     @Published var favorites: Set<String> = [] {
         didSet { UserDefaults.standard.set(Array(favorites), forKey: "preferiti") }
@@ -53,14 +63,57 @@ final class Library: ObservableObject {
         if let d = try? Data(contentsOf: cacheFile), let s = try? JSONDecoder().decode([Song].self, from: d) { songs = Library.sorted(s) }
     }
 
+    /// Pochi gruppi larghi, in ordine di tempo; poi gli album creati a mano; "Altre" in fondo.
     var albums: [Album] {
-        Dictionary(grouping: songs, by: { $0.album })
+        func rank(_ n: String) -> Int { n == "Altre" ? 9999 : (periods.position(n) ?? 999) }
+        return Dictionary(grouping: songs, by: { $0.group })
             .map { Album(name: $0.key, songs: $0.value) }
-            .sorted {
-                // "Altre" raccoglie le canzoni senza album: va in fondo.
-                if ($0.name == "Altre") != ($1.name == "Altre") { return $1.name == "Altre" }
-                return $0.name.localizedStandardCompare($1.name) == .orderedAscending
+            .sorted { a, b in
+                let x = rank(a.name), y = rank(b.name)
+                return x == y ? a.name.localizedStandardCompare(b.name) == .orderedAscending : x < y
             }
+    }
+
+    func arrange(force: Bool = false) async {
+        if periods.entries.isEmpty { periods = await Task.detached(priority: .userInitiated) { Periods.load() }.value }
+        let p = periods
+        let all = force || UserDefaults.standard.integer(forKey: "versionePeriodi") != p.version
+        let todo = songs.filter { all || $0.period == nil }
+        guard !todo.isEmpty else { return }
+        let places = await Task.detached(priority: .userInitiated) { () -> [String: Song] in
+            var out: [String: Song] = [:]
+            for s in todo {
+                let file = ((s.id as NSString).lastPathComponent as NSString).deletingPathExtension
+                var n = s
+                let x = p.place(title: s.title, file: file, duration: s.duration, album: s.album)
+                n.period = x?.period ?? (s.home != nil ? s.album : "Altre")
+                n.era = x?.era
+                n.made = x?.date
+                n.order = x?.order
+                n.released = x?.released
+                n.check = x?.check
+                n.names = x?.names
+                out[s.id] = n
+            }
+            return out
+        }.value
+        songs = songs.map { s in
+            guard let n = places[s.id], n.album == s.album else { return s }
+            var m = s
+            m.period = n.period; m.era = n.era; m.made = n.made; m.order = n.order
+            m.released = n.released; m.check = n.check; m.names = n.names
+            return m
+        }
+        UserDefaults.standard.set(p.version, forKey: "versionePeriodi")
+        store()
+    }
+
+    func updatePeriods() async throws -> Bool {
+        let p = try await Periods.download()
+        guard p.version > periods.version else { return false }
+        periods = p
+        await arrange(force: true)
+        return true
     }
 
     /// Ordine alfabetico che ignora emoji e simboli iniziali; i titoli senza lettere vanno in fondo.
@@ -93,11 +146,13 @@ final class Library: ObservableObject {
             let start = s.home ?? s.album
             n.album = to
             n.home = start == to ? nil : start
+            n.period = nil
             m[Library.moveKey(s)] = start == to ? nil : to
             return n
         }
         moves = m
         store()
+        Task { await arrange() }
     }
 
     func undoMoves() {
@@ -106,10 +161,12 @@ final class Library: ObservableObject {
             var n = s
             n.album = h
             n.home = nil
+            n.period = nil
             return n
         }
         moves = [:]
         store()
+        Task { await arrange() }
     }
 
     func forget(_ ids: Set<String>) {
@@ -119,7 +176,7 @@ final class Library: ObservableObject {
 
     func coverChanged() { coverVersion += 1 }
 
-    func album(_ name: String) -> Album { Album(name: name, songs: songs.filter { $0.album == name }) }
+    func album(_ name: String) -> Album { Album(name: name, songs: songs.filter { $0.group == name }) }
 
     func toggleFavorite(_ s: Song) {
         if favorites.contains(s.id) { favorites.remove(s.id) } else { favorites.insert(s.id) }
@@ -146,6 +203,8 @@ final class Library: ObservableObject {
         }
         songs = Library.sorted(result)
         store()
+        status = "Riordino..."
+        await arrange()
     }
 
     struct FileEntry: Sendable {
@@ -274,12 +333,16 @@ final class Library: ObservableObject {
         }
 
         func size(_ u: URL) -> Int { (try? fm.attributesOfItem(atPath: u.path)[.size] as? Int) ?? 0 }
-        var bySize: [Int: [URL]] = [:]
-        for f in listFiles() { bySize[f.size, default: []].append(root.appendingPathComponent(f.id)) }
+        // Indice dell'audio gia' presente: titolo, copertina e testo non contano.
+        var bySpan: [UInt64: [(url: URL, span: AudioData.Span)]] = [:]
+        for f in listFiles() {
+            let u = root.appendingPathComponent(f.id)
+            if let sp = AudioData.span(u) { bySpan[sp.length, default: []].append((u, sp)) }
+        }
         var hashes: [String: String] = [:]
-        func hash(_ u: URL) -> String? {
+        func hash(_ u: URL, _ sp: AudioData.Span) -> String? {
             if let h = hashes[u.path] { return h }
-            let h = FileHash.of(u)
+            let h = AudioData.hash(u, sp)
             hashes[u.path] = h
             return h
         }
@@ -291,7 +354,14 @@ final class Library: ObservableObject {
             if i % 10 == 0 { progress(i + 1, jobs.count) }
             let isSong = audio.contains(j.from.pathExtension.lowercased())
             let n = size(j.from)
-            if isSong, n > 0, let same = bySize[n], let mine = FileHash.of(j.from), same.contains(where: { hash($0) == mine }) {
+            let span = isSong ? AudioData.span(j.from) : nil
+            if let span, let near = bySpan[span.length], let mine = AudioData.hash(j.from, span),
+               let old = near.first(where: { hash($0.url, $0.span) == mine }) {
+                // Stesso audio: se il file nuovo ha piu' dati (di solito il testo) prende il posto del vecchio.
+                if n > size(old.url) {
+                    let temp = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString + "." + old.url.pathExtension)
+                    if (try? fm.copyItem(at: j.from, to: temp)) != nil { _ = try? fm.replaceItemAt(old.url, withItemAt: temp) }
+                }
                 skipped += 1
                 continue
             }
@@ -310,7 +380,8 @@ final class Library: ObservableObject {
             do {
                 try fm.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try fm.copyItem(at: j.from, to: to)
-                if isSong { copied += 1; bySize[n, default: []].append(to) }
+                if isSong { copied += 1 }
+                if let span { bySpan[span.length, default: []].append((to, span)) }
             } catch {
                 if isSong { failed += 1 }
             }

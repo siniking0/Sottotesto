@@ -18,12 +18,12 @@ enum Covers {
 
     /// Miniatura per gli elenchi: copertina scelta, poi quella della canzone, poi quella dell'album.
     static func thumb(_ song: Song, album: () -> Album) async -> UIImage? {
-        let key = (song.id + "|" + song.album) as NSString
+        let key = (song.id + "|" + song.group) as NSString
         if let hit = thumbs.object(forKey: key) { return hit }
-        var found = custom(song.album)
-        if found == nil { found = await TagReader.artwork(song.url) }
+        var found = await TagReader.artwork(song.url)
         if Task.isCancelled { return nil }
-        if found == nil, song.album != "Altre" { found = await load(album()) }
+        if found == nil { found = custom(song.group) }
+        if found == nil, song.group != "Altre" { found = await load(album()) }
         guard let image = found else { return nil }
         let small = shrink(image, 150)
         thumbs.setObject(small, forKey: key)
@@ -61,7 +61,11 @@ enum Covers {
         if let hit = cache.object(forKey: key) { return hit }
         var found = custom(album.name)
         if found == nil {
-            for s in album.songs.prefix(8) {
+            // Prima le canzoni dell'album principale, che hanno la copertina giusta.
+            let main = album.songs.filter { $0.album == album.name }
+            let near = album.songs.filter { $0.album != album.name && $0.album.hasPrefix(album.name) }
+            let rest = album.songs.filter { $0.album != album.name && !$0.album.hasPrefix(album.name) }
+            for s in (main.prefix(6) + near.prefix(6) + rest.prefix(20)) {
                 if Task.isCancelled { return nil }
                 if let a = await TagReader.artwork(s.url) { found = a; break }
             }
@@ -118,7 +122,7 @@ struct AlbumsView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             AlbumCover(album: a).padding(.bottom, 4)
                             Text(a.name).font(.headline).lineLimit(1)
-                            Text(a.songs.count == 1 ? "1 canzone" : "\(a.songs.count) canzoni").font(.subheadline).foregroundStyle(.secondary)
+                            Text(subtitle(a)).font(.subheadline).foregroundStyle(.secondary)
                         }
                         .contentShape(Rectangle())
                     }
@@ -132,6 +136,12 @@ struct AlbumsView: View {
         .navigationTitle("Album")
         .overlay(alignment: .top) { StatusPill() }
     }
+
+    private func subtitle(_ a: Album) -> String {
+        let n = a.songs.count == 1 ? "1 canzone" : "\(a.songs.count) canzoni"
+        let y = library.periods.years(a.name)
+        return y.isEmpty ? n : y + " · " + n
+    }
 }
 
 struct AlbumView: View {
@@ -140,9 +150,30 @@ struct AlbumView: View {
     let name: String
     @State private var photo: PhotosPickerItem?
     @State private var note = ""
+    @AppStorage("ordineAlbum") private var byDate = true
+
+    private struct Part: Identifiable {
+        let id: String
+        let songs: [Song]
+    }
+
+    /// Per data: divise per periodo dettagliato, dalla piu' vecchia. Per titolo: elenco unico.
+    private func parts(_ list: [Song]) -> [Part] {
+        guard byDate else { return [Part(id: "", songs: list)] }
+        let order = library.periods.eras(name)
+        return Dictionary(grouping: list, by: { $0.era ?? "" })
+            .map { k, v in
+                Part(id: k, songs: v.enumerated().sorted { a, b in
+                    let x = a.element.order ?? Int.max, y = b.element.order ?? Int.max
+                    return x == y ? a.offset < b.offset : x < y
+                }.map { $0.element })
+            }
+            .sorted { (order.firstIndex(of: $0.id) ?? 999) < (order.firstIndex(of: $1.id) ?? 999) }
+    }
 
     var body: some View {
-        let songs = library.songs.filter { $0.album == name }
+        let groups = parts(library.songs.filter { $0.group == name })
+        let songs = groups.flatMap { $0.songs }
         List {
             VStack(spacing: 14) {
                 AlbumCover(album: Album(name: name, songs: songs)).frame(maxWidth: 250)
@@ -165,12 +196,22 @@ struct AlbumView: View {
             .padding(.vertical, 8)
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
-            ForEach(songs) { SongRow(song: $0, list: songs) }
+            ForEach(groups) { g in
+                if groups.count > 1 {
+                    Text(g.id.isEmpty ? "Altro" : g.id).font(.headline).padding(.top, 10)
+                        .listRowSeparator(.hidden).listRowBackground(Color.clear)
+                }
+                ForEach(g.songs) { SongRow(song: $0, list: songs) }
+            }
         }
         .listStyle(.plain)
         .glassPage()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button { byDate.toggle() } label: { Image(systemName: byDate ? "calendar" : "textformat") }
+                    .accessibilityLabel(byDate ? "In ordine di data" : "In ordine alfabetico")
+            }
             ToolbarItem(placement: .primaryAction) {
                 PhotosPicker(selection: $photo, matching: .images) { Image(systemName: "photo") }
                     .accessibilityLabel("Cambia copertina")
