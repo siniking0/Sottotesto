@@ -117,7 +117,7 @@ struct EmptyLibrary: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Nessuna canzone").font(.headline)
-            Text("Apri Gestione e tocca Importa cartella, oppure copia la musica in File > iPhone > Sottotesto.")
+            Text("Apri Gestione e tocca Importa cartella, oppure copia la musica in File > iPhone > UNR #rr.")
                 .foregroundStyle(.secondary)
         }.padding(.vertical)
     }

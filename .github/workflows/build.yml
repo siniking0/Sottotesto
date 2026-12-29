@@ -27,8 +27,10 @@ jobs:
         run: |
           mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/Sottotesto.app Payload/
-          zip -qry Sottotesto.ipa Payload
+          zip -qry UNR.ipa Payload
+          /usr/libexec/PlistBuddy -c Print Payload/Sottotesto.app/Info.plist
+          ls -la Payload/Sottotesto.app
       - uses: actions/upload-artifact@v4
         with:
-          name: Sottotesto-ipa
-          path: Sottotesto.ipa
+          name: UNR-ipa
+          path: UNR.ipa
