@@ -159,6 +159,8 @@ final class Library: ObservableObject {
         for d in p.discs { for t in d.tracks { length[d.name + "|\(t.id)"] = t.seconds } }
         func name(_ s: Song) -> String { TextTools.key(TextTools.cleanTitle(s.title)) }
         func slot(_ s: Song) -> String { (s.disc ?? "") + "|" + ((s.track ?? 0) > 0 ? "\(s.track!)" : name(s)) }
+        // Le edizioni originali in piu' (CD, vinile, esclusive digitali) restano accanto a quella in streaming.
+        func edition(_ s: Song) -> String { ["CD", "DG"].contains(s.badge ?? "") ? s.badge! : "" }
         func rank(_ s: Song) -> (Int, Int, Int, Double, Int, Int) {
             let mine = choices[Library.moveKey(s)] == "r" ? 0 : 1
             let checked = s.official != nil ? 0 : marked2.contains(Library.plain((s.id as NSString).lastPathComponent)) ? 1 : 2
@@ -173,11 +175,11 @@ final class Library: ObservableObject {
         var tracks: [String: [Double]] = [:]
         var extra = Set<String>()
         for s in out where (s.track ?? 0) > 0 {
-            if taken.insert(slot(s)).inserted { tracks[name(s), default: []].append(s.duration) } else { extra.insert(s.id) }
+            if taken.insert(slot(s) + edition(s)).inserted { tracks[name(s), default: []].append(s.duration) } else { extra.insert(s.id) }
         }
         for s in out where (s.track ?? 0) == 0 {
             let twin = (tracks[name(s)] ?? []).contains { abs($0 - s.duration) <= 6 }
-            if twin || !taken.insert(slot(s)).inserted { extra.insert(s.id) }
+            if (twin && edition(s).isEmpty) || !taken.insert(slot(s) + edition(s)).inserted { extra.insert(s.id) }
         }
         if !extra.isEmpty {
             songs = songs.map { s in
