@@ -117,6 +117,11 @@ def main():
             cat.append(voce); uscita.append((g(h.index('rel. era')).strip(), g(h.index('type')).strip()) if rel else ('', ''))
             info.append((date(g(ileak))[1], g(iav).strip(), g(iq).strip()))
             dove.append(f'{FOGLIO}/edit?gid={gid[nome]}#gid={gid[nome]}&range=A{riga_n}')
+    # "As We Speak" e' uscita con la P2 ma il tracker non la mette tra le uscite: la prendo dal catalogo ufficiale.
+    z = next((z for z in ufficiale.get('aswespeak', []) if z['d'].startswith('2024-02')), None)
+    if z and not any(v['r'] and 'aswespeak' in v['k'] for v in cat):
+        cat.append(dict(k=['aswespeak'], a=['As We Speak'], v='', e='2093', s=z['s'], d='17 feb 2024', n=20240217, r=True, x='2093 (P2)', tr=24, st=''))
+        uscita.append(('', '')); info.append((0, '', '')); dove.append(f'{FOGLIO}/edit')
     print('CATALOGO', dict(conta)); print('IN CATALOGO MA NON PER IL TRACKER', diversi); print('IN STREAMING PER IL TRACKER, NON TROVATE', len(mancanti), mancanti[:60])
     ident = lambda s: (s['k'][0], s['v'], s['e'], s['r'])
     prima, ora = C.Counter(map(ident, vecchio['songs'])), C.Counter(map(ident, cat))
