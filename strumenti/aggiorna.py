@@ -70,6 +70,7 @@ def main():
     vecchio = json.load(open(PERIODI)); eras = {e for g in vecchio['groups'] for e in g['eras']}
     tabs = schede(); print('Schede:', len(tabs))
     crediti = json.load(open('tracker/crediti.json')) if os.path.exists('tracker/crediti.json') else {}
+    uscita = []
     ufficiale, conta, diversi, mancanti = {}, C.Counter(), [], []
     for z in (json.load(open('tracker/catalogo.json')) if os.path.exists('tracker/catalogo.json') else []): ufficiale.setdefault(z['k'], []).append(z)
     cat, info, dove, ignoti, trovate = [], [], [], C.Counter(), set()
@@ -113,7 +114,7 @@ def main():
                 conta[dove_sta or '-', 'nel catalogo' if nel_catalogo else 'no'] += 1
                 if nel_catalogo and dove_sta != 'Yes': diversi.append((voce['a'][0], dove_sta))
                 if dove_sta == 'Yes' and not nel_catalogo: mancanti.append((voce['a'][0], voce['x'], voce['s'], [z['s'] for z in uguali][:3]))
-            cat.append(voce)
+            cat.append(voce); uscita.append((g(h.index('rel. era')).strip(), g(h.index('type')).strip()) if rel else ('', ''))
             info.append((date(g(ileak))[1], g(iav).strip(), g(iq).strip()))
             dove.append(f'{FOGLIO}/edit?gid={gid[nome]}#gid={gid[nome]}&range=A{riga_n}')
     print('CATALOGO', dict(conta)); print('IN CATALOGO MA NON PER IL TRACKER', diversi); print('IN STREAMING PER IL TRACKER, NON TROVATE', len(mancanti), mancanti[:60])
@@ -137,6 +138,15 @@ def main():
         elif stato['righe'][i][:2] != [av, q]: eventi.append(dict(x, tipo='cambiata', prima=' '.join(stato['righe'][i][:2]).strip()))
     nuovi_periodi = sorted(e for e in ignoti if stato is not None and e not in stato['ignoti'])
 
+    # Altre edizioni di una traccia (CD, vinile, mix aggiornati) stanno nello stesso disco.
+    tracce = {}
+    for v in cat:
+        if v.get('tr') and v['tr'] < 200:
+            for k in v['k']: tracce.setdefault((v['x'], k), v['tr'])
+    for v, er in zip(cat, uscita):
+        if v['r'] and not v['tr'] and er[1] in ('Other', 'Updated Mix', 'Album Track', 'EP Track', 'Mixtape Track', 'Single'):
+            d = BASE.get(er[0], er[0]); n = next((tracce[d, k] for k in v['k'] if (d, k) in tracce), 0)
+            if n: v['x'], v['tr'] = d, n
     # Dischi: solo quelli con tracce numerate, dal piu' recente. La data e' quella della maggior parte delle tracce.
     dischi = {}
     for v in cat:
