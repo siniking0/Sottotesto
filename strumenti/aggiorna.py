@@ -147,6 +147,8 @@ def main():
         if v['r'] and not v['tr'] and er[1] in ('Other', 'Updated Mix', 'Album Track', 'EP Track', 'Mixtape Track', 'Single'):
             d = BASE.get(er[0], er[0]); n = next((tracce[d, k] for k in v['k'] if (d, k) in tracce), 0)
             if n: v['x'], v['tr'] = d, n
+            # Bonus delle edizioni su CD e digitali: nel loro disco, senza numero.
+            elif v['st'] in ('CD', 'DG') and any(x == d for x, _ in tracce): v['x'] = d
     # Dischi: solo quelli con tracce numerate, dal piu' recente. La data e' quella della maggior parte delle tracce.
     dischi = {}
     for v in cat:
