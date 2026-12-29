@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 @main
 struct SottotestoApp: App {
     @StateObject private var library = Library()
-    @StateObject private var player = Player()
+    @StateObject private var player = Player.shared
     @StateObject private var theme = Theme()
     @StateObject private var news = NewsStore()
     @StateObject private var cloud = CloudFolder()
@@ -28,7 +28,9 @@ struct SottotestoApp: App {
                     await news.refresh()
                     await freshPeriods()
                 }
+                .onChange(of: theme.hex) { _ in player.nowPlaying() }
                 .onChange(of: phase) { p in
+                    if p == .active, player.playing { Live.shared.switched() }
                     if p == .background { player.stats.save() }
                     guard p == .active, !library.songs.isEmpty else { return }
                     Task {
@@ -101,7 +103,7 @@ struct RootView: View {
         #if DEBUG
         .task { await preview() }
         .sheet(isPresented: Binding(get: { !extra.isEmpty }, set: { if !$0 { extra = "" } })) {
-            NavigationStack { if extra == "disco" { DiscView(name: "2 Alivë") } else if extra == "sigle" { DiscView(name: "SoundCloud e altro") } else if extra == "ascolti" { StatsView() } else { KindView() } }
+            NavigationStack { if extra == "disco" { DiscView(name: "2 Alivë") } else if extra == "sigle" { DiscView(name: "SoundCloud e altro") } else if extra == "blocco" { LivePreview() } else if extra == "ascolti" { StatsView() } else { KindView() } }
         }
         #endif
     }
@@ -125,6 +127,7 @@ struct RootView: View {
             UserDefaults.standard.set(0, forKey: "sezioneNews")
             cloud.link(FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("UNR"))
             await cloud.sync(library)
+        case "blocco": try? await Task.sleep(nanoseconds: 2_000_000_000); extra = "blocco"
         case "sigle": tab = 1; UserDefaults.standard.set(true, forKey: "sezioneAlbum"); extra = "sigle"
         case "disco", "ascolti", "conferma": player.stats.fill(library.songs); extra = args[i + 1]
         case "gestione": tab = 3
@@ -305,6 +308,7 @@ struct ToolsView: View {
                 HStack { Text("Versione dell'app"); Spacer(); Text("V" + version).foregroundStyle(.secondary) }
             }
             ColorSection()
+            LiveSection()
             Section {
                 NavigationLink("Senza testo (\(library.songs.filter { $0.lyrics == 0 }.count))") { MissingView() }
                 NavigationLink("Pulisci doppioni") { CopiesView() }

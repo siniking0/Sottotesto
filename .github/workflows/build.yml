@@ -37,6 +37,10 @@ jobs:
         run: |
           mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/Sottotesto.app Payload/
+          # Firma vuota: serve solo a dire a Sideloadly che app e widget hanno una cartella in comune.
+          codesign -f -s - --entitlements gruppo.entitlements Payload/Sottotesto.app/PlugIns/UNRWidget.appex
+          codesign -f -s - --entitlements gruppo.entitlements Payload/Sottotesto.app
+          codesign -d --entitlements - Payload/Sottotesto.app/PlugIns/UNRWidget.appex
           zip -qry UNR.ipa Payload
           /usr/libexec/PlistBuddy -c Print Payload/Sottotesto.app/Info.plist
           ls -la Payload/Sottotesto.app

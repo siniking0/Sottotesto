@@ -76,7 +76,7 @@ enum Covers {
         return small
     }
 
-    private static func shrink(_ image: UIImage, _ side: CGFloat) -> UIImage {
+    static func shrink(_ image: UIImage, _ side: CGFloat) -> UIImage {
         let big = max(image.size.width, image.size.height) * image.scale
         guard big > side else { return image }
         let k = side / big
