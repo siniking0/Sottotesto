@@ -1,7 +1,7 @@
 name: Crea IPA
 on:
   push:
-    paths-ignore: ['anteprima/**', '.github/**', 'versioni/**', 'prova/**', 'LEGGIMI.md']
+    paths-ignore: ['anteprima/**', '.github/**', 'versioni/**', 'strumenti/**', 'tracker/**', 'prova/**', 'LEGGIMI.md']
   workflow_dispatch:
 permissions:
   contents: write
