@@ -1,0 +1,181 @@
+import Foundation
+import CryptoKit
+
+struct LyricLine: Identifiable, Equatable {
+    let id: Int
+    let time: Double?
+    let text: String
+}
+
+struct LyricsDoc: Equatable {
+    var lines: [LyricLine] = []
+    var isSynced: Bool = false
+    var raw: String = ""
+    var isEmpty: Bool { lines.isEmpty }
+
+    private static let stamp = try! NSRegularExpression(pattern: "\\[(\\d{1,3}):(\\d{2})(?:[.:](\\d{1,3}))?\\]")
+    private static let idTag = try! NSRegularExpression(pattern: "^\\[(ar|al|ti|au|by|offset|re|ve|length|la):.*\\]$", options: [.caseInsensitive])
+
+    static func parse(_ text: String) -> LyricsDoc {
+        let clean = text
+            .replacingOccurrences(of: "\r\n", with: "\n")
+            .replacingOccurrences(of: "\r", with: "\n")
+            .replacingOccurrences(of: "\u{0}", with: "")
+        guard !clean.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return LyricsDoc() }
+
+        var timed: [(Double, String)] = []
+        var plain: [String] = []
+        for sub in clean.components(separatedBy: "\n") {
+            let line = sub.trimmingCharacters(in: .whitespaces)
+            let ns = line as NSString
+            let full = NSRange(location: 0, length: ns.length)
+            if idTag.firstMatch(in: line, range: full) != nil { continue }
+
+            // Una riga puo' avere piu' tempi in testa: [00:10.00][01:20.00] testo
+            var end = 0
+            var times: [Double] = []
+            for m in stamp.matches(in: line, range: full) {
+                if m.range.location != end { break }
+                let min = Double(ns.substring(with: m.range(at: 1))) ?? 0
+                let sec = Double(ns.substring(with: m.range(at: 2))) ?? 0
+                var frac = 0.0
+                if m.range(at: 3).location != NSNotFound {
+                    frac = Double("0." + ns.substring(with: m.range(at: 3))) ?? 0
+                }
+                times.append(min * 60 + sec + frac)
+                end = m.range.location + m.range.length
+            }
+            let body = ns.substring(from: end).trimmingCharacters(in: .whitespaces)
+            for t in times { timed.append((t, body)) }
+            plain.append(body)
+        }
+
+        if timed.count >= 2 {
+            let sorted = timed.enumerated().sorted {
+                $0.element.0 == $1.element.0 ? $0.offset < $1.offset : $0.element.0 < $1.element.0
+            }
+            let lines = sorted.enumerated().map { LyricLine(id: $0.offset, time: $0.element.element.0, text: $0.element.element.1) }
+            return LyricsDoc(lines: lines, isSynced: true, raw: clean)
+        }
+        let lines = plain.enumerated().map { LyricLine(id: $0.offset, time: nil, text: $0.element) }
+        return LyricsDoc(lines: lines, isSynced: false, raw: clean)
+    }
+
+    func index(at time: Double) -> Int? {
+        guard isSynced else { return nil }
+        var low = 0
+        var high = lines.count
+        while low < high {
+            let mid = (low + high) / 2
+            if (lines[mid].time ?? 0) <= time + 0.15 { low = mid + 1 } else { high = mid }
+        }
+        return low > 0 ? low - 1 : nil
+    }
+
+    /// Impronta del testo senza tempi e punteggiatura: serve a trovare i doppioni.
+    var fingerprint: String {
+        let words = lines.map { TextTools.key($0.text) }.joined()
+        guard words.count > 80 else { return "" }
+        let digest = SHA256.hash(data: Data(words.utf8))
+        return digest.prefix(10).map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+enum TextTools {
+    /// Titolo confrontabile: senza accenti, parentesi, "prod." e simboli.
+    static func key(_ s: String) -> String {
+        s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en_US"))
+            .unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }
+            .map { String($0) }.joined()
+    }
+
+    static func cleanTitle(_ s: String) -> String {
+        var t = s
+        for p in ["\\[[^\\]]*\\]", "\\([^)]*\\)?", "(?i)\\bprod\\b.*$", "(?i)\\b(ft|feat)\\b.*$", "(?i)^\\W*yeat\\s*[-\\u2013\\u2014]\\s*", "(?i)\\bv\\d+\\b"] {
+            t = t.replacingOccurrences(of: p, with: " ", options: .regularExpression)
+        }
+        t = t.replacingOccurrences(of: "^[^\\p{L}\\p{N}]+", with: "", options: .regularExpression)
+        t = t.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+        return t.trimmingCharacters(in: CharacterSet(charactersIn: " -.!"))
+    }
+
+    static func time(_ s: Double) -> String {
+        guard s.isFinite, s >= 0 else { return "0:00" }
+        let i = Int(s)
+        return String(format: "%d:%02d", i / 60, i % 60)
+    }
+}
+
+/// Testi aggiunti a mano o trovati online. I file audio non vengono modificati.
+enum LyricsStore {
+    private static var folder: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let dir = base.appendingPathComponent("Testi", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    private static func file(_ id: String) -> URL {
+        let name = SHA256.hash(data: Data(id.utf8)).map { String(format: "%02x", $0) }.joined()
+        return folder.appendingPathComponent(name + ".txt")
+    }
+
+    static func saved(_ id: String) -> String? { try? String(contentsOf: file(id), encoding: .utf8) }
+
+    static func save(_ text: String, for id: String) throws {
+        try text.write(to: file(id), atomically: true, encoding: .utf8)
+    }
+
+    static func remove(_ id: String) { try? FileManager.default.removeItem(at: file(id)) }
+
+    /// Ordine: testo salvato nell'app, file .lrc accanto alla canzone, testo dentro la canzone.
+    static func load(id: String, url: URL) async -> LyricsDoc {
+        if let s = saved(id) { return LyricsDoc.parse(s) }
+        let lrc = url.deletingPathExtension().appendingPathExtension("lrc")
+        if let s = try? String(contentsOf: lrc, encoding: .utf8) {
+            let d = LyricsDoc.parse(s)
+            if !d.isEmpty { return d }
+        }
+        if let s = await TagReader.lyrics(url) { return LyricsDoc.parse(s) }
+        return LyricsDoc()
+    }
+}
+
+enum OnlineLyrics {
+    struct Record: Decodable {
+        let trackName: String?
+        let artistName: String?
+        let duration: Double?
+        let plainLyrics: String?
+        let syncedLyrics: String?
+    }
+
+    /// LRCLIB: archivio libero. Il testo a tempo si usa solo se la durata coincide.
+    static func find(title: String, artist: String, duration: Double) async throws -> String? {
+        let t = TextTools.cleanTitle(title)
+        guard !t.isEmpty else { return nil }
+        let a = artist.isEmpty ? "Yeat" : artist
+        var c = URLComponents(string: "https://lrclib.net/api/search")!
+        c.queryItems = [URLQueryItem(name: "q", value: a + " " + t.folding(options: .diacriticInsensitive, locale: nil))]
+        var r = URLRequest(url: c.url!)
+        r.setValue("Sottotesto/1.0 (uso personale)", forHTTPHeaderField: "User-Agent")
+        r.timeoutInterval = 20
+        let (data, _) = try await URLSession.shared.data(for: r)
+        let list = try JSONDecoder().decode([Record].self, from: data)
+        let want = TextTools.key(t)
+        let who = TextTools.key(a)
+        var best: (score: Double, text: String)?
+        for x in list {
+            guard TextTools.key(TextTools.cleanTitle(x.trackName ?? "")) == want else { continue }
+            let by = TextTools.key(x.artistName ?? "")
+            guard by.contains(who) || who.contains(by) else { continue }
+            let d = abs((x.duration ?? 0) - duration)
+            var score = 0.0
+            var text = ""
+            if let s = x.syncedLyrics, !s.isEmpty, d <= 2.5 { score = 200 - d; text = s }
+            else if let p = x.plainLyrics, !p.isEmpty, d <= 12 { score = 100 - d; text = p }
+            if score > (best?.score ?? 0) { best = (score, text) }
+        }
+        return best?.text
+    }
+}

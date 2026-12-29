@@ -1,0 +1,246 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+@main
+struct SottotestoApp: App {
+    @StateObject private var library = Library()
+    @StateObject private var player = Player()
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environmentObject(library)
+                .environmentObject(player)
+                .environmentObject(player.clock)
+                .preferredColorScheme(.dark)
+                .tint(.green)
+                .task { await library.refresh() }
+        }
+    }
+}
+
+struct RootView: View {
+    @EnvironmentObject var player: Player
+    @State private var showPlayer = false
+
+    var body: some View {
+        TabView {
+            page { SongsView() }.tabItem { Label("Canzoni", systemImage: "music.note") }
+            page { AlbumsView() }.tabItem { Label("Album", systemImage: "square.stack") }
+            page { FavoritesView() }.tabItem { Label("Preferiti", systemImage: "heart") }
+            page { ToolsView() }.tabItem { Label("Gestione", systemImage: "slider.horizontal.3") }
+        }
+        .sheet(isPresented: $showPlayer) { PlayerView() }
+    }
+
+    private func page<V: View>(@ViewBuilder _ content: () -> V) -> some View {
+        NavigationStack { content() }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if player.current != nil { MiniPlayer().onTapGesture { showPlayer = true } }
+            }
+    }
+}
+
+struct SongRow: View {
+    @EnvironmentObject var library: Library
+    @EnvironmentObject var player: Player
+    let song: Song
+    let list: [Song]
+    @State private var confirm = false
+
+    var body: some View {
+        Button { player.play(song, in: list) } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(song.title).lineLimit(1)
+                        .foregroundStyle(player.current?.id == song.id ? Color.green : Color.primary)
+                    Text(song.artist + " · " + song.album).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                if song.lyrics > 0 {
+                    Image(systemName: song.lyrics == 2 ? "quote.bubble.fill" : "quote.bubble")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .accessibilityLabel(song.lyrics == 2 ? "Testo a tempo" : "Testo semplice")
+                }
+                Text(TextTools.time(song.duration)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .swipeActions(edge: .leading) {
+            Button { library.toggleFavorite(song) } label: {
+                Label("Preferito", systemImage: library.favorites.contains(song.id) ? "heart.slash" : "heart")
+            }.tint(.pink)
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button { confirm = true } label: { Label("Elimina", systemImage: "trash") }.tint(.red)
+        }
+        .confirmationDialog("Eliminare \(song.title) dal telefono?", isPresented: $confirm, titleVisibility: .visible) {
+            Button("Elimina", role: .destructive) { player.stopIfPlaying(song.id); library.delete(song) }
+        }
+    }
+}
+
+struct SongsView: View {
+    @EnvironmentObject var library: Library
+    @EnvironmentObject var player: Player
+    @State private var query = ""
+
+    private var shown: [Song] {
+        let q = TextTools.key(query)
+        return q.isEmpty ? library.songs : library.songs.filter { TextTools.key($0.title + $0.artist + $0.album).contains(q) }
+    }
+
+    var body: some View {
+        let list = shown
+        List {
+            if library.songs.isEmpty && !library.busy { EmptyLibrary() }
+            ForEach(list) { SongRow(song: $0, list: list) }
+        }
+        .listStyle(.plain)
+        .navigationTitle("Canzoni")
+        .searchable(text: $query, prompt: "Titolo o album")
+        .refreshable { await library.refresh() }
+        .toolbar {
+            Button { player.shuffleAll(list) } label: { Image(systemName: "shuffle") }
+                .disabled(list.isEmpty).accessibilityLabel("Riproduci in ordine casuale")
+        }
+        .overlay(alignment: .top) { StatusPill() }
+    }
+}
+
+struct EmptyLibrary: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Nessuna canzone").font(.headline)
+            Text("Apri Gestione e tocca Importa cartella, oppure copia la musica in File > iPhone > Sottotesto.")
+                .foregroundStyle(.secondary)
+        }.padding(.vertical)
+    }
+}
+
+struct StatusPill: View {
+    @EnvironmentObject var library: Library
+    var body: some View {
+        if library.busy {
+            HStack(spacing: 8) { ProgressView(); Text(library.status).font(.footnote) }
+                .padding(.horizontal, 14).padding(.vertical, 8)
+                .background(.regularMaterial, in: Capsule()).padding(.top, 6)
+        }
+    }
+}
+
+struct AlbumsView: View {
+    @EnvironmentObject var library: Library
+    var body: some View {
+        List(library.albums) { a in
+            NavigationLink {
+                List { ForEach(a.songs) { SongRow(song: $0, list: a.songs) } }
+                    .listStyle(.plain).navigationTitle(a.name).navigationBarTitleDisplayMode(.inline)
+            } label: {
+                HStack { Text(a.name); Spacer(); Text("\(a.songs.count)").foregroundStyle(.secondary) }
+            }
+        }
+        .listStyle(.plain).navigationTitle("Album")
+    }
+}
+
+struct FavoritesView: View {
+    @EnvironmentObject var library: Library
+    var body: some View {
+        let list = library.songs.filter { library.favorites.contains($0.id) }
+        List {
+            if list.isEmpty { Text("Scorri una canzone verso destra per aggiungerla.").foregroundStyle(.secondary) }
+            ForEach(list) { SongRow(song: $0, list: list) }
+        }
+        .listStyle(.plain).navigationTitle("Preferiti")
+    }
+}
+
+struct ToolsView: View {
+    @EnvironmentObject var library: Library
+    @State private var picking = false
+
+    var body: some View {
+        List {
+            Section("Raccolta") {
+                row("Canzoni", library.songs.count)
+                row("Con testo a tempo", library.songs.filter { $0.lyrics == 2 }.count)
+                row("Con testo semplice", library.songs.filter { $0.lyrics == 1 }.count)
+            }
+            Section {
+                NavigationLink("Senza testo (\(library.songs.filter { $0.lyrics == 0 }.count))") { MissingView() }
+                NavigationLink("Possibili doppioni") { DuplicatesView() }
+            }
+            Section {
+                Button("Importa cartella o canzoni") { picking = true }.disabled(library.busy)
+                Button("Aggiorna la raccolta") { Task { await library.refresh() } }.disabled(library.busy)
+            } footer: {
+                Text("L'importazione copia i file nell'app. Dopo puoi togliere gli originali da iCloud.")
+            }
+        }
+        .navigationTitle("Gestione")
+        .overlay(alignment: .top) { StatusPill() }
+        .fileImporter(isPresented: $picking, allowedContentTypes: [.folder, .audio], allowsMultipleSelection: true) { r in
+            if case .success(let urls) = r { Task { await library.importItems(urls) } }
+        }
+    }
+
+    private func row(_ t: String, _ n: Int) -> some View {
+        HStack { Text(t); Spacer(); Text("\(n)").foregroundStyle(.secondary) }
+    }
+}
+
+struct MissingView: View {
+    @EnvironmentObject var library: Library
+    @State private var running = false
+    @State private var note = ""
+
+    var body: some View {
+        let list = library.songs.filter { $0.lyrics == 0 }
+        List {
+            Section {
+                Button(running ? "Cerco..." : "Cerca online per tutte") { Task { await search(list) } }.disabled(running || list.isEmpty)
+                if !note.isEmpty { Text(note).font(.footnote).foregroundStyle(.secondary) }
+            } footer: { Text("Per le altre: avvia la canzone, apri il player e tocca Aggiungi testo.") }
+            ForEach(list) { SongRow(song: $0, list: list) }
+        }
+        .navigationTitle("Senza testo")
+    }
+
+    private func search(_ list: [Song]) async {
+        running = true
+        defer { running = false }
+        var found = 0
+        var fails = 0
+        for (i, s) in list.enumerated() {
+            if Task.isCancelled { return }
+            do {
+                if let t = try await OnlineLyrics.find(title: s.title, artist: s.artist, duration: s.duration) {
+                    try library.setLyrics(t, for: s)
+                    found += 1
+                }
+                fails = 0
+            } catch {
+                fails += 1
+                if fails >= 3 { note = "Connessione non riuscita. Trovati \(found) testi."; return }
+            }
+            note = "\(i + 1) di \(list.count), trovati \(found)"
+            try? await Task.sleep(nanoseconds: 600_000_000)
+        }
+    }
+}
+
+struct DuplicatesView: View {
+    @EnvironmentObject var library: Library
+    var body: some View {
+        let groups = library.duplicates()
+        List {
+            if groups.isEmpty { Text("Nessun doppione trovato.").foregroundStyle(.secondary) }
+            ForEach(groups) { g in
+                Section(g.reason) { ForEach(g.songs) { SongRow(song: $0, list: g.songs) } }
+            }
+        }
+        .navigationTitle("Possibili doppioni").navigationBarTitleDisplayMode(.inline)
+    }
+}

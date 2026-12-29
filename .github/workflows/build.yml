@@ -1,0 +1,31 @@
+name: Crea IPA
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - name: Compila
+        run: |
+          set -o pipefail
+          xcodebuild -project Sottotesto.xcodeproj -scheme Sottotesto -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tee build.log
+      - name: Errori
+        if: failure()
+        run: grep -E "error:" build.log | sort -u || true
+      - name: Impacchetta
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Sottotesto.app Payload/
+          zip -qry Sottotesto.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sottotesto-ipa
+          path: Sottotesto.ipa
