@@ -41,4 +41,5 @@ def nota(p, sec, f):
 U = out + "/UNR Released/"
 nota(U + "2 Alivë/01 Poppin.m4a", 167, .11); nota(U + "2 Alivë/13 Taliban.m4a", 178, .12); nota(U + "DANGEROUS SUMMER/02 LOCO [V1] (CD).m4a", 152, .13)
 nota(U + "SoundCloud e altro/US.m4a", 156, .14); nota(U + "SoundCloud e altro/corona virus.m4a", 205, .15); nota(U + "Collaborazioni/Kankan - Attack.m4a", 148, .16); nota(U + "Da controllare/z06.m4a", 172, .17)
+open(U + "_sigle.txt", "w").write("DANGEROUS SUMMER/02 LOCO [V1] (CD).m4a|CD\\nSoundCloud e altro/US.m4a|SC\\n2 Alivë/01 Poppin.m4a|\\n")
 open(U + "_released.txt", "w").write("Jump.m4a\nRollin.m4a\n")
