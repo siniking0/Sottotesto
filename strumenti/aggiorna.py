@@ -109,7 +109,7 @@ def main():
                 dove_sta = g(h.index('streaming')).strip()
                 uguali = [z for k in ks for z in ufficiale.get(k, [])]
                 nel_catalogo = any(voce['s'] and abs(z['s'] - voce['s']) <= 3 for z in uguali)
-                voce['st'] = '' if nel_catalogo or dove_sta == 'Yes' else {'SoundCloud': 'SC', 'YouTube': 'YT', 'Physical Release': 'CD', 'Digital': 'DG', 'Lost': 'PERSA'}.get(dove_sta, 'OFF')
+                voce['st'] = '' if dove_sta == 'Yes' or nel_catalogo and dove_sta not in ('Physical Release', 'Digital') else {'SoundCloud': 'SC', 'YouTube': 'YT', 'Physical Release': 'CD', 'Digital': 'DG', 'Lost': 'PERSA'}.get(dove_sta, 'OFF')
                 conta[dove_sta or '-', 'nel catalogo' if nel_catalogo else 'no'] += 1
                 if nel_catalogo and dove_sta != 'Yes': diversi.append((voce['a'][0], dove_sta))
                 if dove_sta == 'Yes' and not nel_catalogo: mancanti.append((voce['a'][0], voce['x'], voce['s'], [z['s'] for z in uguali][:3]))
