@@ -31,3 +31,14 @@ shutil.copy(f"{out}/2093/Breathe.m4a", c + "/copia.m4a")
 w = wave.open("t.wav", "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000)
 w.writeframes(b"".join(struct.pack("<h", int(2000 * math.sin(i * 0.3))) for i in range(156 * 8000))); w.close()
 subprocess.run(["afconvert", "-f", "m4af", "-d", "aac", "t.wav", c + "/1093 [V3].m4a"], check=True)
+
+# Cartella preparata dal PC.
+def nota(p, sec, f):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    w = wave.open("t.wav", "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000)
+    w.writeframes(b"".join(struct.pack("<h", int(2000 * math.sin(i * f))) for i in range(sec * 8000))); w.close()
+    subprocess.run(["afconvert", "-f", "m4af", "-d", "aac", "t.wav", p], check=True)
+U = out + "/UNR Released/"
+nota(U + "2 Alivë/01 Poppin.m4a", 167, .11); nota(U + "2 Alivë/13 Taliban.m4a", 178, .12); nota(U + "DANGEROUS SUMMER/02 LOCO [V1] (CD).m4a", 152, .13)
+nota(U + "SoundCloud e altro/US.m4a", 156, .14); nota(U + "SoundCloud e altro/corona virus.m4a", 205, .15); nota(U + "Collaborazioni/Kankan - Attack.m4a", 148, .16); nota(U + "Da controllare/z06.m4a", 172, .17)
+open(U + "_released.txt", "w").write("Jump.m4a\nRollin.m4a\n")

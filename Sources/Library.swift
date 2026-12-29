@@ -25,6 +25,10 @@ struct Song: Identifiable, Codable, Hashable, Sendable {
     var prod: String? = nil
     var writers: [String]? = nil
     var outWriters: [String]? = nil // autori della versione uscita
+    var badge: String? = nil        // sigla: dove si trova, se non e' in streaming ufficiale
+
+    /// Disco, traccia e titolo per le canzoni della cartella "UNR Released": "2 Alivë/01 Poppin.mp3".
+    var official: (disc: String, track: Int, title: String)? { Library.official(id) }
 
     var isReleased: Bool { kind == "r" || kind == "?" }
     var isUnreleased: Bool { kind != "r" }
@@ -89,10 +93,17 @@ final class Library: ObservableObject {
     func arrange(force: Bool = false) async {
         if periods.entries.isEmpty { periods = await Task.detached(priority: .userInitiated) { Periods.load() }.value }
         let p = periods
+        // Si ricalcola tutto con un elenco nuovo, con una versione nuova dell'app o se arriva l'elenco dal PC.
+        let app = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
         let all = force || UserDefaults.standard.integer(forKey: "versionePeriodi") != p.version
+            || UserDefaults.standard.string(forKey: "versioneRiordino") != app
+            || Library.marks().stamp != UserDefaults.standard.double(forKey: "segnateLette")
         let todo = songs.filter { all || $0.period == nil || $0.kind == nil }
         guard !todo.isEmpty else { return }
         let choices = kindChoices
+        let marks = Library.marks()
+        let marked2 = marks.names
+        UserDefaults.standard.set(marks.stamp, forKey: "segnateLette")
         let places = await Task.detached(priority: .userInitiated) { () -> [String: Song] in
             var out: [String: Song] = [:]
             for s in todo {
@@ -114,9 +125,18 @@ final class Library: ObservableObject {
                 let marked = Periods.versionTag(s.title + " " + file) != nil
                     || label.range(of: "\\b(leak|leaked|unreleased|snippet|demo|og)\\b", options: .regularExpression) != nil
                 n.kind = r == nil ? "u" : (marked ? "u" : (x?.released == true ? "r" : "?"))
-                if let k = choices[Library.moveKey(s)], r != nil { n.kind = k }
-                n.disc = r?.x
+                let known = marked2.contains(Library.plain((s.id as NSString).lastPathComponent))
+                if known { n.kind = "r" }
+                if let k = choices[Library.moveKey(s)], r != nil || known { n.kind = k }
+                n.disc = r?.x ?? (known ? "Da controllare" : nil)
                 n.track = r?.tr
+                // Cartella preparata dal PC: disco e traccia sono gia' controllati.
+                if let o = s.official {
+                    n.kind = "r"
+                    n.disc = o.disc
+                    n.track = o.track > 0 ? (r?.x == o.disc ? r?.tr ?? o.track : p.trackNumber(o.disc, o.title) ?? o.track) : 0
+                }
+                n.badge = n.kind == "r" && !(r?.st ?? "").isEmpty ? r?.st : nil
                 if n.kind == "r", let r { n.prod = r.p ?? n.prod; n.writers = r.w; n.made = r.d.isEmpty ? n.made : r.d; n.released = true }
                 n.outWriters = n.writers == nil ? p.releasedWriters(title: s.title, file: file) : nil
                 out[s.id] = n
@@ -130,9 +150,11 @@ final class Library: ObservableObject {
             m.released = n.released; m.check = n.check; m.names = n.names
             m.kind = n.kind; m.disc = n.disc; m.track = n.track
             m.prod = n.prod; m.writers = n.writers; m.outWriters = n.outWriters
+            m.badge = n.badge
             return m
         }
         UserDefaults.standard.set(p.version, forKey: "versionePeriodi")
+        UserDefaults.standard.set(app, forKey: "versioneRiordino")
         store()
     }
 
@@ -158,6 +180,27 @@ final class Library: ObservableObject {
     }
 
     // Gli spostamenti sono legati a nome e dimensione del file: valgono anche se la musica viene ricopiata.
+    nonisolated static func plain(_ s: String) -> String { s.precomposedStringWithCanonicalMapping.lowercased() }
+
+    nonisolated static func official(_ id: String) -> (disc: String, track: Int, title: String)? {
+        let parts = id.precomposedStringWithCanonicalMapping.split(separator: "/").map(String.init)
+        guard let i = parts.firstIndex(of: "UNR Released"), parts.count == i + 3 else { return nil }
+        let file = (parts[i + 2] as NSString).deletingPathExtension
+        guard let r = file.range(of: "^\\d{2} ", options: .regularExpression), !["Singoli", "Collaborazioni", "SoundCloud e altro", "Da controllare"].contains(parts[i + 1]) else { return (parts[i + 1], 0, file) }
+        return (parts[i + 1], Int(file[r].dropLast()) ?? 0, String(file[r.upperBound...]))
+    }
+
+    /// "_released.txt" arriva dal PC: canzoni che erano gia' nella raccolta e sono identiche alla versione uscita.
+    nonisolated static func marks() -> (names: Set<String>, stamp: Double) {
+        for f in ["UNR Released/_released.txt", "Da iCloud/UNR Released/_released.txt", "_released.txt"] {
+            let u = root.appendingPathComponent(f)
+            guard let t = try? String(contentsOf: u, encoding: .utf8) else { continue }
+            let d = (try? FileManager.default.attributesOfItem(atPath: u.path)[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 1
+            return (Set(t.components(separatedBy: .newlines).map { plain($0.trimmingCharacters(in: .whitespaces)) }.filter { !$0.isEmpty }), d)
+        }
+        return ([], 0)
+    }
+
     nonisolated static func moveKey(_ s: Song) -> String { (s.id as NSString).lastPathComponent + "|\(s.size)" }
     private var moves: [String: String] {
         get { UserDefaults.standard.dictionary(forKey: "spostamenti") as? [String: String] ?? [:] }
@@ -290,9 +333,9 @@ final class Library: ObservableObject {
         let folder = url.deletingLastPathComponent().lastPathComponent
         let parts = f.id.split(separator: "/")
         return Song(id: f.id,
-                    title: tag.title.isEmpty ? url.deletingPathExtension().lastPathComponent : tag.title,
+                    title: official(f.id)?.title ?? (tag.title.isEmpty ? url.deletingPathExtension().lastPathComponent : tag.title),
                     artist: tag.artist.isEmpty ? "Yeat" : tag.artist,
-                    album: !tag.album.isEmpty ? tag.album : (parts.count > 1 ? folder : "Altre"),
+                    album: official(f.id)?.disc ?? (!tag.album.isEmpty ? tag.album : (parts.count > 1 ? folder : "Altre")),
                     duration: tag.duration, size: f.size, modified: f.modified,
                     lyrics: doc.isEmpty ? 0 : (doc.isSynced ? 2 : 1), fingerprint: doc.fingerprint)
     }
@@ -380,7 +423,7 @@ final class Library: ObservableObject {
             let e = fm.enumerator(at: source, includingPropertiesForKeys: [.fileSizeKey], options: [.skipsHiddenFiles])
             while let f = e?.nextObject() as? URL {
                 let ext = f.pathExtension.lowercased()
-                guard audio.contains(ext) || ext == "lrc" else { continue }
+                guard audio.contains(ext) || ext == "lrc" || f.lastPathComponent == "_released.txt" else { continue }
                 let rel = f.pathComponents.dropFirst(source.pathComponents.count).joined(separator: "/")
                 jobs.append((f, target.appendingPathComponent(rel)))
             }
@@ -424,11 +467,13 @@ final class Library: ObservableObject {
             var to = j.to
             if fm.fileExists(atPath: to.path) {
                 // Stesso nome ma contenuto diverso: si tengono entrambe.
-                if !isSong { continue }
+                if !isSong {
+                    if j.from.lastPathComponent == "_released.txt" { _ = try? fm.removeItem(at: to) } else { continue }
+                }
                 let base = to.deletingPathExtension().lastPathComponent
                 let ext = to.pathExtension
                 var k = 2
-                while fm.fileExists(atPath: to.path) {
+                while isSong && fm.fileExists(atPath: to.path) {
                     to = j.to.deletingLastPathComponent().appendingPathComponent("\(base) (\(k)).\(ext)")
                     k += 1
                 }

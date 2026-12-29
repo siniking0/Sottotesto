@@ -81,10 +81,10 @@ extension Library {
 
     /// Resta la migliore: testo a tempo, poi preferita, poi qualità, poi cartella pulita.
     private func plan(_ list: [Song]) -> CopyPlan {
-        func points(_ s: Song) -> (Int, Int, Int, Int, Int) {
+        func points(_ s: Song) -> (Int, Int, Int, Int, Int, Int) {
             let numbered = s.id.split(separator: "/").dropLast().filter { $0.range(of: " \\d+$", options: .regularExpression) != nil }.count
             let quality = s.duration > 0 ? Int(Double(s.size) * 8 / s.duration / 40_000) : 0
-            return (-s.lyrics, favorites.contains(s.id) ? 0 : 1, -quality, numbered, s.id.count)
+            return (s.official == nil ? 1 : 0, -s.lyrics, favorites.contains(s.id) ? 0 : 1, -quality, numbered, s.id.count)
         }
         let s = list.sorted { a, b in
             let x = points(a), y = points(b)
@@ -99,13 +99,18 @@ extension Library {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Cestino", isDirectory: true)
     }
 
-    func throwAway(_ plans: [CopyPlan]) -> [String] {
+    func throwAway(_ plans: [CopyPlan]) async -> [String] {
         let fm = FileManager.default
         var ids: [String] = []
         for p in plans {
             // Mai togliere niente se la canzone da tenere non c'è più.
             guard fm.fileExists(atPath: p.keep.url.path) else { continue }
             for r in p.remove where r.id != p.keep.id {
+                // Il testo migliore passa alla canzone che resta, anche se sta dentro il file.
+                if let k = songs.first(where: { $0.id == p.keep.id }), r.lyrics > k.lyrics {
+                    let t = await LyricsStore.load(id: r.id, url: r.url).raw
+                    if !t.isEmpty { try? setLyrics(t, for: k) }
+                }
                 let to = Library.bin.appendingPathComponent(r.id)
                 do {
                     try fm.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -199,7 +204,7 @@ struct CopiesView: View {
                         if !note.isEmpty { Text(note).foregroundStyle(.secondary) }
                     }
                 } footer: {
-                    Text("Di ogni canzone resta la migliore: prima quella con il testo a tempo, poi quella di qualità più alta. Le altre vanno nel cestino.")
+                    Text("Di ogni canzone resta la migliore: prima la versione Released controllata, poi quella con il testo a tempo, poi quella di qualità più alta. Le altre vanno nel cestino.")
                 }
                 if bin.count > 0 && !working {
                     Section("Cestino: \(bin.count) canzoni, \(size(bin.bytes))") {
@@ -219,7 +224,7 @@ struct CopiesView: View {
         .task { bin = Library.binContent() }
         .onChange(of: keepVersions) { _ in if ready { rematch() } }
         .confirmationDialog("Mettere \(extra) canzoni nel cestino?", isPresented: $confirm, titleVisibility: .visible) {
-            Button("Togli \(extra) doppioni", role: .destructive) { clean() }
+            Button("Togli \(extra) doppioni", role: .destructive) { Task { await clean() } }
         } message: { Text("Resteranno \(library.songs.count - extra) canzoni. Finché non svuoti il cestino puoi ripristinare.") }
         .confirmationDialog("Eliminare per sempre \(bin.count) canzoni?", isPresented: $confirmEmpty, titleVisibility: .visible) {
             Button("Svuota il cestino", role: .destructive) { library.emptyBin(); bin = Library.binContent(); note = "Cestino svuotato." }
@@ -266,9 +271,12 @@ struct CopiesView: View {
         similar = library.findSimilar(without: Set(same.flatMap { $0.remove.map { $0.id } }), keepVersions: keepVersions)
     }
 
-    private func clean() {
-        var ids = library.throwAway(same)
-        ids += library.throwAway(similar)
+    private func clean() async {
+        working = true
+        note = "Sposto nel cestino..."
+        defer { working = false }
+        var ids = await library.throwAway(same)
+        ids += await library.throwAway(similar)
         for id in ids { player.stopIfPlaying(id) }
         same = []
         similar = []
