@@ -101,7 +101,7 @@ struct RootView: View {
         #if DEBUG
         .task { await preview() }
         .sheet(isPresented: Binding(get: { !extra.isEmpty }, set: { if !$0 { extra = "" } })) {
-            NavigationStack { if extra == "disco" { DiscView(name: "2 Alivë") } else if extra == "sigle" { DiscView(name: "SoundCloud e altro") } else if extra == "ascolti" { StatsView() } else { KindView() } }
+            NavigationStack { if extra == "disco" { DiscView(name: "2 Alivë") } else if extra == "sigle" { AlbumView(name: "Altre") } else if extra == "ascolti" { StatsView() } else { KindView() } }
         }
         #endif
     }
@@ -150,10 +150,10 @@ struct RootView: View {
     }
 }
 
-/// Sigla delle canzoni uscite ma non in streaming ufficiale.
+/// Sigla delle canzoni uscite ma non in streaming ufficiale: stanno tra le Unreleased.
 struct Badge: View {
     let code: String
-    static let meaning = ["SC": "Solo su SoundCloud", "YT": "Solo su YouTube", "CD": "Solo su CD o vinile", "DG": "Solo in vendita digitale", "OFF": "Uscita, non più in streaming", "PERSA": "Uscita e poi sparita"]
+    static let meaning = ["SC": "Solo su SoundCloud", "YT": "Solo su YouTube", "CD": "Solo su CD o vinile", "DG": "Solo in vendita digitale", "OFF": "Uscita, non più in streaming", "PERSA": "Uscita e poi sparita", "NV": "Non trovata nel catalogo ufficiale"]
 
     var body: some View {
         Text(code).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
@@ -312,8 +312,8 @@ struct ToolsView: View {
                 NavigationLink("Released o Unreleased (\(library.songs.filter { $0.kind == "?" }.count))") { KindView() }
                 NavigationLink("Ascolti") { StatsView() }
             }
-            Section("Sigle delle Released") {
-                ForEach(["SC", "YT", "CD", "DG", "OFF", "PERSA"], id: \.self) { c in
+            Section("Uscite, ma non in streaming ufficiale") {
+                ForEach(["SC", "YT", "CD", "DG", "OFF", "PERSA", "NV"], id: \.self) { c in
                     HStack { Badge(code: c); Text(Badge.meaning[c] ?? ""); Spacer(); Text("\(library.songs.filter { $0.badge == c }.count)").foregroundStyle(.secondary) }
                 }
             }
