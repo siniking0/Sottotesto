@@ -101,7 +101,7 @@ struct RootView: View {
         #if DEBUG
         .task { await preview() }
         .sheet(isPresented: Binding(get: { !extra.isEmpty }, set: { if !$0 { extra = "" } })) {
-            NavigationStack { if extra == "disco" { DiscView(name: "2 Alivë") } else if extra == "ascolti" { StatsView() } else { KindView() } }
+            NavigationStack { if extra == "disco" { DiscView(name: "2 Alivë") } else if extra == "sigle" { DiscView(name: "SoundCloud e altro") } else if extra == "ascolti" { StatsView() } else { KindView() } }
         }
         #endif
     }
@@ -125,6 +125,7 @@ struct RootView: View {
             UserDefaults.standard.set(0, forKey: "sezioneNews")
             cloud.link(FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("UNR"))
             await cloud.sync(library)
+        case "sigle": tab = 1; UserDefaults.standard.set(true, forKey: "sezioneAlbum"); extra = "sigle"
         case "disco", "ascolti", "conferma": player.stats.fill(library.songs); extra = args[i + 1]
         case "gestione": tab = 3
         default: tab = 0
@@ -149,6 +150,20 @@ struct RootView: View {
     }
 }
 
+/// Sigla delle canzoni uscite ma non in streaming ufficiale.
+struct Badge: View {
+    let code: String
+    static let meaning = ["SC": "Solo su SoundCloud", "YT": "Solo su YouTube", "CD": "Solo su CD o vinile", "DG": "Solo in vendita digitale", "OFF": "Uscita, non più in streaming", "PERSA": "Uscita e poi sparita"]
+
+    var body: some View {
+        Text(code).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+            .padding(.horizontal, 5).padding(.vertical, 1)
+            .background(Color.white.opacity(0.13), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+            .fixedSize()
+            .accessibilityLabel(Badge.meaning[code] ?? code)
+    }
+}
+
 struct SongRow: View {
     @EnvironmentObject var theme: Theme
     @EnvironmentObject var library: Library
@@ -170,8 +185,11 @@ struct SongRow: View {
             HStack(spacing: 12) {
                 SongThumb(song: song)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(song.title).lineLimit(1)
-                        .foregroundStyle(player.current?.id == song.id ? theme.color : Color.primary)
+                    HStack(spacing: 6) {
+                        Text(song.title).lineLimit(1)
+                            .foregroundStyle(player.current?.id == song.id ? theme.color : Color.primary)
+                        if let b = song.badge { Badge(code: b) }
+                    }
                     Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 4)
@@ -293,6 +311,11 @@ struct ToolsView: View {
                 NavigationLink("Periodi e date") { PeriodsView() }
                 NavigationLink("Released o Unreleased (\(library.songs.filter { $0.kind == "?" }.count))") { KindView() }
                 NavigationLink("Ascolti") { StatsView() }
+            }
+            Section("Sigle delle Released") {
+                ForEach(["SC", "YT", "CD", "DG", "OFF", "PERSA"], id: \.self) { c in
+                    HStack { Badge(code: c); Text(Badge.meaning[c] ?? ""); Spacer(); Text("\(library.songs.filter { $0.badge == c }.count)").foregroundStyle(.secondary) }
+                }
             }
             Section {
                 CloudCard()

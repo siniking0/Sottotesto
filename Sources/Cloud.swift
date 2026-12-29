@@ -53,7 +53,7 @@ final class CloudFolder: ObservableObject {
                 guard n.hasSuffix(".icloud") else { continue }
                 file = u.deletingLastPathComponent().appendingPathComponent(String(n.dropFirst().dropLast(7)))
             }
-            guard Library.audio.contains(file.pathExtension.lowercased()) || file.pathExtension.lowercased() == "lrc" else { continue }
+            guard Library.audio.contains(file.pathExtension.lowercased()) || file.pathExtension.lowercased() == "lrc" || (n.hasPrefix("_") && n.hasSuffix(".txt")) else { continue }
             let size = file == u ? ((try? u.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0) : 0
             out.append(Item(url: file, path: file.pathComponents.dropFirst(start).joined(separator: "/"), size: size))
         }

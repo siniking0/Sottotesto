@@ -102,7 +102,7 @@ struct PlayerView: View {
         guard let p = player.current else { return "" }
         let s = library.songs.first { $0.id == p.id } ?? p
         let kind = s.kind == "r" ? "Released" : s.kind == "?" ? "Da confermare" : "Unreleased"
-        return [kind, s.kind == "r" ? (s.disc ?? s.group) : (s.era ?? s.group), s.made ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+        return [kind, s.kind == "r" ? (s.disc ?? s.group) : (s.era ?? s.group), s.badge.flatMap { Badge.meaning[$0] } ?? "", s.made ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     private var hero: some View {

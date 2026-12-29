@@ -42,6 +42,7 @@ struct DiscView: View {
                 ForEach(onlyMissing ? missing : tracks) { t in
                     if let mine = have[t.id] { ForEach(mine) { SongRow(song: $0, list: songs) } } else { gap(t) }
                 }
+                if !onlyMissing, let more = have[0] { ForEach(more) { SongRow(song: $0, list: songs) } }
             }
             if songs.contains(where: { $0.kind == "?" }) {
                 Text("Con il punto di domanda: titolo e durata coincidono anche con una versione inedita. Tieni premuto sulla canzone per dire quale è.")

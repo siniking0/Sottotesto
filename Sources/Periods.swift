@@ -15,6 +15,7 @@ struct Periods: Sendable {
         var w: [String]? = nil   // autori
         var x: String? = nil     // disco, solo per le pubblicate
         var tr: Int? = nil       // numero di traccia, 0 se non sta in un disco
+        var st: String? = nil    // sigla se non e' in streaming ufficiale: SC, YT, CD, DG, OFF, PERSA
     }
     struct DiscInfo: Decodable, Sendable {
         let name: String
@@ -141,6 +142,11 @@ struct Periods: Sendable {
         b = b.trimmingCharacters(in: .whitespaces)
         func slashes(_ t: String) -> [String] { t.components(separatedBy: CharacterSet(charactersIn: "⧸/")).filter { !$0.isEmpty } }
         var parts = [b] + slashes(b)
+        // Anche il nome con le parentesi: "Money N Drugs (YEAT REMIX)" nel tracker si chiama cosi'.
+        var whole = title.replacingOccurrences(of: "_", with: " ")
+        whole = sub(whole, "\\[[^\\]]*\\]|(?i)\\((?:prod|reprod|feat|ft|with|unreleased|official|leak)[^)]*\\)?")
+        whole = sub(whole, "(?i)\\bprod\\b.*$")
+        if whole.contains("(") { parts.append(sub(whole, "(?i)^\\W*yeat\\s*[-–—]\\s*")) }
         if let r = b.range(of: "\\s+[-–—~]\\s*|(?<=\\w)-\\s+", options: .regularExpression) {
             let left = String(b[..<r.lowerBound])
             let right = String(b[r.upperBound...])
@@ -175,12 +181,21 @@ struct Periods: Sendable {
     /// La stessa canzone tra quelle pubblicate: stesso titolo e durata. Prima le tracce dei dischi.
     func release(title: String, file: String, duration s: Double) -> Entry? {
         guard s > 0 else { return nil }
+        let version = Periods.versionTag(title + " " + file)
         var seen = Set<Int>()
         for k in Periods.keys(title) + Periods.keys(file) { for i in index[k] ?? [] { seen.insert(i) } }
         return seen.sorted().map { entries[$0] }.filter { $0.r && $0.s > 0 && abs($0.s - s) <= 2.5 }.min { a, b in
-            let x = ((a.tr ?? 0) > 0 ? 0 : 1, abs(a.s - s)), y = ((b.tr ?? 0) > 0 ? 0 : 1, abs(b.s - s))
-            return x < y
+            func rank(_ x: Entry) -> (Int, Int, Int, Double) {
+                (version != nil && x.v != version ? 1 : 0, (x.tr ?? 0) > 0 ? 0 : 1, (x.st ?? "").isEmpty ? 0 : 1, abs(x.s - s))
+            }
+            return rank(a) < rank(b)
         }
+    }
+
+    /// Numero di traccia di un titolo dentro un disco.
+    func trackNumber(_ disc: String, _ title: String) -> Int? {
+        for k in Periods.keys(title) { for i in index[k] ?? [] where entries[i].r && entries[i].x == disc { if let n = entries[i].tr, n > 0 { return n } } }
+        return nil
     }
 
     /// Autori della versione uscita, per titolo: servono quando la versione inedita non li indica.
