@@ -89,7 +89,10 @@ final class Library: ObservableObject {
     func arrange(force: Bool = false) async {
         if periods.entries.isEmpty { periods = await Task.detached(priority: .userInitiated) { Periods.load() }.value }
         let p = periods
+        // Si ricalcola tutto con un elenco nuovo o con una versione nuova dell'app.
+        let app = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
         let all = force || UserDefaults.standard.integer(forKey: "versionePeriodi") != p.version
+            || UserDefaults.standard.string(forKey: "versioneRiordino") != app
         let todo = songs.filter { all || $0.period == nil || $0.kind == nil }
         guard !todo.isEmpty else { return }
         let choices = kindChoices
@@ -113,7 +116,7 @@ final class Library: ObservableObject {
                 // Una versione scritta nel nome ([V2], leak, demo) vuol dire inedita.
                 let marked = Periods.versionTag(s.title + " " + file) != nil
                     || label.range(of: "\\b(leak|leaked|unreleased|snippet|demo|og)\\b", options: .regularExpression) != nil
-                n.kind = r == nil ? "u" : (marked ? "u" : (x?.released == true ? "r" : "?"))
+                n.kind = r == nil || Library.altered(label) ? "u" : (marked ? "u" : (x?.released == true ? "r" : "?"))
                 if let k = choices[Library.moveKey(s)], r != nil { n.kind = k }
                 n.disc = r?.x
                 n.track = r?.tr
@@ -133,6 +136,7 @@ final class Library: ObservableObject {
             return m
         }
         UserDefaults.standard.set(p.version, forKey: "versionePeriodi")
+        UserDefaults.standard.set(app, forKey: "versioneRiordino")
         store()
     }
 
@@ -158,6 +162,11 @@ final class Library: ObservableObject {
     }
 
     // Gli spostamenti sono legati a nome e dimensione del file: valgono anche se la musica viene ricopiata.
+    /// Versioni modificate da altri: mai tra le Released, anche se titolo e durata coincidono.
+    nonisolated static func altered(_ label: String) -> Bool {
+        label.range(of: "bass ?boost|boosted|slowed|sped ?up|speed ?up|nightcore|reverb|8d audio|mashup|extended|snippet|pitch(ed)?\\b|muffled|reprod|type beat|karaoke|chopped|screwed|\\bedit\\b|carti remix", options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
     nonisolated static func moveKey(_ s: Song) -> String { (s.id as NSString).lastPathComponent + "|\(s.size)" }
     private var moves: [String: String] {
         get { UserDefaults.standard.dictionary(forKey: "spostamenti") as? [String: String] ?? [:] }
