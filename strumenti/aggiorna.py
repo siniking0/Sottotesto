@@ -57,7 +57,9 @@ def disco(era, tipo, note):
     """(disco, numero) per le tracce dei suoi dischi; altrimenti (gruppo, 0)."""
     note = U.normalize('NFKC', note); era = era.strip()
     m = re.search(r'[Tt]rack (\d+) (?:on|from|off) ([^\n.,]{0,60})', note)
-    if m and era and tipo in ('Album Track', 'Mixtape Track', 'EP Track') and ' by ' not in m[2] and not re.match(r'the (?:clean|physical|album|EP)|.*SIGNED', m[2]):
+    # Anche singoli e versioni aggiornate, se la nota dice che sono nel disco di quel periodo.
+    suo = m and era and key(m[2]).startswith(key(BASE.get(era, era)))
+    if m and era and ' by ' not in m[2] and 'SIGNED' not in m[2] and (suo or tipo in ('Album Track', 'Mixtape Track', 'EP Track') and not re.match(r'the ', m[2])):
         n = int(m[1]) + (100 if 'Love' in m[2] else 0) + (200 if era in BASE else 0)
         return BASE.get(era, era), n
     if tipo == 'Single': return 'Singoli', 0
