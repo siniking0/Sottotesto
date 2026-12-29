@@ -97,6 +97,7 @@ def main():
     if cat != vecchio['songs']:
         vecchio['songs'] = cat; vecchio['version'] += 1
         json.dump(vecchio, open(PERIODI, 'w'), ensure_ascii=False, separators=(',', ':'))
+    os.makedirs('tracker', exist_ok=True)
     oggi = D.datetime.now(D.timezone.utc).date()
     storico = json.load(open(STORICO)) if os.path.exists(STORICO) else {}
     if eventi or nuovi_periodi:
