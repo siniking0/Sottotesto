@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 struct SottotestoApp: App {
     @StateObject private var library = Library()
     @StateObject private var player = Player()
+    @StateObject private var theme = Theme()
 
     var body: some Scene {
         WindowGroup {
@@ -12,14 +13,16 @@ struct SottotestoApp: App {
                 .environmentObject(library)
                 .environmentObject(player)
                 .environmentObject(player.clock)
+                .environmentObject(theme)
                 .preferredColorScheme(.dark)
-                .tint(.green)
+                .tint(theme.color)
                 .task { await library.refresh() }
         }
     }
 }
 
 struct RootView: View {
+    @EnvironmentObject var theme: Theme
     @EnvironmentObject var player: Player
     @State private var showPlayer = false
 
@@ -30,7 +33,7 @@ struct RootView: View {
             page { FavoritesView() }.tabItem { Label("Preferiti", systemImage: "heart") }
             page { ToolsView() }.tabItem { Label("Gestione", systemImage: "slider.horizontal.3") }
         }
-        .sheet(isPresented: $showPlayer) { PlayerView() }
+        .sheet(isPresented: $showPlayer) { PlayerView().tint(theme.color) }
     }
 
     private func page<V: View>(@ViewBuilder _ content: () -> V) -> some View {
@@ -42,6 +45,7 @@ struct RootView: View {
 }
 
 struct SongRow: View {
+    @EnvironmentObject var theme: Theme
     @EnvironmentObject var library: Library
     @EnvironmentObject var player: Player
     let song: Song
@@ -53,7 +57,7 @@ struct SongRow: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(song.title).lineLimit(1)
-                        .foregroundStyle(player.current?.id == song.id ? Color.green : Color.primary)
+                        .foregroundStyle(player.current?.id == song.id ? theme.color : Color.primary)
                     Text(song.artist + " · " + song.album).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 4)
@@ -168,6 +172,7 @@ struct ToolsView: View {
                 row("Con testo a tempo", library.songs.filter { $0.lyrics == 2 }.count)
                 row("Con testo semplice", library.songs.filter { $0.lyrics == 1 }.count)
             }
+            ColorSection()
             Section {
                 NavigationLink("Senza testo (\(library.songs.filter { $0.lyrics == 0 }.count))") { MissingView() }
                 NavigationLink("Possibili doppioni") { DuplicatesView() }

@@ -75,6 +75,7 @@ struct PlayerView: View {
 }
 
 struct ControlsView: View {
+    @EnvironmentObject var theme: Theme
     @EnvironmentObject var player: Player
     @EnvironmentObject var clock: Clock
     @State private var dragging: Double?
@@ -106,11 +107,12 @@ struct ControlsView: View {
 
     private func icon(_ n: String, _ label: String, on: Bool = true, _ f: @escaping () -> Void) -> some View {
         Button(action: f) { Image(systemName: n).font(.title2).frame(width: 44, height: 44) }
-            .foregroundStyle(on ? Color.green : Color.secondary).accessibilityLabel(label)
+            .foregroundStyle(on ? theme.color : Color.secondary).accessibilityLabel(label)
     }
 }
 
 struct LyricsView: View {
+    @EnvironmentObject var theme: Theme
     @EnvironmentObject var player: Player
     @EnvironmentObject var clock: Clock
     @Binding var editing: Bool
@@ -154,7 +156,7 @@ struct LyricsView: View {
 
     private func color(_ id: Int, _ active: Int?) -> Color {
         guard player.lyrics.isSynced else { return .primary }
-        return id == active ? .green : Color.white.opacity(0.45)
+        return id == active ? theme.color : Color.white.opacity(0.45)
     }
 }
 
