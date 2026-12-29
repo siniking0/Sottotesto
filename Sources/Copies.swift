@@ -143,6 +143,7 @@ struct CopiesView: View {
                 }
             }
         }
+        .glassPage()
         .navigationTitle("Rimuovi copie").navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Rimuovere \(extra) copie dal telefono?", isPresented: $confirm, titleVisibility: .visible) {
             Button("Rimuovi \(extra) copie", role: .destructive) { Task { await remove() } }

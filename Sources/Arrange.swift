@@ -52,6 +52,7 @@ struct ArrangeView: View {
             list("Sicure", s.sure)
             list("Probabili", s.likely)
         }
+        .glassPage()
         .navigationTitle("Riordina Altre").navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Rimettere tutte le canzoni nel loro album di partenza?", isPresented: $confirmUndo, titleVisibility: .visible) {
             Button("Annulla gli spostamenti", role: .destructive) { library.undoMoves() }

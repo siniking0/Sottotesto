@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-15-intel, macos-14, macos-15]
+        mac: [macos-15-intel, macos-15, macos-26]
     runs-on: ${{ matrix.mac }}
     steps:
       - uses: actions/checkout@v4
@@ -19,9 +19,17 @@ jobs:
       - name: Compila
         run: |
           set -o pipefail
-          xcodebuild -project Sottotesto.xcodeproj -scheme Sottotesto -configuration Release \
-            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tee build.log
+          ls -d /Applications/Xcode*.app
+          # Serve Xcode 26 per lo stile vetro: si prova dal piu' recente.
+          for X in $(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -rV | head -4) /Applications/Xcode.app; do
+            sudo xcode-select -s "$X"; xcodebuild -version
+            rm -rf build
+            if xcodebuild -project Sottotesto.xcodeproj -scheme Sottotesto -configuration Release \
+              -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tee build.log; then exit 0; fi
+            if grep -qE "\.swift:[0-9]+:[0-9]+: error:" build.log; then exit 1; fi
+          done
+          exit 1
       - name: Errori
         if: failure()
         run: grep -E "error:" build.log | sort -u || true

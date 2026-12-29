@@ -27,6 +27,7 @@ struct RootView: View {
     @EnvironmentObject var library: Library
     @State private var showPlayer = false
     @State private var tab = 0
+    @State private var tried: Set<String> = []
 
     var body: some View {
         TabView(selection: $tab) {
@@ -36,6 +37,7 @@ struct RootView: View {
             page { ToolsView() }.tabItem { Label("Gestione", systemImage: "slider.horizontal.3") }.tag(3)
         }
         .sheet(isPresented: $showPlayer) { PlayerView().tint(theme.color) }
+        .onChange(of: player.current?.id) { _ in Task { await autoLyrics() } }
         #if DEBUG
         .task { await preview() }
         #endif
@@ -57,6 +59,15 @@ struct RootView: View {
     }
     #endif
 
+    /// Se la canzone non ha testo lo cerca su LRCLIB una volta sola; se c'e' resta salvato, anche offline.
+    private func autoLyrics() async {
+        guard let s = player.current, let now = library.songs.first(where: { $0.id == s.id }), now.lyrics == 0, tried.insert(s.id).inserted else { return }
+        guard let t = try? await OnlineLyrics.find(title: s.title, artist: s.artist, duration: s.duration) else { return }
+        guard library.songs.first(where: { $0.id == s.id })?.lyrics == 0 else { return }
+        try? library.setLyrics(t, for: s)
+        if player.current?.id == s.id { player.reloadLyrics() }
+    }
+
     private func page<V: View>(@ViewBuilder _ content: () -> V) -> some View {
         NavigationStack { content() }
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -77,6 +88,7 @@ struct SongRow: View {
     var body: some View {
         Button { player.play(song, in: list) } label: {
             HStack(spacing: 12) {
+                SongThumb(song: song)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(song.title).lineLimit(1)
                         .foregroundStyle(player.current?.id == song.id ? theme.color : Color.primary)
@@ -93,6 +105,7 @@ struct SongRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .glassCard()
         .contextMenu {
             Button { moving = true } label: { Label("Sposta in un album", systemImage: "folder") }
             if let h = song.home {
@@ -131,6 +144,7 @@ struct SongsView: View {
             ForEach(list) { SongRow(song: $0, list: list) }
         }
         .listStyle(.plain)
+        .glassPage()
         .navigationTitle("Canzoni")
         .searchable(text: $query, prompt: "Titolo o album")
         .refreshable { await library.refresh() }
@@ -158,7 +172,7 @@ struct StatusPill: View {
         if library.busy {
             HStack(spacing: 8) { ProgressView(); Text(library.status).font(.footnote) }
                 .padding(.horizontal, 14).padding(.vertical, 8)
-                .background(.regularMaterial, in: Capsule()).padding(.top, 6)
+                .glass(Capsule()).padding(.top, 6)
         }
     }
 }
@@ -171,7 +185,7 @@ struct FavoritesView: View {
             if list.isEmpty { Text("Scorri una canzone verso destra per aggiungerla.").foregroundStyle(.secondary) }
             ForEach(list) { SongRow(song: $0, list: list) }
         }
-        .listStyle(.plain).navigationTitle("Preferiti")
+        .listStyle(.plain).glassPage().navigationTitle("Preferiti")
     }
 }
 
@@ -181,6 +195,7 @@ struct ToolsView: View {
 
     var body: some View {
         List {
+            Group {
             Section("Raccolta") {
                 row("Canzoni", library.songs.count)
                 row("Con testo a tempo", library.songs.filter { $0.lyrics == 2 }.count)
@@ -208,7 +223,10 @@ struct ToolsView: View {
                     Text("Le canzoni gia' presenti vengono saltate: puoi reimportare tutto senza creare doppioni.")
                 }
             }
+            }
+            .listRowBackground(Color.white.opacity(0.08))
         }
+        .glassPage()
         .navigationTitle("Gestione")
         .overlay(alignment: .top) { StatusPill() }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.folder, .audio], allowsMultipleSelection: true) { r in
@@ -232,9 +250,10 @@ struct MissingView: View {
             Section {
                 Button(running ? "Cerco..." : "Cerca online per tutte") { Task { await search(list) } }.disabled(running || list.isEmpty)
                 if !note.isEmpty { Text(note).font(.footnote).foregroundStyle(.secondary) }
-            } footer: { Text("Per le altre: avvia la canzone, apri il player e tocca Aggiungi testo.") }
+            } footer: { Text("Per le altre: avvia la canzone, apri il player e tocca Cerca su Genius.") }
             ForEach(list) { SongRow(song: $0, list: list) }
         }
+        .glassPage()
         .navigationTitle("Senza testo")
     }
 
@@ -271,6 +290,7 @@ struct DuplicatesView: View {
                 Section(g.reason) { ForEach(g.songs) { SongRow(song: $0, list: g.songs) } }
             }
         }
+        .glassPage()
         .navigationTitle("Versioni simili").navigationBarTitleDisplayMode(.inline)
     }
 }

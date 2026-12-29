@@ -4,7 +4,8 @@ struct MiniPlayer: View {
     @EnvironmentObject var player: Player
     @EnvironmentObject var clock: Clock
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 12) {
+            if let s = player.current { SongThumb(song: s, side: 40) }
             VStack(alignment: .leading, spacing: 2) {
                 Text(player.current?.title ?? "").font(.subheadline.weight(.semibold)).lineLimit(1)
                 Text(line).font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -15,9 +16,10 @@ struct MiniPlayer: View {
             Button { player.next() } label: { Image(systemName: "forward.fill").font(.title3).frame(width: 40, height: 40) }
                 .accessibilityLabel("Successiva")
         }
-        .padding(.horizontal, 16).padding(.vertical, 8)
-        .background(.regularMaterial)
+        .padding(.leading, 10).padding(.trailing, 8).padding(.vertical, 8)
+        .glass(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .contentShape(Rectangle())
+        .padding(.horizontal, 10).padding(.bottom, 6)
     }
 
     private var line: String {
@@ -36,21 +38,13 @@ struct PlayerView: View {
         VStack(spacing: 16) {
             header
             LyricsView(editing: $editing).frame(maxHeight: .infinity)
-            ControlsView()
+            ControlsView().padding(16).glass(RoundedRectangle(cornerRadius: 28, style: .continuous))
         }
         .padding(20)
-        .background { background }
+        .background { Backdrop().ignoresSafeArea() }
         .sheet(isPresented: $editing) { if let s = player.current { LyricsEditor(song: s) } }
         .presentationDragIndicator(.visible)
         .onChange(of: player.current == nil) { gone in if gone { dismiss() } }
-    }
-
-    private var background: some View {
-        ZStack {
-            Color.black
-            if let a = player.artwork { Image(uiImage: a).resizable().scaledToFill().blur(radius: 60).opacity(0.35) }
-        }
-        .ignoresSafeArea()
     }
 
     private var header: some View {
@@ -117,13 +111,18 @@ struct LyricsView: View {
     @EnvironmentObject var clock: Clock
     @Binding var editing: Bool
     @State private var manualUntil = Date.distantPast
+    @State private var genius = false
 
     var body: some View {
         if player.lyrics.isEmpty {
             VStack(spacing: 14) {
                 Text("Nessun testo per questa canzone").foregroundStyle(.secondary)
-                Button("Aggiungi testo") { editing = true }.buttonStyle(.borderedProminent)
-            }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                Button { genius = true } label: { Label("Cerca su Genius", systemImage: "magnifyingglass") }
+                    .buttonStyle(.borderedProminent).controlSize(.large)
+                Button("Scrivi o incolla") { editing = true }.glassButton()
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .sheet(isPresented: $genius) { if let s = player.current { GeniusView(song: s) } }
         } else {
             ScrollViewReader { proxy in
                 let active = player.lyrics.index(at: clock.time)
@@ -164,11 +163,11 @@ struct LyricsEditor: View {
     @EnvironmentObject var library: Library
     @EnvironmentObject var player: Player
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
     let song: Song
     @State private var text = ""
     @State private var note = ""
     @State private var searching = false
+    @State private var genius = false
 
     var body: some View {
         NavigationStack {
@@ -176,7 +175,7 @@ struct LyricsEditor: View {
                 HStack {
                     Button("Cerca online") { Task { await search() } }.disabled(searching)
                     Spacer()
-                    Button("Apri Genius") { genius() }
+                    Button("Apri Genius") { genius = true }
                     Spacer()
                     PasteButton(payloadType: String.self) { s in
                         let joined = s.joined(separator: "\n")
@@ -194,6 +193,7 @@ struct LyricsEditor: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Salva") { save() } }
             }
             .task { text = await LyricsStore.load(id: song.id, url: song.url).raw }
+            .sheet(isPresented: $genius, onDismiss: { Task { text = await LyricsStore.load(id: song.id, url: song.url).raw } }) { GeniusView(song: song) }
         }
     }
 
@@ -204,12 +204,6 @@ struct LyricsEditor: View {
             if let t = try await OnlineLyrics.find(title: song.title, artist: song.artist, duration: song.duration) { text = t; note = "Trovato. Controlla e salva." }
             else { note = "Non trovato: prova con Genius." }
         } catch { note = "Connessione non riuscita." }
-    }
-
-    private func genius() {
-        var c = URLComponents(string: "https://genius.com/search")!
-        c.queryItems = [URLQueryItem(name: "q", value: song.artist + " " + TextTools.cleanTitle(song.title))]
-        if let u = c.url { openURL(u) }
     }
 
     private func save() {

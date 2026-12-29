@@ -10,6 +10,28 @@ enum Covers {
         return c
     }()
 
+    private static let thumbs: NSCache<NSString, UIImage> = {
+        let c = NSCache<NSString, UIImage>()
+        c.countLimit = 900
+        return c
+    }()
+
+    /// Miniatura per gli elenchi: copertina scelta, poi quella della canzone, poi quella dell'album.
+    static func thumb(_ song: Song, album: () -> Album) async -> UIImage? {
+        let key = (song.id + "|" + song.album) as NSString
+        if let hit = thumbs.object(forKey: key) { return hit }
+        var found = custom(song.album)
+        if found == nil { found = await TagReader.artwork(song.url) }
+        if Task.isCancelled { return nil }
+        if found == nil, song.album != "Altre" { found = await load(album()) }
+        guard let image = found else { return nil }
+        let small = shrink(image, 150)
+        thumbs.setObject(small, forKey: key)
+        return small
+    }
+
+    static func tiny(_ image: UIImage) -> UIImage { shrink(image, 48) }
+
     private static func file(_ album: String) -> URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         let dir = base.appendingPathComponent("Copertine", isDirectory: true)
@@ -25,11 +47,13 @@ enum Covers {
         guard let data = shrink(image, 900).jpegData(compressionQuality: 0.88) else { throw CocoaError(.fileWriteUnknown) }
         try data.write(to: file(album), options: .atomic)
         cache.removeObject(forKey: album as NSString)
+        thumbs.removeAllObjects()
     }
 
     static func removeCustom(_ album: String) {
         try? FileManager.default.removeItem(at: file(album))
         cache.removeObject(forKey: album as NSString)
+        thumbs.removeAllObjects()
     }
 
     static func load(_ album: Album) async -> UIImage? {
@@ -104,6 +128,7 @@ struct AlbumsView: View {
             .padding(16)
             if library.songs.isEmpty && !library.busy { EmptyLibrary().padding(16) }
         }
+        .glassPage()
         .navigationTitle("Album")
         .overlay(alignment: .top) { StatusPill() }
     }
@@ -134,14 +159,16 @@ struct AlbumView: View {
                         Label("Casuale", systemImage: "shuffle").frame(maxWidth: .infinity)
                     }
                 }
-                .buttonStyle(.bordered).controlSize(.large).disabled(songs.isEmpty)
+                .glassButton().controlSize(.large).disabled(songs.isEmpty)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
             .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
             ForEach(songs) { SongRow(song: $0, list: songs) }
         }
         .listStyle(.plain)
+        .glassPage()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {

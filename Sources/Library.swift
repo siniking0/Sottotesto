@@ -119,6 +119,8 @@ final class Library: ObservableObject {
 
     func coverChanged() { coverVersion += 1 }
 
+    func album(_ name: String) -> Album { Album(name: name, songs: songs.filter { $0.album == name }) }
+
     func toggleFavorite(_ s: Song) {
         if favorites.contains(s.id) { favorites.remove(s.id) } else { favorites.insert(s.id) }
     }

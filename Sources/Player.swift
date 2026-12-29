@@ -17,6 +17,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     let clock = Clock()
     @Published private(set) var lyrics = LyricsDoc()
     @Published private(set) var artwork: UIImage?
+    @Published private(set) var backdrop: UIImage?
     @Published private(set) var error: String?
     @Published var repeatMode: Repeat = .all
     @Published private(set) var shuffle = false
@@ -111,8 +112,12 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         lyrics = doc
         var image = Covers.custom(song.album)
         if image == nil { image = await TagReader.artwork(song.url) }
+        if image == nil, song.album != "Altre" {
+            image = await Covers.load(Album(name: song.album, songs: original.filter { $0.album == song.album }))
+        }
         guard current?.id == song.id else { return }
         artwork = image
+        backdrop = image.map { Covers.tiny($0) }
         nowPlaying()
     }
 
