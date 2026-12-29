@@ -4,6 +4,7 @@ import collections as C, csv, datetime as D, io, json, os, re, sys, unicodedata 
 
 FOGLIO = 'https://docs.google.com/spreadsheets/d/1FUzAZyTCgFTVxQ--qbCAS2bUk4dsAw6ASxwjURPHbyI'
 PERIODI, STATO, NOVITA, STORICO = 'Resources/periodi.json', 'tracker/stato.json', 'tracker/novita.md', 'tracker/storico.json'
+RECENTI = 'tracker/novita.json'  # lo legge l'app
 
 def scarica(u):
     r = W.Request(u, headers={'User-Agent': 'Mozilla/5.0 (UNR, uso personale)'})
@@ -42,19 +43,28 @@ def names(cell):
         if l.startswith('(') and not re.match(r'\((feat|prod|ref|with|\?\?\?)', l): out += [x.strip() for x in re.split(r',\s*', l.strip('()')) if x.strip()]
     return out, (v[1] if v else '')
 
+def produttori(cell):
+    # "(prod. A, B & C)": puo' contenere altre parentesi, quindi si chiude quella giusta.
+    m = re.search(r'\(\s*(?:co-?)?prod(?:uced by|\.)?\s*(?:by )?', cell, re.I)
+    if not m: return ''
+    n, i = 1, m.end()
+    while i < len(cell) and n: n += {'(': 1, ')': -1}.get(cell[i], 0); i += 1
+    t = re.sub(r'\s+', ' ', cell[m.end():i - (0 if n else 1)]).strip()
+    return '' if re.fullmatch(r'[?\s]*', t) else t
+
 def main():
     vecchio = json.load(open(PERIODI)); eras = {e for g in vecchio['groups'] for e in g['eras']}
     tabs = schede(); print('Schede:', len(tabs))
-    cat, info, ignoti, trovate = [], [], C.Counter(), set()
+    cat, info, dove, ignoti, trovate = [], [], [], C.Counter(), set()
     lette, gid = [], dict(tabs)
     for nome in ('Unreleased', 'Released'):
         if nome not in gid: sys.exit(f'Scheda {nome} non trovata: elenco non aggiornato.')
         righe = list(csv.reader(io.StringIO(scarica(f'{FOGLIO}/export?format=csv&gid={gid[nome]}'))))
         for n, r in enumerate(righe[:6]):
             h = [re.sub(r'\s+', ' ', c.split('(')[0]).strip().lower() for c in r]
-            if 'name' in h: lette.append((nome, h, righe[n + 1:])); break
+            if 'name' in h: lette.append((nome, h, righe[n + 1:], n + 2)); break
         print(nome, len(righe), h)
-    for nome, h, righe in lette:
+    for nome, h, righe, inizio in lette:
         rel = nome == 'Released'
         def col(*opz): return next((h.index(o) for o in opz if o in h), None)
         ie, inome = col('rec. era', 'era'), col('name')
@@ -62,7 +72,7 @@ def main():
         if None in (ie, il, idt): sys.exit(f'Colonne cambiate in {nome}: {h}')
         trovate.add(rel)
         ileak, iav, iq = (None, None, None) if rel else (col('leak date'), col('available length'), col('quality'))
-        for r in righe:
+        for riga_n, r in enumerate(righe, inizio):
             g = lambda i: r[i] if i is not None and i < len(r) else ''
             e, c = g(ie).strip(), g(inome)
             if not c.strip(): continue
@@ -72,8 +82,11 @@ def main():
             n, v = names(c); ks = list(dict.fromkeys(k for k in map(key, n) if k))
             if not ks: continue
             d, o = date(g(idt))
-            cat.append(dict(k=ks, a=list(dict.fromkeys(n))[:4], v=v, e=e, s=sec(g(il)), d=d, n=o, r=rel))
+            voce = dict(k=ks, a=list(dict.fromkeys(n))[:4], v=v, e=e, s=sec(g(il)), d=d, n=o, r=rel)
+            if produttori(c): voce['p'] = produttori(c)
+            cat.append(voce)
             info.append((date(g(ileak))[1], g(iav).strip(), g(iq).strip()))
+            dove.append(f'{FOGLIO}/edit?gid={gid[nome]}#gid={gid[nome]}&range=A{riga_n}')
     ident = lambda s: (s['k'][0], s['v'], s['e'], s['r'])
     prima, ora = C.Counter(map(ident, vecchio['songs'])), C.Counter(map(ident, cat))
     comuni = sum((prima & ora).values())
@@ -109,6 +122,12 @@ def main():
     def riga(x):
         dur = f"{x['s'] // 60}:{x['s'] % 60:02d}" if x['s'] else ''
         return '- ' + ' · '.join(p for p in [x['t'], ('uscita ' if x['r'] else 'creata ') + x['d'] if x['d'] else '', dur, x['av'], x['q'], 'prima: ' + x['prima'] if x.get('prima') else ''] if p)
+    # Ultimi 30 giorni per la pagina Novita' dell'app. Il link porta alla riga del tracker, non al file.
+    da, a = (int((oggi + D.timedelta(days=k)).strftime('%Y%m%d')) for k in (-30, 1))
+    rec = [dict(t=s['a'][0], v=s['v'], e=s['e'], s=s['s'], d=s['d'], p=s.get('p', ''), l=l, av=av, q=q, k=s['k'], u=u)
+           for s, (l, av, q), u in zip(cat, info, dove) if da <= l <= a and q.lower() != 'not available']
+    json.dump(sorted(rec, key=lambda x: -x['l']), open(RECENTI, 'w'), ensure_ascii=False, indent=0)
+    print('Recenti', len(rec), 'con produttore', sum('p' in s for s in cat), 'su', len(cat), [s['p'] for s in cat if 'p' in s][5:2000:170]); print(rec[:2])
     out = ['# Novita\' dal tracker', '', f"Ultimo controllo: {oggi}. Elenco versione {vecchio['version']}, {len(cat)} voci.", '']
     limite = int((oggi - D.timedelta(days=7)).strftime('%Y%m%d')); tetto = int((oggi + D.timedelta(days=1)).strftime('%Y%m%d'))
     leak = sorted(((l, s, av, q) for s, (l, av, q) in zip(cat, info) if limite <= l <= tetto and q.lower() != 'not available'), key=lambda z: -z[0])

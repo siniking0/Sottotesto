@@ -1,12 +1,12 @@
 name: Aggiorna dal tracker
-# Ogni notte, prima delle 8 italiane: aggiorna l'elenco che l'app scarica.
+# Ogni ora: aggiorna l'elenco dei periodi, le novita' e le notizie che l'app scarica.
 on:
   schedule:
-    - cron: '23 3 * * *'
+    - cron: '23 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['strumenti/aggiorna.py', '.github/workflows/tracker.yml']
+    paths: ['strumenti/**', '.github/workflows/tracker.yml']
 permissions:
   contents: write
 concurrency: tracker
@@ -17,7 +17,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 strumenti/aggiorna.py
+      - run: python3 strumenti/notizie.py
+        if: always()
       - name: Salva
+        if: always()
         run: |
           git add Resources/periodi.json tracker
           git diff --cached --quiet && exit 0
