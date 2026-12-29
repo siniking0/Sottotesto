@@ -40,6 +40,12 @@ private extension View {
     }
 }
 
+/// Sta fuori dallo stato della pagina: cambiarlo mentre trascini non deve ridisegnare niente.
+@MainActor
+final class LyricScroll {
+    var manualUntil = Date.distantPast
+}
+
 /// Copertina e comandi in alto; scorrendo, testo e crediti.
 struct PlayerView: View {
     @EnvironmentObject var library: Library
@@ -47,7 +53,7 @@ struct PlayerView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var editing = false
     @State private var down = false
-    @State private var manualUntil = Date.distantPast
+    @State private var scroll = LyricScroll()
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -55,7 +61,7 @@ struct PlayerView: View {
                 VStack(spacing: 16) {
                     hero.id("inizio")
                     ControlsView().padding(16).glass(RoundedRectangle(cornerRadius: 28, style: .continuous))
-                    LyricsView(editing: $editing, follow: down, proxy: proxy, manualUntil: $manualUntil).id("testo")
+                    LyricsView(editing: $editing, follow: down, proxy: proxy, scroll: scroll).id("testo")
                     if let s = player.current { CreditsView(song: library.songs.first { $0.id == s.id } ?? s) }
                 }
                 .padding(20)
@@ -71,7 +77,7 @@ struct PlayerView: View {
             .coordinateSpace(name: "player")
             .whenBelow(430) { d in moved(d) }
             // Se scorri a mano, il testo aspetta 4 secondi prima di tornare alla riga giusta.
-            .simultaneousGesture(DragGesture().onChanged { _ in manualUntil = Date().addingTimeInterval(4) })
+            .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { _ in scroll.manualUntil = Date().addingTimeInterval(4) })
             .safeAreaInset(edge: .bottom) { if down { CompactControls().transition(.move(edge: .bottom).combined(with: .opacity)) } }
             .onChange(of: player.current?.id) { _ in if !down { proxy.scrollTo("inizio", anchor: .top) } }
             #if DEBUG
@@ -230,15 +236,14 @@ struct ControlsView: View {
 struct LyricsView: View {
     @EnvironmentObject var theme: Theme
     @EnvironmentObject var player: Player
-    @EnvironmentObject var clock: Clock
     @Binding var editing: Bool
     let follow: Bool
     let proxy: ScrollViewProxy
-    @Binding var manualUntil: Date
+    let scroll: LyricScroll
     @State private var genius = false
+    @State private var active: Int?
 
     var body: some View {
-        let active = player.lyrics.index(at: clock.time)
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Text("Testo").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
@@ -257,7 +262,7 @@ struct LyricsView: View {
                         .foregroundStyle(color(l.id, active))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
-                        .onTapGesture { if let t = l.time { manualUntil = .distantPast; player.seek(t) } }
+                        .onTapGesture { if let t = l.time { scroll.manualUntil = .distantPast; player.seek(t) } }
                         .id("riga\(l.id)")
                 }
             }
@@ -265,13 +270,18 @@ struct LyricsView: View {
         .padding(20)
         .background(Color.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
         .sheet(isPresented: $genius) { if let s = player.current { GeniusView(song: s) } }
+        // Il testo si ridisegna solo quando cambia la riga, non cinque volte al secondo.
+        .onReceive(player.clock.$time) { t in
+            let i = player.lyrics.index(at: t)
+            if i != active { active = i }
+        }
         // Segue la voce solo quando stai guardando il testo.
         .onChange(of: active) { i in go(i) }
         .onChange(of: follow) { f in if f { go(active) } }
     }
 
     private func go(_ i: Int?) {
-        guard follow, let i, Date() > manualUntil else { return }
+        guard follow, let i, Date() > scroll.manualUntil else { return }
         withAnimation(.easeInOut(duration: 0.3)) { proxy.scrollTo("riga\(i)", anchor: .center) }
     }
 
