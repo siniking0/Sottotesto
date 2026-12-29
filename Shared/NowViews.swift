@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-func tint(_ hex: String) -> Color {
+func tinta(_ hex: String) -> Color {
     let v = UInt32(hex, radix: 16) ?? 0x30D158
     return Color(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
 }
@@ -17,7 +17,7 @@ struct NowCover: View {
             if let i = Shared.image(name) ?? mini.flatMap({ UIImage(data: $0) }) {
                 Image(uiImage: i).resizable().interpolation(.high).scaledToFill()
             } else {
-                ZStack { tint(hex).opacity(0.35); Image(systemName: "music.note").font(.system(size: side * 0.4)).foregroundStyle(.white) }
+                ZStack { tinta(hex).opacity(0.35); Image(systemName: "music.note").font(.system(size: side * 0.4)).foregroundStyle(.white) }
             }
         }
         .frame(width: side, height: side)
@@ -41,7 +41,7 @@ struct NowButtons: View {
                 Image(systemName: "forward.fill").font(.system(size: size)).frame(minWidth: size * 1.4, minHeight: size * 1.6)
             }.accessibilityLabel("Canzone successiva")
         }
-        .buttonStyle(.plain).foregroundStyle(tint(hex))
+        .buttonStyle(.plain).foregroundStyle(tinta(hex))
     }
 }
 
@@ -63,7 +63,7 @@ struct LockLyrics: View {
             }
             if !s.line.isEmpty || !s.next.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(s.line.isEmpty ? "♪" : s.line).font(.title3.weight(.bold)).foregroundStyle(tint(s.hex))
+                    Text(s.line.isEmpty ? "♪" : s.line).font(.title3.weight(.bold)).foregroundStyle(tinta(s.hex))
                         .lineLimit(2).minimumScaleFactor(0.75).contentTransition(.opacity)
                     if !s.next.isEmpty { Text(s.next).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
                 }
@@ -85,7 +85,7 @@ struct SmallLyrics: View {
             NowCover(name: s.cover, mini: s.mini, hex: s.hex, side: 40)
             VStack(alignment: .leading, spacing: 1) {
                 Text(s.title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                Text(s.line.isEmpty ? s.artist : s.line).font(.headline).foregroundStyle(tint(s.hex)).lineLimit(2).minimumScaleFactor(0.7)
+                Text(s.line.isEmpty ? s.artist : s.line).font(.headline).foregroundStyle(tinta(s.hex)).lineLimit(2).minimumScaleFactor(0.7)
             }
             Spacer(minLength: 0)
         }
@@ -121,7 +121,7 @@ struct NowWidgetView: View {
                         NowButtons(playing: s.playing, hex: s.hex, size: 19)
                     }
                     Text(s.title).font(.caption.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
-                    Text(line.now.isEmpty ? (s.lines.isEmpty ? s.artist : "♪") : line.now).font(.headline).foregroundStyle(tint(s.hex))
+                    Text(line.now.isEmpty ? (s.lines.isEmpty ? s.artist : "♪") : line.now).font(.headline).foregroundStyle(tinta(s.hex))
                         .lineLimit(3).minimumScaleFactor(0.7)
                     Spacer(minLength: 0)
                 }
@@ -137,7 +137,7 @@ struct NowWidgetView: View {
                         Spacer(minLength: 6)
                         NowButtons(playing: s.playing, hex: s.hex)
                     }
-                    Text(line.now.isEmpty ? "♪" : line.now).font(.title3.weight(.bold)).foregroundStyle(tint(s.hex)).lineLimit(2).minimumScaleFactor(0.75)
+                    Text(line.now.isEmpty ? "♪" : line.now).font(.title3.weight(.bold)).foregroundStyle(tinta(s.hex)).lineLimit(2).minimumScaleFactor(0.75)
                     Text(line.next).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                     Spacer(minLength: 0)
                 }

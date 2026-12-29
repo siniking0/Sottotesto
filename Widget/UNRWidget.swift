@@ -49,7 +49,7 @@ struct WidgetFace: View {
     let entry: Entry
     var body: some View {
         NowWidgetView(state: entry.state, date: entry.date, shape: family == .accessoryRectangular ? .lock : family == .systemMedium ? .wide : .square)
-            .containerBackground(for: .widget) { LinearGradient(colors: [tint(entry.state?.hex ?? "30D158").opacity(0.35), .black], startPoint: .topLeading, endPoint: .bottomTrailing).background(.black) }
+            .containerBackground(for: .widget) { LinearGradient(colors: [tinta(entry.state?.hex ?? "30D158").opacity(0.35), .black], startPoint: .topLeading, endPoint: .bottomTrailing).background(.black) }
     }
 }
 
@@ -88,16 +88,16 @@ struct LyricLive: Widget {
                 DynamicIslandExpandedRegion(.trailing) { NowButtons(playing: c.state.playing, hex: c.state.hex, size: 18) }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(c.state.line.isEmpty ? "♪" : c.state.line).font(.headline).foregroundStyle(tint(c.state.hex)).lineLimit(2)
+                        Text(c.state.line.isEmpty ? "♪" : c.state.line).font(.headline).foregroundStyle(tinta(c.state.hex)).lineLimit(2)
                         if !c.state.next.isEmpty { Text(c.state.next).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }
             } compactLeading: {
                 NowCover(name: c.state.cover, mini: c.state.mini, hex: c.state.hex, side: 22)
             } compactTrailing: {
-                Image(systemName: c.state.playing ? "waveform" : "pause.fill").foregroundStyle(tint(c.state.hex))
+                Image(systemName: c.state.playing ? "waveform" : "pause.fill").foregroundStyle(tinta(c.state.hex))
             } minimal: {
-                Image(systemName: "music.note").foregroundStyle(tint(c.state.hex))
+                Image(systemName: "music.note").foregroundStyle(tinta(c.state.hex))
             }
         }
         .supplementalActivityFamilies([.small])
