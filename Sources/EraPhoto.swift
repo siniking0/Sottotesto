@@ -107,18 +107,20 @@ final class EraPhotos: ObservableObject {
 /// La pagina di un'era nella Home: si tocca per entrare; se manca la foto c'e' il tasto per sceglierla.
 struct EraLink: View {
     @ObservedObject private var photos = EraPhotos.shared
-    let album: Album
-    let years: String
+    let item: EraItem
     let size: CGSize
     let bottom: CGFloat
     @State private var picking = false
-    @State private var item: PhotosPickerItem?
+    @State private var choice: PhotosPickerItem?
     @State private var failed = false
 
     var body: some View {
-        let photo = photos.full(album.name)
-        NavigationLink { EraView(name: album.name) } label: {
-            EraPage(album: album, years: years, size: size, bottom: bottom, photo: photo, frame: photos.frame(album.name))
+        let name = item.album.name
+        let photo = photos.full(name)
+        NavigationLink {
+            if item.disc { DiscView(name: name).toolbar { EraPhotoButton(era: name) } } else { EraView(name: name) }
+        } label: {
+            EraPage(item: item, size: size, bottom: bottom, photo: photo, frame: photos.frame(name))
         }
             .buttonStyle(.plain)
             .overlay {
@@ -130,10 +132,10 @@ struct EraLink: View {
                     .buttonStyle(.plain).offset(y: -size.height * 0.1)
                 }
             }
-            .photosPicker(isPresented: $picking, selection: $item, matching: .images)
-            .onChange(of: item) { i in
+            .photosPicker(isPresented: $picking, selection: $choice, matching: .images)
+            .onChange(of: choice) { i in
                 guard let i else { return }
-                Task { failed = !(await photos.save(i, for: album.name)); item = nil }
+                Task { failed = !(await photos.save(i, for: item.album.name)); choice = nil }
             }
             .alert("Non riesco ad aprire questa foto. Provane un'altra.", isPresented: $failed) { Button("Ok") {} }
     }

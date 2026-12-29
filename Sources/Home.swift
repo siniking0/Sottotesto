@@ -14,7 +14,7 @@ struct HomeView: View {
             let safe = g.safeAreaInsets
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 28) {
-                    let eras = library.albums.filter { library.periods.position($0.name) != nil }
+                    let eras = pages
                     if eras.isEmpty {
                         if !library.busy { EmptyLibrary().padding(.horizontal, 16).padding(.top, safe.top + 80) }
                     } else {
@@ -41,12 +41,34 @@ struct HomeView: View {
         .task(id: library.songs.count) { await news.compare(library.songs) }
     }
 
-    /// L'era dell'ultima canzone ascoltata; la prima volta la piu' recente.
-    private func start(_ eras: [Album]) -> String {
-        for id in Recents.ids(recent) {
-            if let g = library.songs.first(where: { $0.id == id })?.group, eras.contains(where: { $0.name == g }) { return g }
+    /// Le ere e, in mezzo, gli EP e gli album che non sono un'era a se': tutto in ordine di uscita.
+    private var pages: [EraItem] {
+        let discs = library.periods.discs
+        let eras = library.albums.filter { library.periods.position($0.name) != nil }
+        guard !eras.isEmpty else { return [] }
+        func own(_ era: String, _ disc: String) -> Bool { era == disc || era.hasPrefix(disc + " e ") }
+        var out = eras.map { a -> EraItem in
+            let n = a.songs.count
+            return EraItem(album: a, years: library.periods.years(a.name), count: n == 1 ? "1 canzone" : "\(n) canzoni", disc: false,
+                           order: discs.first { own(a.name, $0.name) }?.order ?? library.periods.position(a.name) ?? 0)
         }
-        return eras.last?.name ?? ""
+        // Le deluxe restano dentro al loro album.
+        for d in discs where !d.name.contains("(") && !eras.contains(where: { own($0.name, d.name) }) {
+            let have = library.released(d.name)
+            let n = Set(have.compactMap { $0.track }.filter { $0 > 0 }).count
+            out.append(EraItem(album: Album(name: d.name, songs: have), years: String(d.order / 10000), count: "\(n) di \(d.tracks.count) canzoni", disc: true, order: d.order))
+        }
+        return out.sorted { $0.order < $1.order }
+    }
+
+    /// L'era o il disco dell'ultima canzone ascoltata; la prima volta l'era piu' recente.
+    private func start(_ pages: [EraItem]) -> String {
+        for id in Recents.ids(recent) {
+            guard let s = library.songs.first(where: { $0.id == id }) else { continue }
+            if s.isReleased, let d = s.disc, pages.contains(where: { $0.disc && $0.id == d }) { return d }
+            if pages.contains(where: { $0.id == s.group }) { return s.group }
+        }
+        return pages.last(where: { !$0.disc })?.id ?? ""
     }
 
     @ViewBuilder private var below: some View {
@@ -122,10 +144,20 @@ struct SongTile: View {
     }
 }
 
+/// Una pagina della Home: un'era, oppure un disco uscito che non e' un'era a se'.
+struct EraItem: Identifiable {
+    let album: Album
+    let years: String
+    let count: String
+    let disc: Bool
+    let order: Int
+    var id: String { album.name }
+}
+
 /// Le ere da scorrere di lato, dalla piu' vecchia alla piu' recente, con il passaggio a specchio.
 struct EraPager: View {
     @EnvironmentObject var library: Library
-    let eras: [Album]
+    let eras: [EraItem]
     let start: String
     let size: CGSize
     let bottom: CGFloat
@@ -136,13 +168,13 @@ struct EraPager: View {
         Group {
             if #available(iOS 17.0, *) {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(spacing: 0) { ForEach(eras) { a in page(a).modifier(Mirror()).id(a.name) } }
+                    LazyHStack(spacing: 0) { ForEach(eras) { a in page(a).modifier(Mirror()).id(a.id) } }
                         .scrollTargetLayout()
                 }
                 .scrollTargetBehavior(.paging)
                 .scrollPosition(id: $at)
             } else {
-                TabView(selection: $at) { ForEach(eras) { a in page(a).tag(Optional(a.name)) } }
+                TabView(selection: $at) { ForEach(eras) { a in page(a).tag(Optional(a.id)) } }
                     .tabViewStyle(.page(indexDisplayMode: .never))
             }
         }
@@ -153,13 +185,16 @@ struct EraPager: View {
             guard !ready else { return }
             ready = true
             at = start
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("ep") { at = "DANGEROUS SUMMER" }
+            #endif
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Ere, scorri di lato")
     }
 
-    private func page(_ a: Album) -> some View {
-        EraLink(album: a, years: library.periods.years(a.name), size: size, bottom: bottom)
+    private func page(_ a: EraItem) -> some View {
+        EraLink(item: a, size: size, bottom: bottom)
             .frame(width: size.width, height: size.height)
     }
 }
@@ -185,8 +220,7 @@ private struct Mirror: ViewModifier {
 struct EraPage: View {
     @EnvironmentObject var library: Library
     @EnvironmentObject var theme: Theme
-    let album: Album
-    let years: String
+    let item: EraItem
     let size: CGSize
     let bottom: CGFloat
     let photo: UIImage?
@@ -200,7 +234,7 @@ struct EraPage: View {
     ]
 
     var body: some View {
-        let n = album.songs.count
+        let album = item.album
         let own = EraPage.themes[album.name.precomposedStringWithCanonicalMapping]
         let tint = own.map { Color(hex: $0.hex) } ?? tone ?? theme.color
         let dark = own?.dark ?? false
@@ -220,8 +254,8 @@ struct EraPage: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text(album.name == "COCOON e nuove" ? "COCOON" : album.name).font(.system(size: 54, weight: .heavy)).tracking(-1.5).lineLimit(1).minimumScaleFactor(0.5)
                 HStack(spacing: 18) {
-                    if !years.isEmpty { Text(years) }
-                    Text(n == 1 ? "1 canzone" : "\(n) canzoni")
+                    if !item.years.isEmpty { Text(item.years) }
+                    Text(item.count)
                 }
                 .font(.title3).opacity(0.86)
             }
@@ -237,7 +271,7 @@ struct EraPage: View {
             tone = Color(uiColor: Tone.of(i))
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(album.name), \(years), \(n) canzoni")
+        .accessibilityLabel("\(album.name), \(item.years), \(item.count)")
         .accessibilityAddTraits(.isButton)
     }
 }
@@ -283,6 +317,8 @@ struct EraView: View {
             if disc != nil {
                 Picker("Versioni", selection: $released) { Text("Unreleased").tag(false); Text("Released").tag(true) }
                     .pickerStyle(.segmented).padding(.horizontal, 16).padding(.vertical, 8)
+                    // L'elenco non si legge piu' attraverso i due tasti.
+                    .background { Rectangle().fill(.ultraThinMaterial).ignoresSafeArea(edges: .top) }
             }
         }
     }

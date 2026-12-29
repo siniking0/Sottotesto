@@ -136,6 +136,7 @@ struct RootView: View {
         case "ere":
             await EraPhotos.shared.sample(["2093", "2 Alivë", "ADL", "LYFESTYLE"])
             if let s = library.songs.first(where: { $0.group == "2 Alivë" }) { library.toggleFavorite(s) }
+        case "ep": tab = 0
         case "gestione": tab = 3
         default: tab = 0
         }
