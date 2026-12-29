@@ -40,6 +40,10 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         super.init()
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
         remote()
+        Task { @MainActor in Live.shared.clear() }
+        NotificationCenter.default.addObserver(forName: UIApplication.willTerminateNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { Live.shared.clear() }
+        }
         Remote.act = { [weak self] c in await self?.command(c) }
         let nc = NotificationCenter.default
         nc.addObserver(self, selector: #selector(interrupted(_:)), name: AVAudioSession.interruptionNotification, object: nil)

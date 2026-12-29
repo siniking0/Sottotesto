@@ -34,6 +34,8 @@ struct Song: Identifiable, Codable, Hashable, Sendable {
     var isReleased: Bool { kind == "r" }
     /// Uscita solo nelle edizioni a pagamento (CD, vinile, digitale): sta negli Extra del suo album.
     var isExtra: Bool { kind == "x" }
+    /// Uscita, ma fuori dallo streaming ufficiale: resta tra le Unreleased e compare anche in Esclusive.
+    var isExclusive: Bool { kind == "u" && !(badge ?? "").isEmpty }
     var isUnreleased: Bool { kind != "r" && kind != "x" }
 
     var group: String { period ?? album }
@@ -140,8 +142,9 @@ final class Library: ObservableObject {
                 // Cartella preparata dal PC: disco e traccia sono gia' controllati.
                 if let o = s.official {
                     n.kind = "r"
-                    n.disc = o.disc
-                    n.track = o.track > 0 ? (r?.x == o.disc ? r?.tr ?? o.track : p.trackNumber(o.disc, o.title) ?? o.track) : 0
+                    // Le deluxe stanno per conto loro anche se nella cartella sono dentro al disco.
+                    n.disc = r?.x.map { $0.hasPrefix(o.disc + " (") ? $0 : o.disc } ?? o.disc
+                    n.track = o.track > 0 ? (r?.x == n.disc ? r?.tr ?? o.track : p.trackNumber(o.disc, o.title) ?? o.track) : 0
                 }
                 var code = r?.st ?? ""
                 if s.official != nil, let i = s.id.range(of: "UNR Released/"), let c = marks.codes[Library.plain(String(s.id[i.upperBound...]))], true {

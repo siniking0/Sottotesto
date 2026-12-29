@@ -149,6 +149,10 @@ def main():
             if n: v['x'], v['tr'] = d, n
             # Bonus delle edizioni su CD e digitali: nel loro disco, senza numero.
             elif v['st'] in ('CD', 'DG') and any(x == d for x, _ in tracce): v['x'] = d
+    # 2093 (P2): la deluxe uscita il giorno dopo, con due canzoni in piu'. Ha la sua voce.
+    for v in cat:
+        if v['r'] and ((v.get('x') == '2093' and v['n'] == 20240217) or ('aswespeak' in v['k'] and 20240216 <= v['n'] <= 20240218)):
+            v['x'], v['tr'] = '2093 (P2)', 24 if 'aswespeak' in v['k'] else 23
     # Dischi: solo quelli con tracce numerate, dal piu' recente. La data e' quella della maggior parte delle tracce.
     dischi = {}
     for v in cat:

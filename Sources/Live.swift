@@ -16,6 +16,7 @@ final class Live {
     private var last: Int? = -2
     private var activityBox: Any?
     private var clean = false
+    private var rest: Task<Void, Never>?
 
     /// Riga cantata adesso, per il lettore di sistema.
     private(set) var line = ""
@@ -39,6 +40,37 @@ final class Live {
         Shared.save(s)
         WidgetCenter.shared.reloadTimelines(ofKind: "testo")
         tick(time)
+        if playing { rest?.cancel(); rest = nil } else { later() }
+    }
+
+    /// In pausa il riquadro resta 20 secondi, poi sparisce. Torna quando riparti dall'app.
+    private func later() {
+        rest?.cancel()
+        let app = UIApplication.shared
+        // iOS sospende l'app poco dopo la pausa: chiedo il tempo per spegnere il riquadro.
+        let id = app.beginBackgroundTask(withName: "riquadro")
+        rest = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 20_000_000_000)
+            if !Task.isCancelled { await self?.close() }
+            app.endBackgroundTask(id)
+        }
+    }
+
+    private func close() async {
+        guard #available(iOS 18.0, *) else { return }
+        activityBox = nil
+        for a in Activity<LyricActivity>.activities { await a.end(nil, dismissalPolicy: .immediate) }
+    }
+
+    /// Chiudendo l'app del tutto, e all'avvio: toglie i riquadri rimasti.
+    func clear() {
+        guard #available(iOS 18.0, *) else { return }
+        let done = DispatchSemaphore(value: 0)
+        Task.detached {
+            for a in Activity<LyricActivity>.activities { await a.end(nil, dismissalPolicy: .immediate) }
+            done.signal()
+        }
+        _ = done.wait(timeout: .now() + 2)
     }
 
     /// Chiamato 5 volte al secondo: lavora solo quando cambia la riga. Dice se e' cambiata.
