@@ -19,6 +19,15 @@ struct Song: Identifiable, Codable, Hashable, Sendable {
     var released: Bool? = nil
     var check: String? = nil
     var names: [String]? = nil
+    var kind: String? = nil    // "u" inedita, "r" pubblicata, "?" coincide con tutte e due
+    var disc: String? = nil    // disco o gruppo tra le pubblicate
+    var track: Int? = nil
+    var prod: String? = nil
+    var writers: [String]? = nil
+    var outWriters: [String]? = nil // autori della versione uscita
+
+    var isReleased: Bool { kind == "r" || kind == "?" }
+    var isUnreleased: Bool { kind != "r" }
 
     var group: String { period ?? album }
 
@@ -64,7 +73,10 @@ final class Library: ObservableObject {
     }
 
     /// Pochi gruppi larghi, in ordine di tempo; poi gli album creati a mano; "Altre" in fondo.
-    var albums: [Album] {
+    var albums: [Album] { grouped(songs) }
+    var unreleased: [Album] { grouped(songs.filter { $0.isUnreleased }) }
+
+    private func grouped(_ songs: [Song]) -> [Album] {
         func rank(_ n: String) -> Int { n == "Altre" ? 9999 : (periods.position(n) ?? 999) }
         return Dictionary(grouping: songs, by: { $0.group })
             .map { Album(name: $0.key, songs: $0.value) }
@@ -78,8 +90,9 @@ final class Library: ObservableObject {
         if periods.entries.isEmpty { periods = await Task.detached(priority: .userInitiated) { Periods.load() }.value }
         let p = periods
         let all = force || UserDefaults.standard.integer(forKey: "versionePeriodi") != p.version
-        let todo = songs.filter { all || $0.period == nil }
+        let todo = songs.filter { all || $0.period == nil || $0.kind == nil }
         guard !todo.isEmpty else { return }
+        let choices = kindChoices
         let places = await Task.detached(priority: .userInitiated) { () -> [String: Song] in
             var out: [String: Song] = [:]
             for s in todo {
@@ -93,6 +106,19 @@ final class Library: ObservableObject {
                 n.released = x?.released
                 n.check = x?.check
                 n.names = x?.names
+                n.prod = x?.prod
+                n.writers = x?.writers
+                let r = p.release(title: s.title, file: file, duration: s.duration)
+                let label = (s.title + " " + file).lowercased()
+                // Una versione scritta nel nome ([V2], leak, demo) vuol dire inedita.
+                let marked = Periods.versionTag(s.title + " " + file) != nil
+                    || label.range(of: "\\b(leak|leaked|unreleased|snippet|demo|og)\\b", options: .regularExpression) != nil
+                n.kind = r == nil ? "u" : (marked ? "u" : (x?.released == true ? "r" : "?"))
+                if let k = choices[Library.moveKey(s)], r != nil { n.kind = k }
+                n.disc = r?.x
+                n.track = r?.tr
+                if n.kind == "r", let r { n.prod = r.p ?? n.prod; n.writers = r.w; n.made = r.d.isEmpty ? n.made : r.d; n.released = true }
+                n.outWriters = n.writers == nil ? p.releasedWriters(title: s.title, file: file) : nil
                 out[s.id] = n
             }
             return out
@@ -102,6 +128,8 @@ final class Library: ObservableObject {
             var m = s
             m.period = n.period; m.era = n.era; m.made = n.made; m.order = n.order
             m.released = n.released; m.check = n.check; m.names = n.names
+            m.kind = n.kind; m.disc = n.disc; m.track = n.track
+            m.prod = n.prod; m.writers = n.writers; m.outWriters = n.outWriters
             return m
         }
         UserDefaults.standard.set(p.version, forKey: "versionePeriodi")
@@ -130,10 +158,31 @@ final class Library: ObservableObject {
     }
 
     // Gli spostamenti sono legati a nome e dimensione del file: valgono anche se la musica viene ricopiata.
-    private static func moveKey(_ s: Song) -> String { (s.id as NSString).lastPathComponent + "|\(s.size)" }
+    nonisolated static func moveKey(_ s: Song) -> String { (s.id as NSString).lastPathComponent + "|\(s.size)" }
     private var moves: [String: String] {
         get { UserDefaults.standard.dictionary(forKey: "spostamenti") as? [String: String] ?? [:] }
         set { UserDefaults.standard.set(newValue, forKey: "spostamenti") }
+    }
+
+    /// Scelta a mano tra inedita e pubblicata: vale anche se la musica viene ricopiata.
+    private var kindChoices: [String: String] {
+        get { UserDefaults.standard.dictionary(forKey: "versioneScelta") as? [String: String] ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: "versioneScelta") }
+    }
+
+    func setKind(_ list: [Song], _ kind: String) {
+        var c = kindChoices
+        for s in list { c[Library.moveKey(s)] = kind }
+        kindChoices = c
+        let ids = Set(list.map { $0.id })
+        songs = songs.map { s in
+            guard ids.contains(s.id) else { return s }
+            var n = s
+            n.kind = nil
+            return n
+        }
+        store()
+        Task { await arrange() }
     }
 
     func move(_ list: [AlbumMove]) {
@@ -177,6 +226,11 @@ final class Library: ObservableObject {
     func coverChanged() { coverVersion += 1 }
 
     func album(_ name: String) -> Album { Album(name: name, songs: songs.filter { $0.group == name }) }
+
+    /// Le canzoni di un disco pubblicato, in ordine di traccia.
+    func released(_ disc: String) -> [Song] {
+        songs.filter { $0.isReleased && $0.disc == disc }.sorted { ($0.track ?? 0, $0.title) < ($1.track ?? 0, $1.title) }
+    }
 
     func toggleFavorite(_ s: Song) {
         if favorites.contains(s.id) { favorites.remove(s.id) } else { favorites.insert(s.id) }
@@ -287,8 +341,9 @@ final class Library: ObservableObject {
         return out.sorted { $0.songs[0].title < $1.songs[0].title }
     }
 
-    func importItems(_ urls: [URL]) async {
-        guard !busy else { return }
+    @discardableResult
+    func importItems(_ urls: [URL]) async -> (copied: Int, skipped: Int, failed: Int)? {
+        guard !busy else { return nil }
         busy = true
         importNote = ""
         status = "Preparo..."
@@ -310,6 +365,7 @@ final class Library: ObservableObject {
         busy = false
         await refresh()
         importNote = "Aggiunte \(copied)" + (skipped > 0 ? ", gia' presenti \(skipped)" : "") + (failed > 0 ? ", non copiate \(failed)" : "")
+        return (copied, skipped, failed)
     }
 
     /// Copia solo quello che manca: un file gia' presente, anche in un'altra cartella, viene saltato.

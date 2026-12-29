@@ -6,17 +6,74 @@ struct SottotestoApp: App {
     @StateObject private var library = Library()
     @StateObject private var player = Player()
     @StateObject private var theme = Theme()
+    @StateObject private var news = NewsStore()
+    @StateObject private var cloud = CloudFolder()
+    @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            ZStack { RootView(); Splash() }
                 .environmentObject(library)
                 .environmentObject(player)
                 .environmentObject(player.clock)
+                .environmentObject(player.stats)
+                .environmentObject(news)
+                .environmentObject(cloud)
                 .environmentObject(theme)
                 .preferredColorScheme(.dark)
                 .tint(theme.color)
-                .task { await library.refresh() }
+                .task {
+                    await library.refresh()
+                    await cloud.sync(library)
+                    await news.refresh()
+                    await freshPeriods()
+                }
+                .onChange(of: phase) { p in
+                    if p == .background { player.stats.save() }
+                    guard p == .active, !library.songs.isEmpty else { return }
+                    Task {
+                        await cloud.sync(library)
+                        await news.refresh()
+                        await freshPeriods()
+                    }
+                }
+        }
+    }
+}
+
+extension SottotestoApp {
+    /// L'elenco dei periodi si aggiorna da solo, al massimo ogni 6 ore.
+    @MainActor private func freshPeriods() async {
+        let last = UserDefaults.standard.double(forKey: "periodiLetti"), now = Date().timeIntervalSince1970
+        guard now - last > 6 * 3600, !library.busy, (try? await library.updatePeriods()) != nil else { return }
+        UserDefaults.standard.set(now, forKey: "periodiLetti")
+    }
+}
+
+/// Apertura: la stessa immagine della schermata di avvio, che poi sfuma.
+struct Splash: View {
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var gone = false
+    @State private var removed = false
+
+    var body: some View {
+        if !removed {
+            ZStack {
+                Color.black
+                Image("Apertura").scaleEffect(gone && !still ? 1.08 : 1).accessibilityHidden(true)
+            }
+            .ignoresSafeArea()
+            .opacity(gone ? 0 : 1)
+            .allowsHitTesting(false)
+            .task {
+                #if DEBUG
+                if ProcessInfo.processInfo.arguments.contains("apertura") { return }
+                #endif
+                try? await Task.sleep(nanoseconds: 700_000_000)
+                withAnimation(.easeInOut(duration: 0.45)) { gone = true }
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                removed = true
+            }
         }
     }
 }
@@ -28,11 +85,13 @@ struct RootView: View {
     @State private var showPlayer = false
     @State private var tab = 0
     @State private var tried: Set<String> = []
+    @State private var extra = ""
 
     var body: some View {
         TabView(selection: $tab) {
             page { SongsView() }.tabItem { Label("Canzoni", systemImage: "music.note") }.tag(0)
             page { AlbumsView() }.tabItem { Label("Album", systemImage: "square.stack") }.tag(1)
+            page { NewsView() }.tabItem { Label("News", systemImage: "newspaper") }.tag(4)
             page { FavoritesView() }.tabItem { Label("Preferiti", systemImage: "heart") }.tag(2)
             page { ToolsView() }.tabItem { Label("Gestione", systemImage: "slider.horizontal.3") }.tag(3)
         }
@@ -40,6 +99,9 @@ struct RootView: View {
         .onChange(of: player.current?.id) { _ in Task { await autoLyrics() } }
         #if DEBUG
         .task { await preview() }
+        .sheet(isPresented: Binding(get: { !extra.isEmpty }, set: { if !$0 { extra = "" } })) {
+            NavigationStack { if extra == "disco" { DiscView(name: "2 Alivë") } else if extra == "ascolti" { StatsView() } else { KindView() } }
+        }
         #endif
     }
 
@@ -51,8 +113,12 @@ struct RootView: View {
         for _ in 0..<60 where library.songs.isEmpty || library.busy { try? await Task.sleep(nanoseconds: 500_000_000) }
         if let s = library.songs.first(where: { $0.lyrics == 2 }) { player.play(s, in: library.songs); player.seek(13) }
         switch args[i + 1] {
-        case "player": showPlayer = true
-        case "album": tab = 1
+        case "player", "testo": showPlayer = true
+        case "album": tab = 1; UserDefaults.standard.set(false, forKey: "sezioneAlbum")
+        case "released": tab = 1; UserDefaults.standard.set(true, forKey: "sezioneAlbum")
+        case "piccoli": tab = 1; UserDefaults.standard.set("small", forKey: "misuraAlbum")
+        case "news", "notizie": tab = 4; UserDefaults.standard.set(args[i + 1] == "news" ? 0 : 1, forKey: "sezioneNews")
+        case "disco", "ascolti", "conferma": player.stats.fill(library.songs); extra = args[i + 1]
         case "gestione": tab = 3
         default: tab = 0
         }
@@ -89,6 +155,7 @@ struct SongRow: View {
         var p: [String] = song.artist == "Yeat" ? [] : [song.artist]
         p.append(song.era ?? (song.group == "Altre" ? "Altre" : song.album))
         if let d = song.made { p.append((song.released == true ? "uscita " : "") + d) }
+        if song.kind == "?" { p.append("?") }
         return p.joined(separator: " · ")
     }
 
@@ -114,6 +181,8 @@ struct SongRow: View {
         .buttonStyle(.plain)
         .glassCard()
         .contextMenu {
+            if song.disc != nil, song.kind != "r" { Button { library.setKind([song], "r") } label: { Label("E' la versione Released", systemImage: "checkmark.seal") } }
+            if song.disc != nil, song.kind != "u" { Button { library.setKind([song], "u") } label: { Label("E' una versione Unreleased", systemImage: "lock") } }
             Button { moving = true } label: { Label("Sposta in un album", systemImage: "folder") }
             if let h = song.home {
                 Button { library.move([AlbumMove(song: song, album: h)]) } label: { Label("Rimetti in " + h, systemImage: "arrow.uturn.backward") }
@@ -198,6 +267,7 @@ struct FavoritesView: View {
 
 struct ToolsView: View {
     @EnvironmentObject var library: Library
+    @EnvironmentObject var cloud: CloudFolder
     @State private var picking = false
 
     var body: some View {
@@ -207,12 +277,21 @@ struct ToolsView: View {
                 row("Canzoni", library.songs.count)
                 row("Con testo a tempo", library.songs.filter { $0.lyrics == 2 }.count)
                 row("Con testo semplice", library.songs.filter { $0.lyrics == 1 }.count)
+                HStack { Text("Versione dell'app"); Spacer(); Text("V" + version).foregroundStyle(.secondary) }
             }
             ColorSection()
             Section {
                 NavigationLink("Senza testo (\(library.songs.filter { $0.lyrics == 0 }.count))") { MissingView() }
                 NavigationLink("Pulisci doppioni") { CopiesView() }
                 NavigationLink("Periodi e date") { PeriodsView() }
+                NavigationLink("Released o Unreleased (\(library.songs.filter { $0.kind == "?" }.count))") { KindView() }
+                NavigationLink("Ascolti") { StatsView() }
+            }
+            Section {
+                CloudCard()
+                if cloud.linked { Button("Scollega la cartella", role: .destructive) { cloud.unlink() } }
+            } footer: {
+                Text("Crea una cartella su iCloud Drive e mettici le canzoni nuove dal PC: a ogni apertura l'app copia quelle che mancano. Dopo la copia puoi toglierle dalla cartella.")
             }
             Section {
                 Button("Importa cartella o canzoni") { picking = true }.disabled(library.busy)
@@ -234,6 +313,10 @@ struct ToolsView: View {
         }
     }
 
+    private var version: String {
+        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "").replacingOccurrences(of: ".0", with: "")
+    }
+
     private func row(_ t: String, _ n: Int) -> some View {
         HStack { Text(t); Spacer(); Text("\(n)").foregroundStyle(.secondary) }
     }
@@ -250,7 +333,7 @@ struct MissingView: View {
             Section {
                 Button(running ? "Cerco..." : "Cerca online per tutte") { Task { await search(list) } }.disabled(running || list.isEmpty)
                 if !note.isEmpty { Text(note).font(.footnote).foregroundStyle(.secondary) }
-            } footer: { Text("Per le altre: avvia la canzone, apri il player e tocca Cerca su Genius.") }
+            } footer: { Text("Per le altre: avvia la canzone, apri il player e tocca Cerca il testo.") }
             ForEach(list) { SongRow(song: $0, list: list) }
         }
         .glassPage()

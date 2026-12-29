@@ -17,17 +17,19 @@ targets:
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        MARKETING_VERSION: "1.4"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "6.0"
+        CURRENT_PROJECT_VERSION: "6"
     info:
       path: Info.plist
       properties:
         CFBundleDisplayName: "UNR #rr"
-        CFBundleShortVersionString: "1.4"
-        CFBundleVersion: "1"
+        CFBundleShortVersionString: "6.0"
+        CFBundleVersion: "6"
         UIBackgroundModes: [audio]
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
         UIUserInterfaceStyle: Dark
-        UILaunchScreen: {}
+        UILaunchScreen:
+          UIColorName: Nero
+          UIImageName: Apertura
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]

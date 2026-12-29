@@ -15,6 +15,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published private(set) var current: Song?
     @Published private(set) var playing = false
     let clock = Clock()
+    let stats = Stats()
     @Published private(set) var lyrics = LyricsDoc()
     @Published private(set) var artwork: UIImage?
     @Published private(set) var backdrop: UIImage?
@@ -80,6 +81,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private func start(skipBroken: Int) {
         guard queue.indices.contains(index) else { return }
         let song = queue[index]
+        stats.close()
         audio?.stop()
         audio = nil
         do {
@@ -98,6 +100,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         }
         current = song
         playing = true
+        stats.open(song)
         clock.time = 0
         lyrics = LyricsDoc()
         artwork = nil
@@ -135,6 +138,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         audio?.pause()
         playing = false
         timer?.invalidate()
+        stats.save()
         nowPlaying()
     }
 
@@ -190,6 +194,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             Task { @MainActor in
                 guard let self, let a = self.audio, self.playing else { return }
                 self.clock.time = a.currentTime
+                self.stats.tick(a.currentTime)
             }
         }
         RunLoop.main.add(t, forMode: .common)
