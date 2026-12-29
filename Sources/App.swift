@@ -94,7 +94,7 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            page { SongsView() }.tabItem { Label("Canzoni", systemImage: "music.note") }.tag(0)
+            page { HomeView { tab = 4 } }.tabItem { Label("Home", systemImage: "house") }.tag(0)
             page { AlbumsView() }.tabItem { Label("Album", systemImage: "square.stack") }.tag(1)
             page { NewsView() }.tabItem { Label("News", systemImage: "newspaper") }.tag(4)
             page { FavoritesView() }.tabItem { Label("Preferiti", systemImage: "heart") }.tag(2)
@@ -134,6 +134,8 @@ struct RootView: View {
         case "blocco": try? await Task.sleep(nanoseconds: 2_000_000_000); extra = "blocco"
         case "sigle": tab = 1; UserDefaults.standard.set(true, forKey: "sezioneAlbum"); extra = "sigle"
         case "disco", "ascolti", "conferma": player.stats.fill(library.songs); extra = args[i + 1]
+        case "ere":
+            if let s = library.songs.first(where: { $0.group == "2 Alivë" }) { library.toggleFavorite(s) }
         case "gestione": tab = 3
         default: tab = 0
         }

@@ -111,6 +111,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         artwork = nil
         tick()
         remember()
+        Recents.add(song.id)
         nowPlaying()
         Task { await loadExtras(song) }
     }
