@@ -44,6 +44,19 @@ struct DiscView: View {
                 }
                 if !onlyMissing, let more = have[0] { ForEach(more) { SongRow(song: $0, list: songs) } }
             }
+            // Fuori dal totale: uscite solo su CD, vinile o in vendita digitale.
+            let extras = library.extras(name)
+            let owned = Set(extras.flatMap { Periods.keys($0.title) })
+            let lost = tracks.isEmpty ? [] : library.periods.paid(name).filter { t in !Periods.keys(t.title).contains { owned.contains($0) } }
+            if !extras.isEmpty || !lost.isEmpty {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Extra").font(.title3.bold())
+                    Text("Solo nelle edizioni a pagamento, non contano nel totale").font(.caption).foregroundStyle(.secondary)
+                }
+                .padding(.top, 14).listRowBackground(Color.clear).listRowSeparator(.hidden)
+                if !onlyMissing { ForEach(extras) { SongRow(song: $0, list: extras) } }
+                ForEach(lost) { gap($0) }
+            }
         }
         .listStyle(.plain).glassPage().navigationBarTitleDisplayMode(.inline)
     }

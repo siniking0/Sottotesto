@@ -46,7 +46,7 @@ final class Stats: ObservableObject {
         last = 0
         heard = 0
         counted = false
-        data.info[s.id] = Info(title: s.title, album: s.kind == "r" ? (s.disc ?? s.group) : s.group)
+        data.info[s.id] = Info(title: s.title, album: s.isReleased || s.isExtra ? (s.disc ?? s.group) : s.group)
     }
 
     /// Conta solo il tempo ascoltato davvero: i salti avanti e indietro non valgono.
@@ -94,7 +94,7 @@ final class Stats: ObservableObject {
             let s = now[id]
             let title: String
             if byAlbum {
-                title = s.map { $0.kind == "r" ? ($0.disc ?? $0.group) : $0.group } ?? data.info[id]?.album ?? "Altre"
+                title = s.map { $0.isReleased || $0.isExtra ? ($0.disc ?? $0.group) : $0.group } ?? data.info[id]?.album ?? "Altre"
             } else {
                 title = s?.title ?? data.info[id]?.title ?? "Canzone tolta"
             }

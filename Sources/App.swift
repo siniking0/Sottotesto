@@ -215,6 +215,9 @@ struct SongRow: View {
         .glassCard()
         .contextMenu {
             if song.disc != nil, song.kind != "r" { Button { library.setKind([song], "r") } label: { Label("È la versione Released", systemImage: "checkmark.seal") } }
+            if let d = song.disc, song.kind != "x", library.periods.paid(d).contains(where: { t in !Set(Periods.keys(t.title)).isDisjoint(with: Periods.keys(song.title)) }) {
+                Button { library.setKind([song], "x") } label: { Label("È la versione CD o digitale", systemImage: "opticaldisc") }
+            }
             if song.disc != nil, song.kind != "u" { Button { library.setKind([song], "u") } label: { Label("È una versione Unreleased", systemImage: "lock") } }
             Button { moving = true } label: { Label("Sposta in un album", systemImage: "folder") }
             if let h = song.home {

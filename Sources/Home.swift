@@ -62,6 +62,12 @@ struct HomeView: View {
         return VStack(spacing: 0) {
             ForEach(Array(known) + rest) { a in
                 NavigationLink { EraView(name: a.name) } label: { EraBand(album: a, years: library.periods.years(a.name)) }.buttonStyle(.plain)
+                // Le deluxe hanno la loro copertina e i loro colori: una fascia bassa sotto al disco.
+                ForEach(library.periods.discs.filter { $0.name.hasPrefix(a.name + " (") }) { d in
+                    NavigationLink { DiscView(name: d.name) } label: {
+                        EraBand(album: Album(name: d.name, songs: library.released(d.name)), years: "Deluxe, \(d.tracks.count) tracce", low: true)
+                    }.buttonStyle(.plain)
+                }
             }
         }
     }
@@ -114,15 +120,15 @@ struct EraBand: View {
     let years: String
     @State private var image: UIImage?
 
-    private static let colors = ["COCOON e nuove": "D8B45A", "ADL": "E8742C", "LYFESTYLE": "8C9099", "2093": "5A3DF0", "AftërLyfe": "1F9D6B", "Lyfë": "C23BB4",
-                                 "2 Alivë": "3353E0", "Up 2 Më": "B8AE1E", "4L": "22A8D0", "Alivë": "C4273F", "Prima di Alivë": "4A6B7C"]
+    @State private var tone: Color?
+    var low = false
 
     var body: some View {
         let n = album.songs.count
-        let tint = EraBand.colors[album.name.precomposedStringWithCanonicalMapping].map { Color(hex: $0) } ?? theme.color
+        let tint = tone ?? theme.color
         HStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(album.name).font(.system(size: min(54, max(28, 24 + CGFloat(n) * 0.09)), weight: .heavy)).lineLimit(1).minimumScaleFactor(0.5)
+                Text(album.name).font(.system(size: low ? 24 : min(54, max(28, 24 + CGFloat(n) * 0.09)), weight: .heavy)).lineLimit(1).minimumScaleFactor(0.5)
                 if !years.isEmpty { Text(years).font(.subheadline.weight(.medium)) }
             }
             Spacer(minLength: 12)
@@ -131,21 +137,51 @@ struct EraBand: View {
         .foregroundStyle(.white)
         .shadow(color: .black.opacity(0.45), radius: 6)
         .padding(.horizontal, 20).padding(.vertical, 14)
-        .frame(maxWidth: .infinity, minHeight: min(210, 92 + CGFloat(n) * 0.33), alignment: .bottomLeading)
+        .frame(maxWidth: .infinity, minHeight: low ? 84 : min(210, 92 + CGFloat(n) * 0.33), alignment: .bottomLeading)
         .background {
             ZStack {
                 tint
                 if let image { Color.clear.overlay { Image(uiImage: image).resizable().scaledToFill() }.clipped() }
-                LinearGradient(colors: [tint.opacity(0.95), tint.opacity(image == nil ? 0.95 : 0.15)], startPoint: .bottomLeading, endPoint: .topTrailing)
-                LinearGradient(colors: [.clear, .black.opacity(0.35)], startPoint: .center, endPoint: .bottom)
+                // La foto resta con i suoi colori: sotto al nome c'e' solo la tinta presa dalla copertina.
+                if image != nil { LinearGradient(colors: [tint.opacity(0.9), tint.opacity(0.35), .clear], startPoint: .leading, endPoint: .trailing) }
+                LinearGradient(colors: [.clear, .black.opacity(0.5)], startPoint: .top, endPoint: .bottom)
             }
         }
         .clipped()
         .contentShape(Rectangle())
-        .task(id: "\(album.name)|\(library.coverVersion)|\(n)") { image = album.name == "Altre" ? nil : await Covers.load(album) }
+        .task(id: "\(album.name)|\(library.coverVersion)|\(n)") {
+            guard album.name != "Altre", let i = await Covers.load(album) else { return }
+            image = i
+            tone = Color(uiColor: Tone.of(i))
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(album.name), \(n) canzoni")
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// Il colore che si nota di piu' in una copertina, scurito quanto basta per leggerci sopra il nome in bianco.
+enum Tone {
+    static func of(_ image: UIImage) -> UIColor {
+        let side = 32
+        var px = [UInt8](repeating: 0, count: side * side * 4)
+        guard let cg = image.cgImage,
+              let c = CGContext(data: &px, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return .darkGray }
+        c.draw(cg, in: CGRect(x: 0, y: 0, width: side, height: side))
+        var bins = [(w: Double, h: Double, s: Double, b: Double)](repeating: (0, 0, 0, 0), count: 12)
+        var light = 0.0
+        for i in stride(from: 0, to: px.count, by: 4) {
+            var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            UIColor(red: CGFloat(px[i]) / 255, green: CGFloat(px[i + 1]) / 255, blue: CGFloat(px[i + 2]) / 255, alpha: 1).getHue(&h, saturation: &s, brightness: &b, alpha: &a)
+            light += Double(b)
+            let w = Double(s * b)
+            let k = min(11, Int(h * 12))
+            bins[k].w += w; bins[k].h += Double(h) * w; bins[k].s += Double(s) * w; bins[k].b += Double(b) * w
+        }
+        let all = Double(side * side)
+        // Copertina in bianco e nero: resta grigia, niente colori inventati.
+        guard let m = bins.max(by: { $0.w < $1.w }), m.w / all > 0.02 else { return UIColor(white: min(0.4, max(0.08, light / all * 0.6)), alpha: 1) }
+        return UIColor(hue: m.h / m.w, saturation: min(1, m.s / m.w * 1.1), brightness: min(0.62, max(0.3, m.b / m.w)), alpha: 1)
     }
 }
 
