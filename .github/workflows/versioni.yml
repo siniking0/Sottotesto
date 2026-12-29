@@ -1,0 +1,40 @@
+name: Pubblica le versioni gia' compilate
+# Crea le Releases da V1 a V5 usando gli IPA originali. Quelle gia' presenti vengono saltate.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/versioni.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency: versioni
+jobs:
+  pubblica:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Pubblica
+        run: |
+          set -euo pipefail
+          while read -r V NUM SHA RUN ART; do
+            if gh release view "$V" >/dev/null 2>&1; then echo "$V gia' presente"; continue; fi
+            rm -rf tmp; mkdir tmp
+            gh run download "$RUN" -n "$ART" -D tmp
+            GOT=$(python3 -c "import zipfile,plistlib; p=plistlib.loads(zipfile.ZipFile('tmp/UNR.ipa').read('Payload/Sottotesto.app/Info.plist')); print(p['CFBundleShortVersionString'], p['CFBundleIdentifier'])")
+            [ "$GOT" = "$NUM it.sottotesto.player" ] || { echo "$V: trovato $GOT"; exit 1; }
+            mv tmp/UNR.ipa "tmp/UNR-$V.ipa"
+            LATEST=false; [ "$V" = V5 ] && LATEST=true
+            gh release create "$V" "tmp/UNR-$V.ipa" --target "$(git rev-parse "$SHA")" --title "UNR $V" --notes-file "versioni/$V.md" --latest=$LATEST
+          done <<'LISTA'
+          V1 1.0 6dfe772 52518572125 UNR-ipa
+          V2 1.1 23889b7 52524569879 UNR-ipa
+          V3 1.2 93031ac 52531310513 UNR-ipa-macos-15
+          V4 1.3 2bd98a0 52533189136 UNR-ipa-macos-26
+          V5 1.4 fae7118 52536028674 UNR-ipa-macos-26
+          LISTA
