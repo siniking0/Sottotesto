@@ -141,7 +141,9 @@ extension Library {
         let base = Library.bin.resolvingSymlinksInPath().path
         var files: [URL] = []
         if let e = fm.enumerator(at: Library.bin, includingPropertiesForKeys: [.isRegularFileKey]) {
-            while let u = e.nextObject() as? URL where (try? u.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true { files.append(u) }
+            while let u = e.nextObject() as? URL {
+                if (try? u.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true { files.append(u) }
+            }
         }
         for u in files {
             let path = u.resolvingSymlinksInPath().path
