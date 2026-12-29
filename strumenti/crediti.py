@@ -45,5 +45,18 @@ def main():
             time.sleep(1)
             if x and any('noahsmith' in key(''.join(v)) or 'yeat' in key(''.join(v)) for v in x.values()): dati[disco] = x; print(disco, '<-', t, len(x), list(x.items())[:2]); break
         else: print(disco, 'non trovato')
+    # Wikipedia scrive il nome intero solo la prima volta: "Dunne" torna "Lucien Dunne", se non ci sono dubbi.
+    def interi(liste):
+        m = {}
+        for n in (n for l in liste for n in l):
+            if ' ' in n:
+                for i in range(1, len(n.split())): m.setdefault(' '.join(n.split()[i:]), set()).add(n)
+        return m
+    tutti = interi([l for d in dati.values() for l in d.values()])
+    for d in dati.values():
+        qui = interi(d.values())
+        for k, l in d.items():
+            d[k] = list(dict.fromkeys(next((next(iter(m[n])) for m in (qui, tutti) if ' ' not in n and len(m.get(n, ())) == 1), 'Yeat (Noah Smith)' if n in ('Smith', 'Noah Smith') else n) for n in l))
+            d[k] = ['Yeat (Noah Smith)' if n in ('Smith', 'Noah Smith', 'Noah Olivier Smith', 'Yeat') else n for n in d[k]]
     json.dump(dati, open(FILE, 'w'), ensure_ascii=False, indent=0, sort_keys=True)
 if __name__ == '__main__': main()
