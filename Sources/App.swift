@@ -31,7 +31,6 @@ struct SottotestoApp: App {
                 }
                 .onChange(of: theme.hex) { _ in player.nowPlaying() }
                 .onChange(of: phase) { p in
-                    if p == .active, player.playing { Live.shared.switched() }
                     if p == .background { player.stats.save() }
                     guard p == .active, !library.songs.isEmpty else { return }
                     Task {
