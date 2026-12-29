@@ -29,7 +29,7 @@ extension View {
         self.scrollContentBackground(.hidden).background { Backdrop().ignoresSafeArea() }
     }
 
-    /// Riga trasparente: effetto leggero, cosi' lo scorrimento resta fluido con migliaia di canzoni.
+    /// Riga trasparente: effetto leggero, così lo scorrimento resta fluido con migliaia di canzoni.
     func glassCard() -> some View {
         self.padding(.horizontal, 10).padding(.vertical, 8)
             .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 16, style: .continuous))

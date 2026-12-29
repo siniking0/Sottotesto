@@ -10,7 +10,28 @@ struct Periods: Sendable {
         let s: Double      // durata
         let d: String      // data scritta
         let n: Int         // data per ordinare
-        let r: Bool        // uscita ufficialmente: in quel caso la data e' quella di uscita
+        let r: Bool        // uscita ufficialmente: in quel caso la data è quella di uscita
+        var p: String? = nil     // produttori
+        var w: [String]? = nil   // autori
+        var x: String? = nil     // disco, solo per le pubblicate
+        var tr: Int? = nil       // numero di traccia, 0 se non sta in un disco
+    }
+    struct DiscInfo: Decodable, Sendable {
+        let name: String
+        let date: String
+        let order: Int
+    }
+    struct Track: Identifiable, Sendable {
+        let id: Int
+        let title: String
+        let seconds: Double
+    }
+    struct Disc: Identifiable, Sendable {
+        let name: String
+        let date: String
+        let order: Int
+        let tracks: [Track]
+        var id: String { name }
     }
     struct Group: Decodable, Sendable {
         let name: String
@@ -21,6 +42,7 @@ struct Periods: Sendable {
         let version: Int
         let groups: [Group]
         let songs: [Entry]
+        var discs: [DiscInfo]? = nil
     }
     struct Place: Sendable {
         var period: String
@@ -30,11 +52,14 @@ struct Periods: Sendable {
         var released: Bool
         var check: String?
         var names: [String]?
+        var prod: String? = nil
+        var writers: [String]? = nil
     }
 
     let version: Int
     let groups: [Group]
     let entries: [Entry]
+    let discs: [Disc]
     private let index: [String: [Int]]
     private let groupOf: [String: String]
 
@@ -45,6 +70,14 @@ struct Periods: Sendable {
         version = p.version
         groups = p.groups
         entries = p.songs
+        var byDisc: [String: [Int: Track]] = [:]
+        for s in p.songs {
+            guard s.r, let x = s.x, let n = s.tr, n > 0, byDisc[x]?[n] == nil else { continue }
+            byDisc[x, default: [:]][n] = Track(id: n, title: s.a.first ?? "", seconds: s.s)
+        }
+        discs = (p.discs ?? []).map { d in
+            Disc(name: d.name, date: d.date, order: d.order, tracks: (byDisc[d.name] ?? [:]).values.sorted { $0.id < $1.id })
+        }
         var i: [String: [Int]] = [:]
         for (n, x) in p.songs.enumerated() { for k in x.k { i[k, default: []].append(n) } }
         index = i
@@ -139,6 +172,25 @@ struct Periods: Sendable {
         return 1 - Double(p[y.count]) / Double(max(x.count, y.count))
     }
 
+    /// La stessa canzone tra quelle pubblicate: stesso titolo e durata. Prima le tracce dei dischi.
+    func release(title: String, file: String, duration s: Double) -> Entry? {
+        guard s > 0 else { return nil }
+        var seen = Set<Int>()
+        for k in Periods.keys(title) + Periods.keys(file) { for i in index[k] ?? [] { seen.insert(i) } }
+        return seen.sorted().map { entries[$0] }.filter { $0.r && $0.s > 0 && abs($0.s - s) <= 2.5 }.min { a, b in
+            let x = ((a.tr ?? 0) > 0 ? 0 : 1, abs(a.s - s)), y = ((b.tr ?? 0) > 0 ? 0 : 1, abs(b.s - s))
+            return x < y
+        }
+    }
+
+    /// Autori della versione uscita, per titolo: servono quando la versione inedita non li indica.
+    func releasedWriters(title: String, file: String) -> [String]? {
+        for k in Periods.keys(title) + Periods.keys(file) where k.count > 3 {
+            for i in index[k] ?? [] { if let w = entries[i].w { return w } }
+        }
+        return nil
+    }
+
     // MARK: abbinamento
 
     func place(title: String, file: String, duration s: Double, album: String) -> Place? {
@@ -150,7 +202,7 @@ struct Periods: Sendable {
         func wrong(_ x: Entry) -> Int { version != nil && x.v != version ? 1 : 0 }
         func gap(_ x: Entry) -> Double { x.s > 0 && s > 0 ? abs(x.s - s) : 9999 }
         func full(_ x: Entry, _ check: String?) -> Place {
-            Place(period: groupOf[x.e] ?? "Altre", era: x.e, date: x.d.isEmpty ? nil : x.d, order: x.n > 0 ? x.n : nil, released: x.r, check: check, names: x.a)
+            Place(period: groupOf[x.e] ?? "Altre", era: x.e, date: x.d.isEmpty ? nil : x.d, order: x.n > 0 ? x.n : nil, released: x.r, check: check, names: x.a, prod: x.p, writers: x.w)
         }
         let found = hits.map { entries[$0] }
 
@@ -174,9 +226,9 @@ struct Periods: Sendable {
         if !found.isEmpty {
             guard (ks.map { $0.count }.max() ?? 0) > 3, let best = found.min(by: { (wrong($0), gap($0)) < (wrong($1), gap($1)) }) else { return nil }
             let one = Set(found.compactMap { groupOf[$0.e] }).count == 1
-            // Durata diversa: il periodo e' indicativo e la data non si mostra.
+            // Durata diversa: il periodo è indicativo e la data non si mostra.
             return Place(period: groupOf[best.e] ?? "Altre", era: best.e, date: nil, order: nil, released: false,
-                         check: one ? "Stesso titolo, durata diversa" : "Titolo presente in piu' periodi", names: nil)
+                         check: one ? "Stesso titolo, durata diversa" : "Titolo presente in più periodi", names: nil)
         }
         guard s > 0 else { return nil }
         var best: Entry?

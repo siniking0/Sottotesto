@@ -110,23 +110,47 @@ struct AlbumCover: View {
     }
 }
 
+enum CoverSize: String, CaseIterable, Identifiable {
+    case small, medium, large
+    var id: String { rawValue }
+    var columns: Int { self == .small ? 3 : self == .medium ? 2 : 1 }
+    var icon: String { self == .small ? "square.grid.3x3.fill" : self == .medium ? "square.grid.2x2.fill" : "square.fill" }
+    var label: String { self == .small ? "Album piccoli" : self == .medium ? "Album medi" : "Album grandi" }
+}
+
 struct AlbumsView: View {
     @EnvironmentObject var library: Library
-    private let columns = [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)]
+    @EnvironmentObject var theme: Theme
+    @AppStorage("sezioneAlbum") private var released = false
+    @AppStorage("misuraAlbum") private var size = CoverSize.medium
+
+    private struct Tile: Identifiable {
+        let id: String
+        let album: Album
+        let info: String
+        let short: String
+    }
 
     var body: some View {
+        let tiles = released ? discs : periods
         ScrollView {
-            LazyVGrid(columns: columns, spacing: 22) {
-                ForEach(library.albums) { a in
-                    NavigationLink { AlbumView(name: a.name) } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            AlbumCover(album: a).padding(.bottom, 4)
-                            Text(a.name).font(.headline).lineLimit(1)
-                            Text(subtitle(a)).font(.subheadline).foregroundStyle(.secondary)
+            VStack(spacing: 14) {
+                Picker("Sezione", selection: $released) { Text("Unreleased").tag(false); Text("Released").tag(true) }.pickerStyle(.segmented)
+                HStack(spacing: 4) {
+                    Text(released ? "Dal più recente" : "\(tiles.count) periodi").font(.subheadline).foregroundStyle(.secondary)
+                    Spacer()
+                    ForEach(CoverSize.allCases) { z in
+                        Button { withAnimation(.easeInOut(duration: 0.2)) { size = z } } label: {
+                            Image(systemName: z.icon).foregroundStyle(size == z ? theme.color : Color.secondary).frame(width: 44, height: 44)
+                                .background(Color.white.opacity(size == z ? 0.12 : 0), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
                         }
-                        .contentShape(Rectangle())
+                        .buttonStyle(.plain).accessibilityLabel(z.label).accessibilityAddTraits(size == z ? .isSelected : [])
                     }
-                    .buttonStyle(.plain)
+                }
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: size == .small ? 10 : 16, alignment: .top), count: size.columns), spacing: size == .small ? 16 : 22) {
+                    ForEach(tiles) { t in
+                        NavigationLink { if released { DiscView(name: t.album.name) } else { AlbumView(name: t.album.name) } } label: { tile(t) }.buttonStyle(.plain)
+                    }
                 }
             }
             .padding(16)
@@ -134,13 +158,41 @@ struct AlbumsView: View {
         }
         .glassPage()
         .navigationTitle("Album")
+        .toolbar { NavigationLink { StatsView() } label: { Label("Ascolti", systemImage: "clock") } }
         .overlay(alignment: .top) { StatusPill() }
     }
 
-    private func subtitle(_ a: Album) -> String {
-        let n = a.songs.count == 1 ? "1 canzone" : "\(a.songs.count) canzoni"
-        let y = library.periods.years(a.name)
-        return y.isEmpty ? n : y + " · " + n
+    private func tile(_ t: Tile) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            AlbumCover(album: t.album).padding(.bottom, 4)
+            Text(t.album.name).font(size == .small ? .footnote.weight(.semibold) : size == .medium ? .headline : .title3.bold()).lineLimit(1)
+            Text(size == .small ? t.short : t.info).font(size == .small ? .caption2 : .subheadline).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.85)
+        }
+        .contentShape(Rectangle())
+    }
+
+    private var periods: [Tile] {
+        library.unreleased.map { a in
+            let n = a.songs.count == 1 ? "1 canzone" : "\(a.songs.count) canzoni"
+            let y = library.periods.years(a.name)
+            return Tile(id: "u" + a.name, album: a, info: y.isEmpty ? n : y + " · " + n, short: n)
+        }
+    }
+
+    /// Prima i dischi, dal più recente; poi singoli, collaborazioni e il resto.
+    private var discs: [Tile] {
+        let by = Dictionary(grouping: library.songs.filter { $0.isReleased }, by: { $0.disc ?? "" })
+        var out = library.periods.discs.map { d -> Tile in
+            let songs = by[d.name] ?? []
+            let n = Set(songs.compactMap { $0.track }).count
+            return Tile(id: "r" + d.name, album: Album(name: d.name, songs: songs), info: "\(d.date) · \(n) di \(d.tracks.count)", short: "\(n) di \(d.tracks.count)")
+        }
+        for g in ["Singoli", "Collaborazioni", "SoundCloud e altro"] {
+            guard let songs = by[g], !songs.isEmpty else { continue }
+            let n = songs.count == 1 ? "1 canzone" : "\(songs.count) canzoni"
+            out.append(Tile(id: "r" + g, album: Album(name: g, songs: songs), info: n, short: n))
+        }
+        return out
     }
 }
 
@@ -157,7 +209,7 @@ struct AlbumView: View {
         let songs: [Song]
     }
 
-    /// Per data: divise per periodo dettagliato, dalla piu' vecchia. Per titolo: elenco unico.
+    /// Per data: divise per periodo dettagliato, dalla più vecchia. Per titolo: elenco unico.
     private func parts(_ list: [Song]) -> [Part] {
         guard byDate else { return [Part(id: "", songs: list)] }
         let order = library.periods.eras(name)
@@ -172,7 +224,7 @@ struct AlbumView: View {
     }
 
     var body: some View {
-        let groups = parts(library.songs.filter { $0.group == name })
+        let groups = parts(library.songs.filter { $0.group == name && $0.isUnreleased })
         let songs = groups.flatMap { $0.songs }
         List {
             VStack(spacing: 14) {

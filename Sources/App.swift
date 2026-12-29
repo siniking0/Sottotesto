@@ -6,17 +6,74 @@ struct SottotestoApp: App {
     @StateObject private var library = Library()
     @StateObject private var player = Player()
     @StateObject private var theme = Theme()
+    @StateObject private var news = NewsStore()
+    @StateObject private var cloud = CloudFolder()
+    @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            ZStack { RootView(); Splash() }
                 .environmentObject(library)
                 .environmentObject(player)
                 .environmentObject(player.clock)
+                .environmentObject(player.stats)
+                .environmentObject(news)
+                .environmentObject(cloud)
                 .environmentObject(theme)
                 .preferredColorScheme(.dark)
                 .tint(theme.color)
-                .task { await library.refresh() }
+                .task {
+                    await library.refresh()
+                    await cloud.sync(library)
+                    await news.refresh()
+                    await freshPeriods()
+                }
+                .onChange(of: phase) { p in
+                    if p == .background { player.stats.save() }
+                    guard p == .active, !library.songs.isEmpty else { return }
+                    Task {
+                        await cloud.sync(library)
+                        await news.refresh()
+                        await freshPeriods()
+                    }
+                }
+        }
+    }
+}
+
+extension SottotestoApp {
+    /// L'elenco dei periodi si aggiorna da solo, al massimo ogni 6 ore.
+    @MainActor private func freshPeriods() async {
+        let last = UserDefaults.standard.double(forKey: "periodiLetti"), now = Date().timeIntervalSince1970
+        guard now - last > 6 * 3600, !library.busy, (try? await library.updatePeriods()) != nil else { return }
+        UserDefaults.standard.set(now, forKey: "periodiLetti")
+    }
+}
+
+/// Apertura: la stessa immagine della schermata di avvio, che poi sfuma.
+struct Splash: View {
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var gone = false
+    @State private var removed = false
+
+    var body: some View {
+        if !removed {
+            ZStack {
+                Color.black
+                Image("Apertura").scaleEffect(gone && !still ? 1.08 : 1).accessibilityHidden(true)
+            }
+            .ignoresSafeArea()
+            .opacity(gone ? 0 : 1)
+            .allowsHitTesting(false)
+            .task {
+                #if DEBUG
+                if ProcessInfo.processInfo.arguments.contains("apertura") { return }
+                #endif
+                try? await Task.sleep(nanoseconds: 700_000_000)
+                withAnimation(.easeInOut(duration: 0.45)) { gone = true }
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                removed = true
+            }
         }
     }
 }
@@ -25,14 +82,17 @@ struct RootView: View {
     @EnvironmentObject var theme: Theme
     @EnvironmentObject var player: Player
     @EnvironmentObject var library: Library
+    @EnvironmentObject var cloud: CloudFolder
     @State private var showPlayer = false
     @State private var tab = 0
     @State private var tried: Set<String> = []
+    @State private var extra = ""
 
     var body: some View {
         TabView(selection: $tab) {
             page { SongsView() }.tabItem { Label("Canzoni", systemImage: "music.note") }.tag(0)
             page { AlbumsView() }.tabItem { Label("Album", systemImage: "square.stack") }.tag(1)
+            page { NewsView() }.tabItem { Label("News", systemImage: "newspaper") }.tag(4)
             page { FavoritesView() }.tabItem { Label("Preferiti", systemImage: "heart") }.tag(2)
             page { ToolsView() }.tabItem { Label("Gestione", systemImage: "slider.horizontal.3") }.tag(3)
         }
@@ -40,6 +100,9 @@ struct RootView: View {
         .onChange(of: player.current?.id) { _ in Task { await autoLyrics() } }
         #if DEBUG
         .task { await preview() }
+        .sheet(isPresented: Binding(get: { !extra.isEmpty }, set: { if !$0 { extra = "" } })) {
+            NavigationStack { if extra == "disco" { DiscView(name: "2 Alivë") } else if extra == "ascolti" { StatsView() } else { KindView() } }
+        }
         #endif
     }
 
@@ -51,15 +114,25 @@ struct RootView: View {
         for _ in 0..<60 where library.songs.isEmpty || library.busy { try? await Task.sleep(nanoseconds: 500_000_000) }
         if let s = library.songs.first(where: { $0.lyrics == 2 }) { player.play(s, in: library.songs); player.seek(13) }
         switch args[i + 1] {
-        case "player": showPlayer = true
-        case "album": tab = 1
+        case "player", "testo": showPlayer = true
+        case "album": tab = 1; UserDefaults.standard.set(false, forKey: "sezioneAlbum")
+        case "released": tab = 1; UserDefaults.standard.set(true, forKey: "sezioneAlbum"); UserDefaults.standard.set("medium", forKey: "misuraAlbum")
+        case "piccoli": tab = 1; UserDefaults.standard.set("small", forKey: "misuraAlbum")
+        case "news", "notizie": tab = 4; UserDefaults.standard.set(args[i + 1] == "news" ? 0 : 1, forKey: "sezioneNews")
+        case "cartella":
+            // Cartella di prova con una canzone nuova e una già presente.
+            tab = 4
+            UserDefaults.standard.set(0, forKey: "sezioneNews")
+            cloud.link(FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("UNR"))
+            await cloud.sync(library)
+        case "disco", "ascolti", "conferma": player.stats.fill(library.songs); extra = args[i + 1]
         case "gestione": tab = 3
         default: tab = 0
         }
     }
     #endif
 
-    /// Se la canzone non ha testo lo cerca su LRCLIB una volta sola; se c'e' resta salvato, anche offline.
+    /// Se la canzone non ha testo lo cerca su LRCLIB una volta sola; se c'è resta salvato, anche offline.
     private func autoLyrics() async {
         guard let s = player.current, let now = library.songs.first(where: { $0.id == s.id }), now.lyrics == 0, tried.insert(s.id).inserted else { return }
         guard let t = try? await OnlineLyrics.find(title: s.title, artist: s.artist, duration: s.duration, other: s.names ?? []) else { return }
@@ -102,6 +175,7 @@ struct SongRow: View {
                     Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 4)
+                if song.kind == "?" { Image(systemName: "questionmark.circle").font(.caption).foregroundStyle(.orange).accessibilityLabel("Released o Unreleased, da confermare") }
                 if song.lyrics > 0 {
                     Image(systemName: song.lyrics == 2 ? "quote.bubble.fill" : "quote.bubble")
                         .font(.caption).foregroundStyle(.secondary)
@@ -114,6 +188,8 @@ struct SongRow: View {
         .buttonStyle(.plain)
         .glassCard()
         .contextMenu {
+            if song.disc != nil, song.kind != "r" { Button { library.setKind([song], "r") } label: { Label("È la versione Released", systemImage: "checkmark.seal") } }
+            if song.disc != nil, song.kind != "u" { Button { library.setKind([song], "u") } label: { Label("È una versione Unreleased", systemImage: "lock") } }
             Button { moving = true } label: { Label("Sposta in un album", systemImage: "folder") }
             if let h = song.home {
                 Button { library.move([AlbumMove(song: song, album: h)]) } label: { Label("Rimetti in " + h, systemImage: "arrow.uturn.backward") }
@@ -198,6 +274,7 @@ struct FavoritesView: View {
 
 struct ToolsView: View {
     @EnvironmentObject var library: Library
+    @EnvironmentObject var cloud: CloudFolder
     @State private var picking = false
 
     var body: some View {
@@ -207,12 +284,21 @@ struct ToolsView: View {
                 row("Canzoni", library.songs.count)
                 row("Con testo a tempo", library.songs.filter { $0.lyrics == 2 }.count)
                 row("Con testo semplice", library.songs.filter { $0.lyrics == 1 }.count)
+                HStack { Text("Versione dell'app"); Spacer(); Text("V" + version).foregroundStyle(.secondary) }
             }
             ColorSection()
             Section {
                 NavigationLink("Senza testo (\(library.songs.filter { $0.lyrics == 0 }.count))") { MissingView() }
                 NavigationLink("Pulisci doppioni") { CopiesView() }
                 NavigationLink("Periodi e date") { PeriodsView() }
+                NavigationLink("Released o Unreleased (\(library.songs.filter { $0.kind == "?" }.count))") { KindView() }
+                NavigationLink("Ascolti") { StatsView() }
+            }
+            Section {
+                CloudCard()
+                if cloud.linked { Button("Scollega la cartella", role: .destructive) { cloud.unlink() } }
+            } footer: {
+                Text("Crea una cartella su iCloud Drive e mettici le canzoni nuove dal PC: a ogni apertura l'app copia quelle che mancano. Dopo la copia puoi toglierle dalla cartella.")
             }
             Section {
                 Button("Importa cartella o canzoni") { picking = true }.disabled(library.busy)
@@ -220,7 +306,7 @@ struct ToolsView: View {
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
                     if !library.importNote.isEmpty { Text(library.importNote).foregroundStyle(.orange) }
-                    Text("Le canzoni gia' presenti vengono saltate: puoi reimportare tutto senza creare doppioni.")
+                    Text("Le canzoni già presenti vengono saltate: puoi reimportare tutto senza creare doppioni.")
                 }
             }
             }
@@ -232,6 +318,10 @@ struct ToolsView: View {
         .fileImporter(isPresented: $picking, allowedContentTypes: [.folder, .audio], allowsMultipleSelection: true) { r in
             if case .success(let urls) = r { Task { await library.importItems(urls) } }
         }
+    }
+
+    private var version: String {
+        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "").replacingOccurrences(of: ".0", with: "")
     }
 
     private func row(_ t: String, _ n: Int) -> some View {
@@ -250,7 +340,7 @@ struct MissingView: View {
             Section {
                 Button(running ? "Cerco..." : "Cerca online per tutte") { Task { await search(list) } }.disabled(running || list.isEmpty)
                 if !note.isEmpty { Text(note).font(.footnote).foregroundStyle(.secondary) }
-            } footer: { Text("Per le altre: avvia la canzone, apri il player e tocca Cerca su Genius.") }
+            } footer: { Text("Per le altre: avvia la canzone, apri il player e tocca Cerca il testo.") }
             ForEach(list) { SongRow(song: $0, list: list) }
         }
         .glassPage()
