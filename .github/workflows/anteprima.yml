@@ -7,14 +7,19 @@ permissions:
   contents: read
 jobs:
   foto:
-    runs-on: macos-26
-    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-15-intel, macos-26, macos-15]
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen && xcodegen generate
       - name: Compila per il simulatore
         run: |
           set -o pipefail
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -rV | head -1); [ -n "$X" ] && sudo xcode-select -s "$X"; xcodebuild -version
           xcodebuild -project Sottotesto.xcodeproj -scheme Sottotesto -configuration Debug -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | grep -E "error:|BUILD"
       - name: Fotografa
