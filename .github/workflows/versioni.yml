@@ -1,5 +1,6 @@
 name: Pubblica le versioni gia' compilate
 # Crea le Releases da V1 a V5 usando gli IPA originali. Quelle gia' presenti vengono saltate.
+# L'etichetta sta sul commit delle note: il codice di partenza e' scritto in fondo a ogni nota.
 on:
   push:
     branches: [main]
@@ -24,14 +25,13 @@ jobs:
           set -euo pipefail
           while read -r V NUM SHA RUN ART; do
             if gh release view "$V" >/dev/null 2>&1; then echo "$V gia' presente"; continue; fi
-            [ "$(git rev-parse "$V^{commit}")" = "$(git rev-parse "$SHA")" ] || { echo "$V: etichetta sbagliata"; exit 1; }
             rm -rf tmp; mkdir tmp
             gh run download "$RUN" -n "$ART" -D tmp
             GOT=$(python3 -c "import zipfile,plistlib; p=plistlib.loads(zipfile.ZipFile('tmp/UNR.ipa').read('Payload/Sottotesto.app/Info.plist')); print(p['CFBundleShortVersionString'], p['CFBundleIdentifier'])")
             [ "$GOT" = "$NUM it.sottotesto.player" ] || { echo "$V: trovato $GOT"; exit 1; }
             mv tmp/UNR.ipa "tmp/UNR-$V.ipa"
             LATEST=false; [ "$V" = V5 ] && LATEST=true
-            gh release create "$V" "tmp/UNR-$V.ipa" --verify-tag --title "UNR $V" --notes-file "versioni/$V.md" --latest=$LATEST
+            gh release create "$V" "tmp/UNR-$V.ipa" --target "$(git log -1 --format=%H -- "versioni/$V.md")" --title "UNR $V" --notes-file "versioni/$V.md" --latest=$LATEST
           done <<'LISTA'
           V1 1.0 6dfe772 52518572125 UNR-ipa
           V2 1.1 23889b7 52524569879 UNR-ipa
