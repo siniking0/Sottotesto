@@ -162,7 +162,6 @@ struct SongRow: View {
         var p: [String] = song.artist == "Yeat" ? [] : [song.artist]
         p.append(song.era ?? (song.group == "Altre" ? "Altre" : song.album))
         if let d = song.made { p.append((song.released == true ? "uscita " : "") + d) }
-        if song.kind == "?" { p.append("da confermare") }
         return p.joined(separator: " · ")
     }
 
@@ -176,6 +175,7 @@ struct SongRow: View {
                     Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 4)
+                if song.kind == "?" { Image(systemName: "questionmark.circle").font(.caption).foregroundStyle(.orange).accessibilityLabel("Released o Unreleased, da confermare") }
                 if song.lyrics > 0 {
                     Image(systemName: song.lyrics == 2 ? "quote.bubble.fill" : "quote.bubble")
                         .font(.caption).foregroundStyle(.secondary)

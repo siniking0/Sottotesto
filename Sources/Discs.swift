@@ -44,7 +44,7 @@ struct DiscView: View {
                 }
             }
             if songs.contains(where: { $0.kind == "?" }) {
-                Text("Da confermare: titolo e durata coincidono anche con una versione inedita. Tieni premuto sulla canzone per dire quale è.")
+                Text("Con il punto di domanda: titolo e durata coincidono anche con una versione inedita. Tieni premuto sulla canzone per dire quale è.")
                     .font(.caption).foregroundStyle(.secondary).listRowBackground(Color.clear).listRowSeparator(.hidden)
             }
         }

@@ -120,7 +120,7 @@ final class CloudFolder: ObservableObject {
             if r.failed == 0 { taken = taken.merging(got) { _, b in b } }
         }
         var t = added == 1 ? "Aggiunta 1 canzone" : "Aggiunte \(added) canzoni"
-        if there > 0 { t += ", \(there) c'erano già" }
+        if there > 0 { t += there == 1 ? ", 1 c'era già" : ", \(there) c'erano già" }
         if failed > 0 { t += ", \(failed) non scaricate" }
         say(t + ".", problem: failed > 0)
     }
