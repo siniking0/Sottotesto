@@ -137,7 +137,7 @@ struct AlbumsView: View {
             VStack(spacing: 14) {
                 Picker("Sezione", selection: $released) { Text("Unreleased").tag(false); Text("Released").tag(true) }.pickerStyle(.segmented)
                 HStack(spacing: 4) {
-                    Text(released ? "Dal piu' recente" : "\(tiles.count) periodi").font(.subheadline).foregroundStyle(.secondary)
+                    Text(released ? "Dal più recente" : "\(tiles.count) periodi").font(.subheadline).foregroundStyle(.secondary)
                     Spacer()
                     ForEach(CoverSize.allCases) { z in
                         Button { withAnimation(.easeInOut(duration: 0.2)) { size = z } } label: {
@@ -179,7 +179,7 @@ struct AlbumsView: View {
         }
     }
 
-    /// Prima i dischi, dal piu' recente; poi singoli, collaborazioni e il resto.
+    /// Prima i dischi, dal più recente; poi singoli, collaborazioni e il resto.
     private var discs: [Tile] {
         let by = Dictionary(grouping: library.songs.filter { $0.isReleased }, by: { $0.disc ?? "" })
         var out = library.periods.discs.map { d -> Tile in
@@ -209,7 +209,7 @@ struct AlbumView: View {
         let songs: [Song]
     }
 
-    /// Per data: divise per periodo dettagliato, dalla piu' vecchia. Per titolo: elenco unico.
+    /// Per data: divise per periodo dettagliato, dalla più vecchia. Per titolo: elenco unico.
     private func parts(_ list: [Song]) -> [Part] {
         guard byDate else { return [Part(id: "", songs: list)] }
         let order = library.periods.eras(name)

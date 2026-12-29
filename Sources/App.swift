@@ -82,6 +82,7 @@ struct RootView: View {
     @EnvironmentObject var theme: Theme
     @EnvironmentObject var player: Player
     @EnvironmentObject var library: Library
+    @EnvironmentObject var cloud: CloudFolder
     @State private var showPlayer = false
     @State private var tab = 0
     @State private var tried: Set<String> = []
@@ -115,9 +116,15 @@ struct RootView: View {
         switch args[i + 1] {
         case "player", "testo": showPlayer = true
         case "album": tab = 1; UserDefaults.standard.set(false, forKey: "sezioneAlbum")
-        case "released": tab = 1; UserDefaults.standard.set(true, forKey: "sezioneAlbum")
+        case "released": tab = 1; UserDefaults.standard.set(true, forKey: "sezioneAlbum"); UserDefaults.standard.set("medium", forKey: "misuraAlbum")
         case "piccoli": tab = 1; UserDefaults.standard.set("small", forKey: "misuraAlbum")
         case "news", "notizie": tab = 4; UserDefaults.standard.set(args[i + 1] == "news" ? 0 : 1, forKey: "sezioneNews")
+        case "cartella":
+            // Cartella di prova con una canzone nuova e una già presente.
+            tab = 4
+            UserDefaults.standard.set(0, forKey: "sezioneNews")
+            cloud.link(FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("UNR"))
+            await cloud.sync(library)
         case "disco", "ascolti", "conferma": player.stats.fill(library.songs); extra = args[i + 1]
         case "gestione": tab = 3
         default: tab = 0
@@ -125,7 +132,7 @@ struct RootView: View {
     }
     #endif
 
-    /// Se la canzone non ha testo lo cerca su LRCLIB una volta sola; se c'e' resta salvato, anche offline.
+    /// Se la canzone non ha testo lo cerca su LRCLIB una volta sola; se c'è resta salvato, anche offline.
     private func autoLyrics() async {
         guard let s = player.current, let now = library.songs.first(where: { $0.id == s.id }), now.lyrics == 0, tried.insert(s.id).inserted else { return }
         guard let t = try? await OnlineLyrics.find(title: s.title, artist: s.artist, duration: s.duration, other: s.names ?? []) else { return }
@@ -155,7 +162,7 @@ struct SongRow: View {
         var p: [String] = song.artist == "Yeat" ? [] : [song.artist]
         p.append(song.era ?? (song.group == "Altre" ? "Altre" : song.album))
         if let d = song.made { p.append((song.released == true ? "uscita " : "") + d) }
-        if song.kind == "?" { p.append("?") }
+        if song.kind == "?" { p.append("da confermare") }
         return p.joined(separator: " · ")
     }
 
@@ -181,8 +188,8 @@ struct SongRow: View {
         .buttonStyle(.plain)
         .glassCard()
         .contextMenu {
-            if song.disc != nil, song.kind != "r" { Button { library.setKind([song], "r") } label: { Label("E' la versione Released", systemImage: "checkmark.seal") } }
-            if song.disc != nil, song.kind != "u" { Button { library.setKind([song], "u") } label: { Label("E' una versione Unreleased", systemImage: "lock") } }
+            if song.disc != nil, song.kind != "r" { Button { library.setKind([song], "r") } label: { Label("È la versione Released", systemImage: "checkmark.seal") } }
+            if song.disc != nil, song.kind != "u" { Button { library.setKind([song], "u") } label: { Label("È una versione Unreleased", systemImage: "lock") } }
             Button { moving = true } label: { Label("Sposta in un album", systemImage: "folder") }
             if let h = song.home {
                 Button { library.move([AlbumMove(song: song, album: h)]) } label: { Label("Rimetti in " + h, systemImage: "arrow.uturn.backward") }
@@ -299,7 +306,7 @@ struct ToolsView: View {
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
                     if !library.importNote.isEmpty { Text(library.importNote).foregroundStyle(.orange) }
-                    Text("Le canzoni gia' presenti vengono saltate: puoi reimportare tutto senza creare doppioni.")
+                    Text("Le canzoni già presenti vengono saltate: puoi reimportare tutto senza creare doppioni.")
                 }
             }
             }

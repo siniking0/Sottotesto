@@ -58,7 +58,7 @@ final class NewsStore: ObservableObject {
         } catch { note = posts.isEmpty ? "Connessione non riuscita." : "Senza connessione: vedi le ultime salvate." }
     }
 
-    /// Toglie quelle che hai gia': stesso titolo e durata.
+    /// Toglie quelle che hai già: stesso titolo e durata.
     func compare(_ songs: [Song]) async {
         let list = fresh
         missing = await Task.detached(priority: .utility) {
@@ -106,7 +106,7 @@ struct NewsView: View {
     @ViewBuilder private var songs: some View {
         CloudCard().glassCard()
         let full = news.missing.filter { $0.full }, part = news.missing.filter { !$0.full }
-        if full.isEmpty && part.isEmpty { Text("Hai gia' tutte le canzoni uscite nell'ultimo mese.").foregroundStyle(.secondary).listRowBackground(Color.clear) }
+        if full.isEmpty && part.isEmpty { Text("Hai già tutte le canzoni uscite nell'ultimo mese.").foregroundStyle(.secondary).listRowBackground(Color.clear) }
         if !full.isEmpty { head("Intere, non le hai ancora"); ForEach(full) { row($0) } }
         if !part.isEmpty { head("Parziali e snippet"); ForEach(part) { row($0) } }
         if news.updated != nil { Text("Dal tracker, ultimi 30 giorni. Tocca Fonte per controllare.").font(.caption).foregroundStyle(.secondary).listRowBackground(Color.clear).listRowSeparator(.hidden) }

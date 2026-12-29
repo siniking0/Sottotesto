@@ -34,7 +34,7 @@ extension Library {
         return ordered(plans)
     }
 
-    /// Canzoni diverse solo per qualita' o nome: stesso titolo (o stesso testo) e durata quasi uguale.
+    /// Canzoni diverse solo per qualità o nome: stesso titolo (o stesso testo) e durata quasi uguale.
     func findSimilar(without gone: Set<String>, keepVersions: Bool) -> [CopyPlan] {
         var parent: [String: String] = [:]
         func top(_ x: String) -> String {
@@ -79,7 +79,7 @@ extension Library {
         p.sorted { $0.keep.title.localizedStandardCompare($1.keep.title) == .orderedAscending }
     }
 
-    /// Resta la migliore: testo a tempo, poi preferita, poi qualita', poi cartella pulita.
+    /// Resta la migliore: testo a tempo, poi preferita, poi qualità, poi cartella pulita.
     private func plan(_ list: [Song]) -> CopyPlan {
         func points(_ s: Song) -> (Int, Int, Int, Int, Int) {
             let numbered = s.id.split(separator: "/").dropLast().filter { $0.range(of: " \\d+$", options: .regularExpression) != nil }.count
@@ -103,7 +103,7 @@ extension Library {
         let fm = FileManager.default
         var ids: [String] = []
         for p in plans {
-            // Mai togliere niente se la canzone da tenere non c'e' piu'.
+            // Mai togliere niente se la canzone da tenere non c'è più.
             guard fm.fileExists(atPath: p.keep.url.path) else { continue }
             for r in p.remove where r.id != p.keep.id {
                 let to = Library.bin.appendingPathComponent(r.id)
@@ -199,7 +199,7 @@ struct CopiesView: View {
                         if !note.isEmpty { Text(note).foregroundStyle(.secondary) }
                     }
                 } footer: {
-                    Text("Di ogni canzone resta la migliore: prima quella con il testo a tempo, poi quella di qualita' piu' alta. Le altre vanno nel cestino.")
+                    Text("Di ogni canzone resta la migliore: prima quella con il testo a tempo, poi quella di qualità più alta. Le altre vanno nel cestino.")
                 }
                 if bin.count > 0 && !working {
                     Section("Cestino: \(bin.count) canzoni, \(size(bin.bytes))") {
@@ -220,7 +220,7 @@ struct CopiesView: View {
         .onChange(of: keepVersions) { _ in if ready { rematch() } }
         .confirmationDialog("Mettere \(extra) canzoni nel cestino?", isPresented: $confirm, titleVisibility: .visible) {
             Button("Togli \(extra) doppioni", role: .destructive) { clean() }
-        } message: { Text("Resteranno \(library.songs.count - extra) canzoni. Finche' non svuoti il cestino puoi ripristinare.") }
+        } message: { Text("Resteranno \(library.songs.count - extra) canzoni. Finché non svuoti il cestino puoi ripristinare.") }
         .confirmationDialog("Eliminare per sempre \(bin.count) canzoni?", isPresented: $confirmEmpty, titleVisibility: .visible) {
             Button("Svuota il cestino", role: .destructive) { library.emptyBin(); bin = Library.binContent(); note = "Cestino svuotato." }
         }

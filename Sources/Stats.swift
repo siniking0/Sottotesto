@@ -59,7 +59,7 @@ final class Stats: ObservableObject {
         let day = Stats.format.string(from: Date())
         var c = data.days[day]?[s.id] ?? Count()
         c.seconds += d
-        // Un ascolto conta dopo 30 secondi, o a meta' delle canzoni corte.
+        // Un ascolto conta dopo 30 secondi, o a metà delle canzoni corte.
         if !counted, heard >= min(30, max(5, s.duration / 2)) { counted = true; c.plays += 1 }
         data.days[day, default: [:]][s.id] = c
         if unsaved > 15 { save() }

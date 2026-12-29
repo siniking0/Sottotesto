@@ -2,7 +2,7 @@ import AVFoundation
 import MediaPlayer
 import SwiftUI
 
-/// Il tempo sta a parte: cosi' gli elenchi non si ridisegnano 5 volte al secondo.
+/// Il tempo sta a parte: così gli elenchi non si ridisegnano 5 volte al secondo.
 @MainActor
 final class Clock: ObservableObject {
     @Published var time = 0.0

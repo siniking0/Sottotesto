@@ -44,7 +44,7 @@ struct DiscView: View {
                 }
             }
             if songs.contains(where: { $0.kind == "?" }) {
-                Text("Con \u{201C}?\u{201D}: titolo e durata coincidono anche con una versione inedita. Tieni premuto sulla canzone per dire quale e'.")
+                Text("Da confermare: titolo e durata coincidono anche con una versione inedita. Tieni premuto sulla canzone per dire quale è.")
                     .font(.caption).foregroundStyle(.secondary).listRowBackground(Color.clear).listRowSeparator(.hidden)
             }
         }
@@ -85,7 +85,7 @@ struct KindView: View {
                     Button("Sono tutte Unreleased") { kind = "u"; ask = true }
                 }
             } footer: {
-                Text("Titolo e durata sono uguali a una canzone uscita, ma potrebbe essere il file originale. Finche' non scegli compaiono in tutte e due le sezioni. Per una sola canzone tieni premuto.")
+                Text("Titolo e durata sono uguali a una canzone uscita, ma potrebbe essere il file originale. Finché non scegli compaiono in tutte e due le sezioni. Per una sola canzone tieni premuto.")
             }
             .listRowBackground(Color.white.opacity(0.08))
             ForEach(list) { SongRow(song: $0, list: list) }

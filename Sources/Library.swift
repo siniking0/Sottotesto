@@ -364,11 +364,11 @@ final class Library: ObservableObject {
         }
         busy = false
         await refresh()
-        importNote = "Aggiunte \(copied)" + (skipped > 0 ? ", gia' presenti \(skipped)" : "") + (failed > 0 ? ", non copiate \(failed)" : "")
+        importNote = "Aggiunte \(copied)" + (skipped > 0 ? ", già presenti \(skipped)" : "") + (failed > 0 ? ", non copiate \(failed)" : "")
         return (copied, skipped, failed)
     }
 
-    /// Copia solo quello che manca: un file gia' presente, anche in un'altra cartella, viene saltato.
+    /// Copia solo quello che manca: un file già presente, anche in un'altra cartella, viene saltato.
     nonisolated private static func copyIn(_ source: URL, progress: @Sendable (Int, Int) -> Void) -> (copied: Int, skipped: Int, failed: Int) {
         let fm = FileManager.default
         var isDir: ObjCBool = false
@@ -389,7 +389,7 @@ final class Library: ObservableObject {
         }
 
         func size(_ u: URL) -> Int { (try? fm.attributesOfItem(atPath: u.path)[.size] as? Int) ?? 0 }
-        // Indice dell'audio gia' presente: titolo, copertina e testo non contano.
+        // Indice dell'audio già presente: titolo, copertina e testo non contano.
         var bySpan: [UInt64: [(url: URL, span: AudioData.Span)]] = [:]
         for f in listFiles() {
             let u = root.appendingPathComponent(f.id)
@@ -413,7 +413,7 @@ final class Library: ObservableObject {
             let span = isSong ? AudioData.span(j.from) : nil
             if let span, let near = bySpan[span.length], let mine = AudioData.hash(j.from, span),
                let old = near.first(where: { hash($0.url, $0.span) == mine }) {
-                // Stesso audio: se il file nuovo ha piu' dati (di solito il testo) prende il posto del vecchio.
+                // Stesso audio: se il file nuovo ha più dati (di solito il testo) prende il posto del vecchio.
                 if n > size(old.url) {
                     let temp = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString + "." + old.url.pathExtension)
                     if (try? fm.copyItem(at: j.from, to: temp)) != nil { _ = try? fm.replaceItemAt(old.url, withItemAt: temp) }

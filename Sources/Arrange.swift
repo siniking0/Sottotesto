@@ -21,7 +21,7 @@ struct PeriodsView: View {
                 if moved > 0 { Button("Annulla i \(moved) spostamenti a mano", role: .destructive) { confirmUndo = true } }
                 if !note.isEmpty { Text(note).foregroundStyle(.secondary) }
             } footer: {
-                Text("Periodi e date vengono dal tracker: e' la data di creazione, non quella del leak. Per le canzoni pubblicate e' la data di uscita.")
+                Text("Periodi e date vengono dal tracker: è la data di creazione, non quella del leak. Per le canzoni pubblicate è la data di uscita.")
             }
             .listRowBackground(Color.white.opacity(0.08))
             if !doubt.isEmpty {
@@ -33,7 +33,7 @@ struct PeriodsView: View {
                         }
                         .listRowSeparator(.hidden).listRowBackground(Color.clear)
                     }
-                } header: { Text("Da controllare: \(doubt.count)") } footer: { Text("Se il periodo e' sbagliato tieni premuto sulla canzone e scegli Sposta in un album.") }
+                } header: { Text("Da controllare: \(doubt.count)") } footer: { Text("Se il periodo è sbagliato tieni premuto sulla canzone e scegli Sposta in un album.") }
             }
         }
         .glassPage()
@@ -48,7 +48,7 @@ struct PeriodsView: View {
         defer { working = false }
         do {
             let new = try await library.updatePeriods()
-            note = new ? "Elenco aggiornato." : "Hai gia' l'elenco piu' recente."
+            note = new ? "Elenco aggiornato." : "Hai già l'elenco più recente."
         } catch { note = "Aggiornamento non riuscito." }
     }
 }

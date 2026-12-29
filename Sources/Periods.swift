@@ -10,7 +10,7 @@ struct Periods: Sendable {
         let s: Double      // durata
         let d: String      // data scritta
         let n: Int         // data per ordinare
-        let r: Bool        // uscita ufficialmente: in quel caso la data e' quella di uscita
+        let r: Bool        // uscita ufficialmente: in quel caso la data è quella di uscita
         var p: String? = nil     // produttori
         var w: [String]? = nil   // autori
         var x: String? = nil     // disco, solo per le pubblicate
@@ -226,9 +226,9 @@ struct Periods: Sendable {
         if !found.isEmpty {
             guard (ks.map { $0.count }.max() ?? 0) > 3, let best = found.min(by: { (wrong($0), gap($0)) < (wrong($1), gap($1)) }) else { return nil }
             let one = Set(found.compactMap { groupOf[$0.e] }).count == 1
-            // Durata diversa: il periodo e' indicativo e la data non si mostra.
+            // Durata diversa: il periodo è indicativo e la data non si mostra.
             return Place(period: groupOf[best.e] ?? "Altre", era: best.e, date: nil, order: nil, released: false,
-                         check: one ? "Stesso titolo, durata diversa" : "Titolo presente in piu' periodi", names: nil)
+                         check: one ? "Stesso titolo, durata diversa" : "Titolo presente in più periodi", names: nil)
         }
         guard s > 0 else { return nil }
         var best: Entry?

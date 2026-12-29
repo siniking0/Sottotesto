@@ -11,7 +11,7 @@ final class CloudFolder: ObservableObject {
 
     var linked: Bool { !name.isEmpty }
 
-    /// File gia' presi: percorso e dimensione. Cosi' una canzone eliminata dall'app non torna da sola.
+    /// File già presi: percorso e dimensione. Così una canzone eliminata dall'app non torna da sola.
     private var taken: [String: Int] {
         get { UserDefaults.standard.dictionary(forKey: "cartellaPresi") as? [String: Int] ?? [:] }
         set { UserDefaults.standard.set(newValue, forKey: "cartellaPresi") }
@@ -82,7 +82,7 @@ final class CloudFolder: ObservableObject {
         defer { working = false }
         var stale = false
         guard let base = try? URL(resolvingBookmarkData: data, bookmarkDataIsStale: &stale) else {
-            say("La cartella non c'e' piu': collegala di nuovo.", problem: true)
+            say("La cartella non c'è più: collegala di nuovo.", problem: true)
             return
         }
         let access = base.startAccessingSecurityScopedResource()
@@ -100,7 +100,7 @@ final class CloudFolder: ObservableObject {
         var added = 0
         var there = 0
         var failed = 0
-        // A gruppi: cosi' anche una cartella grande non riempie il telefono di copie temporanee.
+        // A gruppi: così anche una cartella grande non riempie il telefono di copie temporanee.
         for start in stride(from: 0, to: todo.count, by: 25) {
             let part = Array(todo[start..<min(start + 25, todo.count)])
             let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("Da iCloud", isDirectory: true)
@@ -113,14 +113,14 @@ final class CloudFolder: ObservableObject {
             }
             guard !got.isEmpty else { continue }
             for _ in 0..<600 where library.busy { try? await Task.sleep(nanoseconds: 500_000_000) }
-            guard let r = await library.importItems([folder]) else { say("La raccolta e' occupata: riprova tra poco.", problem: true); return }
+            guard let r = await library.importItems([folder]) else { say("La raccolta è occupata: riprova tra poco.", problem: true); return }
             added += r.copied
             there += r.skipped
             failed += r.failed
             if r.failed == 0 { taken = taken.merging(got) { _, b in b } }
         }
         var t = added == 1 ? "Aggiunta 1 canzone" : "Aggiunte \(added) canzoni"
-        if there > 0 { t += ", \(there) c'erano gia'" }
+        if there > 0 { t += ", \(there) c'erano già" }
         if failed > 0 { t += ", \(failed) non scaricate" }
         say(t + ".", problem: failed > 0)
     }

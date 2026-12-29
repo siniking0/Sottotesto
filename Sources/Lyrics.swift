@@ -31,7 +31,7 @@ struct LyricsDoc: Equatable {
             let full = NSRange(location: 0, length: ns.length)
             if idTag.firstMatch(in: line, range: full) != nil { continue }
 
-            // Una riga puo' avere piu' tempi in testa: [00:10.00][01:20.00] testo
+            // Una riga può avere più tempi in testa: [00:10.00][01:20.00] testo
             var end = 0
             var times: [Double] = []
             for m in stamp.matches(in: line, range: full) {

@@ -28,9 +28,16 @@ struct MiniPlayer: View {
     }
 }
 
-private struct Offset: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+private extension View {
+    /// Avvisa quando la pagina è scesa oltre un certo punto.
+    @ViewBuilder
+    func whenBelow(_ limit: CGFloat, _ f: @escaping (Bool) -> Void) -> some View {
+        if #available(iOS 18.0, *) {
+            self.onScrollGeometryChange(for: Bool.self, of: { $0.contentOffset.y + $0.contentInsets.top > limit }, action: { _, now in f(now) })
+        } else {
+            self
+        }
+    }
 }
 
 /// Copertina e comandi in alto; scorrendo, testo e crediti.
@@ -52,13 +59,17 @@ struct PlayerView: View {
                     if let s = player.current { CreditsView(song: library.songs.first { $0.id == s.id } ?? s) }
                 }
                 .padding(20)
-                .background { GeometryReader { g in Color.clear.preference(key: Offset.self, value: g.frame(in: .named("player")).minY) } }
+                .background {
+                    // Fino a iOS 17 la posizione si legge così.
+                    if #unavailable(iOS 18.0) {
+                        GeometryReader { g in
+                            Color.clear.onChange(of: g.frame(in: .named("player")).minY < -430) { d in moved(d) }
+                        }
+                    }
+                }
             }
             .coordinateSpace(name: "player")
-            .onPreferenceChange(Offset.self) { y in
-                let d = y < -430
-                if d != down { withAnimation(.easeInOut(duration: 0.2)) { down = d } }
-            }
+            .whenBelow(430) { d in moved(d) }
             // Se scorri a mano, il testo aspetta 4 secondi prima di tornare alla riga giusta.
             .simultaneousGesture(DragGesture().onChanged { _ in manualUntil = Date().addingTimeInterval(4) })
             .safeAreaInset(edge: .bottom) { if down { CompactControls().transition(.move(edge: .bottom).combined(with: .opacity)) } }
@@ -77,10 +88,14 @@ struct PlayerView: View {
         .onChange(of: player.current == nil) { gone in if gone { dismiss() } }
     }
 
+    private func moved(_ d: Bool) {
+        if d != down { withAnimation(.easeInOut(duration: 0.2)) { down = d } }
+    }
+
     private var place: String {
         guard let p = player.current else { return "" }
         let s = library.songs.first { $0.id == p.id } ?? p
-        let kind = s.kind == "r" ? "Released" : s.kind == "?" ? "Released o Unreleased" : "Unreleased"
+        let kind = s.kind == "r" ? "Released" : s.kind == "?" ? "Da confermare" : "Unreleased"
         return [kind, s.kind == "r" ? (s.disc ?? s.group) : (s.era ?? s.group), s.made ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 

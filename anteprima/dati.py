@@ -23,3 +23,11 @@ for n, (album, songs) in enumerate(albums.items()):
         with open(base + ".lrc", "w") as f:
             for i, l in enumerate(lines):
                 f.write((f"[00:{(i*3)%60:02d}.00] " if i * 3 < 60 else f"[01:{(i*3)%60:02d}.00] ") + l + "\n")
+
+# Cartella collegata di prova: una canzone nuova e una copia di una che c'e' gia'.
+import shutil
+c = os.path.join(os.path.dirname(out.rstrip("/")), "Library/Caches/UNR"); os.makedirs(c, exist_ok=True)
+shutil.copy(f"{out}/2093/Breathe.m4a", c + "/copia.m4a")
+w = wave.open("t.wav", "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000)
+w.writeframes(b"".join(struct.pack("<h", int(2000 * math.sin(i * 0.3))) for i in range(156 * 8000))); w.close()
+subprocess.run(["afconvert", "-f", "m4af", "-d", "aac", "t.wav", c + "/1093 [V3].m4a"], check=True)
