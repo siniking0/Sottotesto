@@ -1,6 +1,6 @@
 # Novita' dal tracker
 
-Ultimo controllo: 2026-12-29. Elenco versione 9, 2943 voci.
+Ultimo controllo: 2026-12-29. Elenco versione 10, 2943 voci.
 
 ## Diventate ascoltabili negli ultimi 7 giorni
 
