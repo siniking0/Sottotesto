@@ -53,6 +53,8 @@ struct Periods: Sendable {
         groupOf = g
     }
 
+    static func parse(_ d: Data) -> Periods? { decode(d) }
+
     private static func decode(_ d: Data) -> Periods? {
         (try? JSONDecoder().decode(Payload.self, from: d)).map { Periods($0) }
     }

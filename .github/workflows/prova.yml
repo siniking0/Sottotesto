@@ -1,0 +1,13 @@
+name: Prova
+on:
+  push:
+    paths: ['prova/**']
+permissions:
+  contents: read
+jobs:
+  prova:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swiftc -O -swift-version 5 Sources/Periods.swift Sources/Audio.swift prova/main.swift -o p && ./p
