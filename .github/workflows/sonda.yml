@@ -1,0 +1,14 @@
+name: Sonda delle fonti
+on:
+  push:
+    branches: [main]
+    paths: ['strumenti/sonda.py']
+permissions:
+  contents: read
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 strumenti/sonda.py
