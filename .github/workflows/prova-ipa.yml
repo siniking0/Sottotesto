@@ -1,0 +1,25 @@
+name: File di prova
+# Mette l'IPA gia' compilata in una release "di prova", per poterla scaricare senza account. Non diventa l'ultima versione.
+on:
+  push:
+    branches: ['v*']
+    paths: ['.github/workflows/prova-ipa.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  prova:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: '52601880617'
+      COMMIT: 'ecacb6c'
+      V: V10-prova
+    steps:
+      - run: |
+          set -euo pipefail
+          gh run download "$RUN" -n UNR-ipa-macos-26 -D t
+          mv t/UNR.ipa UNR-V10.ipa
+          SHA=$(gh api "repos/$GH_REPO/commits/$COMMIT" --jq .sha)
+          gh release create "$V" UNR-V10.ipa --target "$SHA" --title "UNR V10, da provare" --notes "Versione di prova." --prerelease
