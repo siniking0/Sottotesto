@@ -32,6 +32,7 @@ final class Library: ObservableObject {
     @Published private(set) var songs: [Song] = []
     @Published private(set) var status = ""
     @Published private(set) var busy = false
+    @Published private(set) var coverVersion = 0
     @Published var favorites: Set<String> = [] {
         didSet { UserDefaults.standard.set(Array(favorites), forKey: "preferiti") }
     }
@@ -47,14 +48,33 @@ final class Library: ObservableObject {
 
     init() {
         favorites = Set(UserDefaults.standard.stringArray(forKey: "preferiti") ?? [])
-        if let d = try? Data(contentsOf: cacheFile), let s = try? JSONDecoder().decode([Song].self, from: d) { songs = s }
+        if let d = try? Data(contentsOf: cacheFile), let s = try? JSONDecoder().decode([Song].self, from: d) { songs = Library.sorted(s) }
     }
 
     var albums: [Album] {
         Dictionary(grouping: songs, by: { $0.album })
             .map { Album(name: $0.key, songs: $0.value) }
-            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            .sorted {
+                // "Altre" raccoglie le canzoni senza album: va in fondo.
+                if ($0.name == "Altre") != ($1.name == "Altre") { return $1.name == "Altre" }
+                return $0.name.localizedStandardCompare($1.name) == .orderedAscending
+            }
     }
+
+    /// Ordine alfabetico che ignora emoji e simboli iniziali; i titoli senza lettere vanno in fondo.
+    nonisolated static func sorted(_ list: [Song]) -> [Song] {
+        list.map { s -> (key: String, song: Song) in
+            (s.title.replacingOccurrences(of: "^[^\\p{L}\\p{N}]+", with: "", options: .regularExpression), s)
+        }
+        .sorted { a, b in
+            if a.key.isEmpty != b.key.isEmpty { return b.key.isEmpty }
+            let r = a.key.localizedStandardCompare(b.key)
+            return r == .orderedSame ? a.song.id < b.song.id : r == .orderedAscending
+        }
+        .map { $0.song }
+    }
+
+    func coverChanged() { coverVersion += 1 }
 
     func toggleFavorite(_ s: Song) {
         if favorites.contains(s.id) { favorites.remove(s.id) } else { favorites.insert(s.id) }
@@ -77,7 +97,7 @@ final class Library: ObservableObject {
             if i % 10 == 0 { status = "Leggo \(i + 1) di \(files.count)" }
             result.append(await Library.read(f))
         }
-        songs = result.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        songs = Library.sorted(result)
         store()
     }
 

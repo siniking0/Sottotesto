@@ -155,21 +155,6 @@ struct StatusPill: View {
     }
 }
 
-struct AlbumsView: View {
-    @EnvironmentObject var library: Library
-    var body: some View {
-        List(library.albums) { a in
-            NavigationLink {
-                List { ForEach(a.songs) { SongRow(song: $0, list: a.songs) } }
-                    .listStyle(.plain).navigationTitle(a.name).navigationBarTitleDisplayMode(.inline)
-            } label: {
-                HStack { Text(a.name); Spacer(); Text("\(a.songs.count)").foregroundStyle(.secondary) }
-            }
-        }
-        .listStyle(.plain).navigationTitle("Album")
-    }
-}
-
 struct FavoritesView: View {
     @EnvironmentObject var library: Library
     var body: some View {

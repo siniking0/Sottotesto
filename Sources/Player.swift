@@ -51,6 +51,11 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         start(skipBroken: 0)
     }
 
+    func playInOrder(_ song: Song, in list: [Song]) {
+        shuffle = false
+        play(song, in: list)
+    }
+
     func shuffleAll(_ list: [Song]) {
         guard let first = list.randomElement() else { return }
         shuffle = true
@@ -104,7 +109,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         let doc = await LyricsStore.load(id: song.id, url: song.url)
         guard current?.id == song.id else { return }
         lyrics = doc
-        let image = await TagReader.artwork(song.url)
+        var image = Covers.custom(song.album)
+        if image == nil { image = await TagReader.artwork(song.url) }
         guard current?.id == song.id else { return }
         artwork = image
         nowPlaying()
