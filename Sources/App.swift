@@ -24,17 +24,38 @@ struct SottotestoApp: App {
 struct RootView: View {
     @EnvironmentObject var theme: Theme
     @EnvironmentObject var player: Player
+    @EnvironmentObject var library: Library
     @State private var showPlayer = false
+    @State private var tab = 0
 
     var body: some View {
-        TabView {
-            page { SongsView() }.tabItem { Label("Canzoni", systemImage: "music.note") }
-            page { AlbumsView() }.tabItem { Label("Album", systemImage: "square.stack") }
-            page { FavoritesView() }.tabItem { Label("Preferiti", systemImage: "heart") }
-            page { ToolsView() }.tabItem { Label("Gestione", systemImage: "slider.horizontal.3") }
+        TabView(selection: $tab) {
+            page { SongsView() }.tabItem { Label("Canzoni", systemImage: "music.note") }.tag(0)
+            page { AlbumsView() }.tabItem { Label("Album", systemImage: "square.stack") }.tag(1)
+            page { FavoritesView() }.tabItem { Label("Preferiti", systemImage: "heart") }.tag(2)
+            page { ToolsView() }.tabItem { Label("Gestione", systemImage: "slider.horizontal.3") }.tag(3)
         }
         .sheet(isPresented: $showPlayer) { PlayerView().tint(theme.color) }
+        #if DEBUG
+        .task { await preview() }
+        #endif
     }
+
+    #if DEBUG
+    /// Solo per le schermate di prova sul simulatore: non entra nella versione per l'iPhone.
+    private func preview() async {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-anteprima"), i + 1 < args.count else { return }
+        for _ in 0..<60 where library.songs.isEmpty || library.busy { try? await Task.sleep(nanoseconds: 500_000_000) }
+        if let s = library.songs.first(where: { $0.lyrics == 2 }) { player.play(s, in: library.songs); player.seek(13) }
+        switch args[i + 1] {
+        case "player": showPlayer = true
+        case "album": tab = 1
+        case "gestione": tab = 3
+        default: tab = 0
+        }
+    }
+    #endif
 
     private func page<V: View>(@ViewBuilder _ content: () -> V) -> some View {
         NavigationStack { content() }

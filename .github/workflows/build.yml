@@ -1,6 +1,7 @@
 name: Crea IPA
 on:
   push:
+    paths-ignore: ['anteprima/**', '.github/workflows/anteprima.yml', 'LEGGIMI.md']
   workflow_dispatch:
 permissions:
   contents: read
