@@ -17,4 +17,4 @@ Nell'app: **Gestione > Importa cartella**. Oppure copia le cartelle in **File > 
 
 ## Pubblicare una versione nuova
 
-Metti il numero in `project.yml` (V6 = `6.0`, in tutti e due i punti) e scrivi le note in `versioni/V6.md` con Aggiunto, Modificato e Tolto. Appena la compilazione riesce, la versione compare da sola nelle Releases.
+Metti il numero in `project.yml` (V6 = `6.0`, in tutti e due i punti) e scrivi le note in `versioni/V6.md` con Aggiunto, Modificato e Tolto. Per una correzione piccola si usa una patch: `6.1`, con le note in `versioni/V6.1.md`. Appena la compilazione riesce, la versione compare da sola nelle Releases.

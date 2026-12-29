@@ -142,6 +142,11 @@ struct Periods: Sendable {
         b = b.trimmingCharacters(in: .whitespaces)
         func slashes(_ t: String) -> [String] { t.components(separatedBy: CharacterSet(charactersIn: "⧸/")).filter { !$0.isEmpty } }
         var parts = [b] + slashes(b)
+        // Anche il nome con le parentesi: "Money N Drugs (YEAT REMIX)" nel tracker si chiama cosi'.
+        var whole = title.replacingOccurrences(of: "_", with: " ")
+        whole = sub(whole, "\\[[^\\]]*\\]|(?i)\\((?:prod|reprod|feat|ft|with|unreleased|official|leak)[^)]*\\)?")
+        whole = sub(whole, "(?i)\\bprod\\b.*$")
+        if whole.contains("(") { parts.append(sub(whole, "(?i)^\\W*yeat\\s*[-–—]\\s*")) }
         if let r = b.range(of: "\\s+[-–—~]\\s*|(?<=\\w)-\\s+", options: .regularExpression) {
             let left = String(b[..<r.lowerBound])
             let right = String(b[r.upperBound...])

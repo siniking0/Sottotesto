@@ -124,7 +124,7 @@ final class Library: ObservableObject {
                 // Una versione scritta nel nome ([V2], leak, demo) vuol dire inedita.
                 let marked = Periods.versionTag(s.title + " " + file) != nil
                     || label.range(of: "\\b(leak|leaked|unreleased|snippet|demo|og)\\b", options: .regularExpression) != nil
-                n.kind = r == nil ? "u" : (marked ? "u" : (x?.released == true ? "r" : "?"))
+                n.kind = r == nil || Library.altered(label) ? "u" : (marked ? "u" : (x?.released == true ? "r" : "?"))
                 let known = marked2.contains(Library.plain((s.id as NSString).lastPathComponent))
                 if known { n.kind = "r" }
                 if let k = choices[Library.moveKey(s)], r != nil || known { n.kind = k }
@@ -151,6 +151,17 @@ final class Library: ObservableObject {
             m.kind = n.kind; m.disc = n.disc; m.track = n.track
             m.prod = n.prod; m.writers = n.writers; m.outWriters = n.outWriters
             m.badge = n.badge
+            return m
+        }
+        // Dove c'e' il file controllato, gli altri con lo stesso titolo non contano come Released.
+        func slot(_ s: Song) -> String { (s.disc ?? "") + "|" + ((s.track ?? 0) > 0 ? "\(s.track!)" : TextTools.key(TextTools.cleanTitle(s.title))) }
+        let checked = Set(songs.filter { $0.official != nil || marked2.contains(Library.plain(($0.id as NSString).lastPathComponent)) }.map { $0.id })
+        let taken = Set(songs.filter { checked.contains($0.id) }.map(slot))
+        songs = songs.map { s in
+            guard s.isReleased, !checked.contains(s.id), choices[Library.moveKey(s)] == nil, taken.contains(slot(s)) else { return s }
+            var m = s
+            m.kind = "u"
+            m.badge = nil
             return m
         }
         UserDefaults.standard.set(p.version, forKey: "versionePeriodi")
@@ -199,6 +210,11 @@ final class Library: ObservableObject {
             return (Set(t.components(separatedBy: .newlines).map { plain($0.trimmingCharacters(in: .whitespaces)) }.filter { !$0.isEmpty }), d)
         }
         return ([], 0)
+    }
+
+    /// Versioni modificate da altri: mai tra le Released, anche se titolo e durata coincidono.
+    nonisolated static func altered(_ label: String) -> Bool {
+        label.range(of: "bass ?boost|boosted|slowed|sped ?up|speed ?up|nightcore|reverb|8d audio|mashup|extended|snippet|pitch(ed)?\\b|muffled|reprod|type beat|karaoke|chopped|screwed|\\bedit\\b|carti remix", options: [.regularExpression, .caseInsensitive]) != nil
     }
 
     nonisolated static func moveKey(_ s: Song) -> String { (s.id as NSString).lastPathComponent + "|\(s.size)" }

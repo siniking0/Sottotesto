@@ -6,7 +6,7 @@ albums = {
     "2 Alivë": [("Poppin", 167), ("Outsidë", 230), ("Rollin", 216), ("Jump", 192), ("Luh gëek", 175), ("Kant dië", 161)],
     "2093": [("keep pushin [V2]", 166), ("Psycho CEO [V3]", 225), ("Breathe", 170)],
     "LYFESTYLE": [("STFU", 104), ("SPEEDBALL", 137), ("NEW HIGH", 161)],
-    "Altre": [("Demo inventata", 70), ("Bozza senza testo", 65)],
+    "Altre": [("Demo inventata", 70), ("Yeat - Live Dis Lyfe (BASS BOOSTED)", 137), ("Bozza senza testo", 65)],
 }
 lines = ["Questa e' una riga di prova", "Il testo scorre insieme alla musica", "La riga giusta si accende",
          "Tocchi una frase e parte da li'", "Niente siti da aprire", "Niente pubblicita' ogni cinque minuti",
