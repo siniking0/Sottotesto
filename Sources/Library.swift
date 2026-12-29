@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-struct Song: Identifiable, Codable, Hashable {
+struct Song: Identifiable, Codable, Hashable, Sendable {
     var id: String
     var title: String
     var artist: String
@@ -11,6 +11,7 @@ struct Song: Identifiable, Codable, Hashable {
     var modified: Double
     var lyrics: Int        // 0 nessuno, 1 semplice, 2 a tempo
     var fingerprint: String
+    var home: String? = nil   // album di partenza, se spostata a mano
 
     var url: URL { Library.root.appendingPathComponent(id) }
 }
@@ -33,6 +34,7 @@ final class Library: ObservableObject {
     @Published private(set) var status = ""
     @Published private(set) var busy = false
     @Published private(set) var coverVersion = 0
+    @Published private(set) var importNote = ""
     @Published var favorites: Set<String> = [] {
         didSet { UserDefaults.standard.set(Array(favorites), forKey: "preferiti") }
     }
@@ -74,6 +76,47 @@ final class Library: ObservableObject {
         .map { $0.song }
     }
 
+    // Gli spostamenti sono legati a nome e dimensione del file: valgono anche se la musica viene ricopiata.
+    private static func moveKey(_ s: Song) -> String { (s.id as NSString).lastPathComponent + "|\(s.size)" }
+    private var moves: [String: String] {
+        get { UserDefaults.standard.dictionary(forKey: "spostamenti") as? [String: String] ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: "spostamenti") }
+    }
+
+    func move(_ list: [AlbumMove]) {
+        var m = moves
+        var target: [String: String] = [:]
+        for x in list { target[x.song.id] = x.album }
+        songs = songs.map { s in
+            guard let to = target[s.id] else { return s }
+            var n = s
+            let start = s.home ?? s.album
+            n.album = to
+            n.home = start == to ? nil : start
+            m[Library.moveKey(s)] = start == to ? nil : to
+            return n
+        }
+        moves = m
+        store()
+    }
+
+    func undoMoves() {
+        songs = songs.map { s in
+            guard let h = s.home else { return s }
+            var n = s
+            n.album = h
+            n.home = nil
+            return n
+        }
+        moves = [:]
+        store()
+    }
+
+    func forget(_ ids: Set<String>) {
+        songs.removeAll { ids.contains($0.id) }
+        store()
+    }
+
     func coverChanged() { coverVersion += 1 }
 
     func toggleFavorite(_ s: Song) {
@@ -95,7 +138,9 @@ final class Library: ObservableObject {
                 continue
             }
             if i % 10 == 0 { status = "Leggo \(i + 1) di \(files.count)" }
-            result.append(await Library.read(f))
+            var fresh = await Library.read(f)
+            if let to = moves[Library.moveKey(fresh)], to != fresh.album { fresh.home = fresh.album; fresh.album = to }
+            result.append(fresh)
         }
         songs = Library.sorted(result)
         store()
@@ -184,34 +229,90 @@ final class Library: ObservableObject {
     func importItems(_ urls: [URL]) async {
         guard !busy else { return }
         busy = true
-        status = "Copio..."
+        importNote = ""
+        status = "Preparo..."
+        var copied = 0
+        var skipped = 0
+        var failed = 0
         for u in urls {
             let access = u.startAccessingSecurityScopedResource()
-            await Task.detached(priority: .userInitiated) { Library.copyIn(u) }.value
+            let r = await Task.detached(priority: .userInitiated) {
+                Library.copyIn(u) { done, total in
+                    Task { @MainActor [weak self] in self?.status = "Copio \(done) di \(total)" }
+                }
+            }.value
             if access { u.stopAccessingSecurityScopedResource() }
+            copied += r.copied
+            skipped += r.skipped
+            failed += r.failed
         }
         busy = false
         await refresh()
+        importNote = "Aggiunte \(copied)" + (skipped > 0 ? ", gia' presenti \(skipped)" : "") + (failed > 0 ? ", non copiate \(failed)" : "")
     }
 
-    nonisolated private static func copyIn(_ source: URL) {
+    /// Copia solo quello che manca: un file gia' presente, anche in un'altra cartella, viene saltato.
+    nonisolated private static func copyIn(_ source: URL, progress: @Sendable (Int, Int) -> Void) -> (copied: Int, skipped: Int, failed: Int) {
         let fm = FileManager.default
         var isDir: ObjCBool = false
-        guard fm.fileExists(atPath: source.path, isDirectory: &isDir) else { return }
+        guard fm.fileExists(atPath: source.path, isDirectory: &isDir) else { return (0, 0, 1) }
+
+        var jobs: [(from: URL, to: URL)] = []
         let target = root.appendingPathComponent(source.lastPathComponent)
-        if !isDir.boolValue {
-            if !fm.fileExists(atPath: target.path) { try? fm.copyItem(at: source, to: target) }
-            return
+        if isDir.boolValue {
+            let e = fm.enumerator(at: source, includingPropertiesForKeys: [.fileSizeKey], options: [.skipsHiddenFiles])
+            while let f = e?.nextObject() as? URL {
+                let ext = f.pathExtension.lowercased()
+                guard audio.contains(ext) || ext == "lrc" else { continue }
+                let rel = f.pathComponents.dropFirst(source.pathComponents.count).joined(separator: "/")
+                jobs.append((f, target.appendingPathComponent(rel)))
+            }
+        } else {
+            jobs.append((source, target))
         }
-        guard let e = fm.enumerator(at: source, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles]) else { return }
-        for case let f as URL in e {
-            let ext = f.pathExtension.lowercased()
-            guard audio.contains(ext) || ext == "lrc" else { continue }
-            let rel = f.pathComponents.dropFirst(source.pathComponents.count).joined(separator: "/")
-            let to = target.appendingPathComponent(rel)
-            if fm.fileExists(atPath: to.path) { continue }
-            try? fm.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try? fm.copyItem(at: f, to: to)
+
+        func size(_ u: URL) -> Int { (try? fm.attributesOfItem(atPath: u.path)[.size] as? Int) ?? 0 }
+        var bySize: [Int: [URL]] = [:]
+        for f in listFiles() { bySize[f.size, default: []].append(root.appendingPathComponent(f.id)) }
+        var hashes: [String: String] = [:]
+        func hash(_ u: URL) -> String? {
+            if let h = hashes[u.path] { return h }
+            let h = FileHash.of(u)
+            hashes[u.path] = h
+            return h
         }
+
+        var copied = 0
+        var skipped = 0
+        var failed = 0
+        for (i, j) in jobs.enumerated() {
+            if i % 10 == 0 { progress(i + 1, jobs.count) }
+            let isSong = audio.contains(j.from.pathExtension.lowercased())
+            let n = size(j.from)
+            if isSong, n > 0, let same = bySize[n], let mine = FileHash.of(j.from), same.contains(where: { hash($0) == mine }) {
+                skipped += 1
+                continue
+            }
+            var to = j.to
+            if fm.fileExists(atPath: to.path) {
+                // Stesso nome ma contenuto diverso: si tengono entrambe.
+                if !isSong { continue }
+                let base = to.deletingPathExtension().lastPathComponent
+                let ext = to.pathExtension
+                var k = 2
+                while fm.fileExists(atPath: to.path) {
+                    to = j.to.deletingLastPathComponent().appendingPathComponent("\(base) (\(k)).\(ext)")
+                    k += 1
+                }
+            }
+            do {
+                try fm.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try fm.copyItem(at: j.from, to: to)
+                if isSong { copied += 1; bySize[n, default: []].append(to) }
+            } catch {
+                if isSong { failed += 1 }
+            }
+        }
+        return (copied, skipped, failed)
     }
 }

@@ -72,6 +72,7 @@ struct SongRow: View {
     let song: Song
     let list: [Song]
     @State private var confirm = false
+    @State private var moving = false
 
     var body: some View {
         Button { player.play(song, in: list) } label: {
@@ -92,6 +93,13 @@ struct SongRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .contextMenu {
+            Button { moving = true } label: { Label("Sposta in un album", systemImage: "folder") }
+            if let h = song.home {
+                Button { library.move([AlbumMove(song: song, album: h)]) } label: { Label("Rimetti in " + h, systemImage: "arrow.uturn.backward") }
+            }
+        }
+        .sheet(isPresented: $moving) { MoveSheet(song: song) }
         .swipeActions(edge: .leading) {
             Button { library.toggleFavorite(song) } label: {
                 Label("Preferito", systemImage: library.favorites.contains(song.id) ? "heart.slash" : "heart")
@@ -181,13 +189,24 @@ struct ToolsView: View {
             ColorSection()
             Section {
                 NavigationLink("Senza testo (\(library.songs.filter { $0.lyrics == 0 }.count))") { MissingView() }
-                NavigationLink("Possibili doppioni") { DuplicatesView() }
+                NavigationLink { CopiesView() } label: {
+                    HStack {
+                        Text("Rimuovi copie identiche")
+                        Spacer()
+                        if library.probableCopies > 0 { Text("\(library.probableCopies)").foregroundStyle(.orange) }
+                    }
+                }
+                NavigationLink("Versioni simili") { DuplicatesView() }
+                NavigationLink("Riordina Altre") { ArrangeView() }
             }
             Section {
                 Button("Importa cartella o canzoni") { picking = true }.disabled(library.busy)
                 Button("Aggiorna la raccolta") { Task { await library.refresh() } }.disabled(library.busy)
             } footer: {
-                Text("L'importazione copia i file nell'app. Dopo puoi togliere gli originali da iCloud.")
+                VStack(alignment: .leading, spacing: 6) {
+                    if !library.importNote.isEmpty { Text(library.importNote).foregroundStyle(.orange) }
+                    Text("Le canzoni gia' presenti vengono saltate: puoi reimportare tutto senza creare doppioni.")
+                }
             }
         }
         .navigationTitle("Gestione")
@@ -247,11 +266,11 @@ struct DuplicatesView: View {
     var body: some View {
         let groups = library.duplicates()
         List {
-            if groups.isEmpty { Text("Nessun doppione trovato.").foregroundStyle(.secondary) }
+            if groups.isEmpty { Text("Nessuna versione simile.").foregroundStyle(.secondary) }
             ForEach(groups) { g in
                 Section(g.reason) { ForEach(g.songs) { SongRow(song: $0, list: g.songs) } }
             }
         }
-        .navigationTitle("Possibili doppioni").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Versioni simili").navigationBarTitleDisplayMode(.inline)
     }
 }
