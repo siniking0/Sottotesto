@@ -52,9 +52,22 @@ def produttori(cell):
     t = re.sub(r'\s+', ' ', cell[m.end():i - (0 if n else 1)]).strip()
     return '' if re.fullmatch(r'[?\s]*', t) else t
 
+BASE = {'2093 (P2)': '2093', '2093 (P3)': '2093', 'LYFESTYLE DIGITAL DELUXE': 'LYFESTYLE', 'ADL (Deluxe)': 'ADL'}
+def disco(era, tipo, note):
+    """(disco, numero) per le tracce dei suoi dischi; altrimenti (gruppo, 0)."""
+    note = U.normalize('NFKC', note); era = era.strip()
+    m = re.search(r'[Tt]rack (\d+) (?:on|from|off) ([^\n]{0,60})', note)
+    if m and era and tipo in ('Album Track', 'Mixtape Track', 'EP Track') and ' by ' not in m[2] and not re.match(r'the (?:clean|physical|album|EP)|.*SIGNED', m[2]):
+        n = int(m[1]) + (100 if 'Love' in m[2] else 0) + (200 if era in BASE else 0)
+        return BASE.get(era, era), n
+    if tipo == 'Single': return 'Singoli', 0
+    if tipo in ('Feature', 'Production'): return 'Collaborazioni', 0
+    return 'SoundCloud e altro', 0
+
 def main():
     vecchio = json.load(open(PERIODI)); eras = {e for g in vecchio['groups'] for e in g['eras']}
     tabs = schede(); print('Schede:', len(tabs))
+    crediti = json.load(open('tracker/crediti.json')) if os.path.exists('tracker/crediti.json') else {}
     cat, info, dove, ignoti, trovate = [], [], [], C.Counter(), set()
     lette, gid = [], dict(tabs)
     for nome in ('Unreleased', 'Released'):
@@ -84,6 +97,10 @@ def main():
             d, o = date(g(idt))
             voce = dict(k=ks, a=list(dict.fromkeys(n))[:4], v=v, e=e, s=sec(g(il)), d=d, n=o, r=rel)
             if produttori(c): voce['p'] = produttori(c)
+            if rel:
+                voce['x'], voce['tr'] = disco(g(h.index('rel. era')), g(h.index('type')).strip(), g(h.index('notes')))
+                w = next((crediti[z][k] for z in ([voce['x']] if voce['x'] in crediti else crediti) for k in ks if k in crediti[z]), None)
+                if w: voce['w'] = w
             cat.append(voce)
             info.append((date(g(ileak))[1], g(iav).strip(), g(iq).strip()))
             dove.append(f'{FOGLIO}/edit?gid={gid[nome]}#gid={gid[nome]}&range=A{riga_n}')
@@ -107,8 +124,17 @@ def main():
         elif stato['righe'][i][:2] != [av, q]: eventi.append(dict(x, tipo='cambiata', prima=' '.join(stato['righe'][i][:2]).strip()))
     nuovi_periodi = sorted(e for e in ignoti if stato is not None and e not in stato['ignoti'])
 
-    if cat != vecchio['songs']:
-        vecchio['songs'] = cat; vecchio['version'] += 1
+    # Dischi: solo quelli con tracce numerate, dal piu' recente. La data e' quella della maggior parte delle tracce.
+    dischi = {}
+    for v in cat:
+        if v.get('tr') and v['n']: dischi.setdefault(v['x'], []).append(v)
+    elenco = []
+    for nome, L in dischi.items():
+        (d, n), _ = C.Counter((v['d'], v['n']) for v in L if v['tr'] < 200).most_common(1)[0] if any(v['tr'] < 200 for v in L) else C.Counter((v['d'], v['n']) for v in L).most_common(1)[0]
+        elenco.append(dict(name=nome, date=d, order=n)); print('DISCO', nome, d, len({v['tr'] for v in L}), sorted({v['tr'] for v in L})[-3:], 'autori', sum('w' in v for v in L))
+    elenco.sort(key=lambda x: -x['order'])
+    if cat != vecchio['songs'] or elenco != vecchio.get('discs'):
+        vecchio['discs'] = elenco; vecchio['songs'] = cat; vecchio['version'] += 1
         json.dump(vecchio, open(PERIODI, 'w'), ensure_ascii=False, separators=(',', ':'))
     os.makedirs('tracker', exist_ok=True)
     oggi = D.datetime.now(D.timezone.utc).date()

@@ -3,6 +3,7 @@ name: Aggiorna dal tracker
 on:
   schedule:
     - cron: '23 * * * *'
+    - cron: '53 4 * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -16,6 +17,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      # Gli autori cambiano di rado: una volta al giorno, o quando cambiano gli strumenti.
+      - run: python3 strumenti/crediti.py
+        if: github.event_name != 'schedule' || github.event.schedule == '53 4 * * *'
+        continue-on-error: true
       - run: python3 strumenti/aggiorna.py
       - run: python3 strumenti/notizie.py
         if: always()
