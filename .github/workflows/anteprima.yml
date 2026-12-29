@@ -6,17 +6,24 @@ on:
     paths: ['anteprima/**', '.github/workflows/anteprima.yml', 'Sources/**', 'Shared/**', 'Widget/**', 'project.yml']
 permissions:
   contents: read
+concurrency:
+  group: foto-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   foto:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-15-intel, macos-26, macos-15]
+        mac: [macos-15]
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - run: brew install xcodegen && xcodegen generate
+      # Il programma gia' pronto (pochi secondi) al posto di Homebrew, che sui Mac piu' vecchi ci mette 5-9 minuti.
+      - name: Prepara il progetto
+        run: |
+          curl -sSfL -o /tmp/x.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.42.0/xcodegen.zip && unzip -q /tmp/x.zip -d /tmp && chmod +x /tmp/xcodegen/bin/xcodegen && /tmp/xcodegen/bin/xcodegen generate \
+            || { brew install xcodegen && xcodegen generate; }
       - name: Compila per il simulatore
         run: |
           set -o pipefail

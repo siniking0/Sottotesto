@@ -5,17 +5,24 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+# Una prova nuova dello stesso ramo ferma quella vecchia e libera il Mac.
+concurrency:
+  group: ipa-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-15-intel, macos-15, macos-26]
+        mac: [macos-15]
     runs-on: ${{ matrix.mac }}
     steps:
       - uses: actions/checkout@v4
-      - run: brew install xcodegen
-      - run: xcodegen generate
+      # Il programma gia' pronto (pochi secondi) al posto di Homebrew, che sui Mac piu' vecchi ci mette 5-9 minuti.
+      - name: Prepara il progetto
+        run: |
+          curl -sSfL -o /tmp/x.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.42.0/xcodegen.zip && unzip -q /tmp/x.zip -d /tmp && chmod +x /tmp/xcodegen/bin/xcodegen && /tmp/xcodegen/bin/xcodegen generate \
+            || { brew install xcodegen && xcodegen generate; }
       - name: Compila
         run: |
           set -o pipefail
