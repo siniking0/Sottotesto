@@ -134,6 +134,7 @@ struct RootView: View {
         case "sigle": tab = 1; UserDefaults.standard.set(true, forKey: "sezioneAlbum"); extra = "sigle"
         case "disco", "ascolti", "conferma": player.stats.fill(library.songs); extra = args[i + 1]
         case "ere":
+            await EraPhotos.shared.sample(["2093", "2 Alivë", "ADL"])
             if let s = library.songs.first(where: { $0.group == "2 Alivë" }) { library.toggleFavorite(s) }
         case "gestione": tab = 3
         default: tab = 0

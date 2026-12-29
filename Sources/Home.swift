@@ -61,7 +61,7 @@ struct HomeView: View {
         let rest = all.filter { library.periods.position($0.name) == nil }
         return VStack(spacing: 0) {
             ForEach(Array(known) + rest) { a in
-                NavigationLink { EraView(name: a.name) } label: { EraBand(album: a, years: library.periods.years(a.name)) }.buttonStyle(.plain)
+                EraLink(album: a, years: library.periods.years(a.name))
                 // Le deluxe hanno la loro copertina e i loro colori: una fascia bassa sotto al disco.
                 ForEach(library.periods.discs.filter { $0.name.hasPrefix(a.name + " (") }) { d in
                     NavigationLink { DiscView(name: d.name) } label: {
@@ -122,11 +122,26 @@ struct EraBand: View {
 
     @State private var tone: Color?
     var low = false
+    var photo: UIImage?
+
+    /// Colori scelti da Sinisa. Per le altre ere vale la copertina. "dark": scritta scura su fondo chiaro.
+    private static let themes: [String: (hex: String, dark: Bool)] = [
+        "Alivë": ("1F7A3D", false), "AftërLyfe": ("34373C", false), "2093": ("0E3B29", false),
+        "LYFESTYLE": ("B9521A", false), "ADL": ("A3181F", false), "COCOON e nuove": ("ECECEE", true)
+    ]
 
     var body: some View {
         let n = album.songs.count
-        let tint = tone ?? theme.color
-        HStack(alignment: .bottom) {
+        let own = EraBand.themes[album.name.precomposedStringWithCanonicalMapping]
+        let tint = own.map { Color(hex: $0.hex) } ?? tone ?? theme.color
+        let dark = own?.dark ?? false
+        HStack(alignment: photo == nil ? .bottom : .center, spacing: 14) {
+            if let photo {
+                Image(uiImage: photo).resizable().scaledToFill()
+                    .frame(width: 72, height: 88, alignment: .top)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .shadow(color: .black.opacity(0.35), radius: 8, y: 3)
+            }
             VStack(alignment: .leading, spacing: 0) {
                 Text(album.name).font(.system(size: low ? 24 : min(54, max(28, 24 + CGFloat(n) * 0.09)), weight: .heavy)).lineLimit(1).minimumScaleFactor(0.5)
                 if !years.isEmpty { Text(years).font(.subheadline.weight(.medium)) }
@@ -134,8 +149,8 @@ struct EraBand: View {
             Spacer(minLength: 12)
             Text("\(n)").font(.title3.weight(.bold).monospacedDigit())
         }
-        .foregroundStyle(.white)
-        .shadow(color: .black.opacity(0.45), radius: 6)
+        .foregroundStyle(dark ? Color.black : Color.white)
+        .shadow(color: dark ? .white.opacity(0.6) : .black.opacity(0.45), radius: 6)
         .padding(.horizontal, 20).padding(.vertical, 14)
         .frame(maxWidth: .infinity, minHeight: low ? 84 : min(210, 92 + CGFloat(n) * 0.33), alignment: .bottomLeading)
         .background {
@@ -144,7 +159,7 @@ struct EraBand: View {
                 if let image { Color.clear.overlay { Image(uiImage: image).resizable().scaledToFill() }.clipped() }
                 // La foto resta con i suoi colori: sotto al nome c'e' solo la tinta presa dalla copertina.
                 if image != nil { LinearGradient(colors: [tint.opacity(0.9), tint.opacity(0.35), .clear], startPoint: .leading, endPoint: .trailing) }
-                LinearGradient(colors: [.clear, .black.opacity(0.5)], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [.clear, dark ? .white.opacity(0.55) : .black.opacity(0.5)], startPoint: .top, endPoint: .bottom)
             }
         }
         .clipped()
@@ -196,6 +211,7 @@ struct EraView: View {
         Group {
             if released, let disc { DiscView(name: disc) } else { AlbumView(name: name) }
         }
+        .toolbar { EraPhotoButton(era: name) }
         .safeAreaInset(edge: .top, spacing: 0) {
             if disc != nil {
                 Picker("Versioni", selection: $released) { Text("Unreleased").tag(false); Text("Released").tag(true) }
