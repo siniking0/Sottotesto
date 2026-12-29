@@ -13,13 +13,13 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      RUN: '52606867886'
-      COMMIT: 'b8edfb8'
-      V: V10-prova2
+      RUN: '52632388400'
+      COMMIT: '835b370'
+      V: V11-prova
     steps:
       - run: |
           set -euo pipefail
-          gh run download "$RUN" -n UNR-ipa-macos-26 -D t
-          mv t/UNR.ipa UNR-V10.ipa
+          for i in $(seq 1 80); do for m in macos-26 macos-15; do gh run download "$RUN" -n UNR-ipa-$m -D t 2>/dev/null && break 2; done; sleep 30; done
+          mv t/UNR.ipa UNR-V11.ipa
           SHA=$(gh api "repos/$GH_REPO/commits/$COMMIT" --jq .sha)
-          gh release create "$V" UNR-V10.ipa --target "$SHA" --title "UNR V10, da provare (2)" --notes "Versione di prova." --prerelease
+          gh release create "$V" UNR-V11.ipa --target "$SHA" --title "UNR V11, da provare" --notes "Versione di prova." --prerelease
