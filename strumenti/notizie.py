@@ -34,7 +34,7 @@ def main():
     # Le voci gia' salvate vincono: cosi' il file cambia solo quando c'e' davvero qualcosa di nuovo.
     for x in sorted(vecchie + nuove, key=lambda x: x['d'], reverse=True):
         k = re.sub(r'\W', '', x['t'].lower())
-        if x['d'] < limite or not x['u'].startswith('https://') or k in viste: continue
+        if '#' in x['t'] or x['d'] < limite or not x['u'].startswith('https://') or k in viste: continue
         viste.add(k); out.append(x)
     os.makedirs('tracker', exist_ok=True)
     json.dump(out[:80], open(FILE, 'w'), ensure_ascii=False, indent=0)
