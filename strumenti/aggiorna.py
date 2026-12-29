@@ -44,26 +44,24 @@ def names(cell):
 
 def main():
     vecchio = json.load(open(PERIODI)); eras = {e for g in vecchio['groups'] for e in g['eras']}
-    tabs = schede(); print('Schede:', tabs)
+    tabs = schede(); print('Schede:', len(tabs))
     cat, info, ignoti, trovate = [], [], C.Counter(), set()
-    lette = []
-    for nome, gid in tabs:
-        righe = list(csv.reader(io.StringIO(scarica(f'{FOGLIO}/export?format=csv&gid={gid}'))))
-        for i, r in enumerate(righe[:6]):
-            h = [c.split('\n')[0].split('(')[0].strip().lower() for c in r]
-            if 'era' in h and ('file date' in h or 'release date' in h): lette.append((nome, h, righe[i + 1:])); break
-        else: h = [c[:25] for c in (righe[0] if righe else [])]
-        print(' -', nome, len(righe), h)
-    # Prima le inedite, poi le pubblicate.
-    lette.sort(key=lambda t: 'file date' not in t[1])
+    lette, gid = [], dict(tabs)
+    for nome in ('Unreleased', 'Released'):
+        if nome not in gid: sys.exit(f'Scheda {nome} non trovata: elenco non aggiornato.')
+        righe = list(csv.reader(io.StringIO(scarica(f'{FOGLIO}/export?format=csv&gid={gid[nome]}'))))
+        for n, r in enumerate(righe[:6]):
+            h = [re.sub(r'\s+', ' ', c.split('(')[0]).strip().lower() for c in r]
+            if 'name' in h: lette.append((nome, h, righe[n + 1:])); break
+        print(nome, len(righe), h)
     for nome, h, righe in lette:
-        rel = 'file date' not in h
-        if rel in trovate: print('   scheda in piu\', saltata:', nome); continue
-        trovate.add(rel)
+        rel = nome == 'Released'
         def col(*opz): return next((h.index(o) for o in opz if o in h), None)
-        ie, il, idt = h.index('era'), col('track length', 'length'), col('release date' if rel else 'file date')
-        inome = col('name', 'song name', 'title', 'track name'); inome = (2 if rel else 1) if inome is None else inome
-        ileak, iav, iq = col('leak date'), col('available length'), col('quality')
+        ie, inome = col('rec. era', 'era'), col('name')
+        il, idt = col('track length', 'length'), col('date', 'release date') if rel else col('file date')
+        if None in (ie, il, idt): sys.exit(f'Colonne cambiate in {nome}: {h}')
+        trovate.add(rel)
+        ileak, iav, iq = (None, None, None) if rel else (col('leak date'), col('available length'), col('quality'))
         for r in righe:
             g = lambda i: r[i] if i is not None and i < len(r) else ''
             e, c = g(ie).strip(), g(inome)
@@ -80,6 +78,7 @@ def main():
     prima, ora = C.Counter(map(ident, vecchio['songs'])), C.Counter(map(ident, cat))
     comuni = sum((prima & ora).values())
     print('Voci prima', len(vecchio['songs']), 'ora', len(cat), 'in comune', comuni, 'periodi non usati', ignoti.most_common(20))
+    print('Solo prima:', list((prima - ora))[:15]); print('Solo ora:', list((ora - prima))[:15])
     # Se il foglio e' rotto, vuoto o con colonne spostate non si tocca niente.
     if trovate != {False, True} or comuni < 0.9 * len(vecchio['songs']): sys.exit('Il tracker sembra cambiato: elenco non aggiornato.')
 
