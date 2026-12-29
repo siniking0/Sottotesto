@@ -1,7 +1,7 @@
 name: Prova
 on:
   push:
-    paths: ['prova/**']
+    paths: ['prova/**', '.github/workflows/prova.yml']
 permissions:
   contents: read
 jobs:
