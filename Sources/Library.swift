@@ -115,7 +115,18 @@ final class Library: ObservableObject {
         let places = await Task.detached(priority: .userInitiated) { () -> [String: Song] in
             var out: [String: Song] = [:]
             for s in todo {
-                let file = ((s.id as NSString).lastPathComponent as NSString).deletingPathExtension
+                var s = s
+                var file = ((s.id as NSString).lastPathComponent as NSString).deletingPathExtension
+                var o = s.official
+                // Arrivata senza le sue cartelle: "01 EARNËD IT" si riconosce da numero, titolo e durata.
+                if o == nil, let cut = file.range(of: "^\\d{2} ", options: .regularExpression), let nn = Int(file[cut].dropLast()) {
+                    let name = String(file[cut.upperBound...])
+                    if let e = p.release(title: name, file: name, duration: s.duration), let d = e.x, let t = e.tr, t > 0, t % 100 == nn {
+                        o = (d, t, name)
+                        s.title = name
+                        file = name
+                    }
+                }
                 var n = s
                 let x = p.place(title: s.title, file: file, duration: s.duration, album: s.album)
                 n.period = x?.period ?? (s.home != nil ? s.album : "Altre")
@@ -140,7 +151,7 @@ final class Library: ObservableObject {
                 n.disc = r?.x
                 n.track = r?.tr
                 // Cartella preparata dal PC: disco e traccia sono gia' controllati.
-                if let o = s.official {
+                if let o {
                     n.kind = "r"
                     // Le deluxe stanno per conto loro anche se nella cartella sono dentro al disco.
                     n.disc = r?.x.map { $0.hasPrefix(o.disc + " (") ? $0 : o.disc } ?? o.disc
@@ -150,7 +161,11 @@ final class Library: ObservableObject {
                 if s.official != nil, let i = s.id.range(of: "UNR Released/"), let c = marks.codes[Library.plain(String(s.id[i.upperBound...]))], true {
                     // Il controllo fatto sul PC vale piu' della durata; solo NV lo corregge.
                     code = c.isEmpty && r?.st == "NV" ? "NV" : c
-                } else if r == nil { code = "?" }
+                } else if r == nil {
+                    code = "?"
+                    // Nella cartella giusta e con la durata quasi uguale (fino a 4 secondi): e' lei.
+                    if let o, let t = p.trackNumber(o.disc, o.title), let len = p.discs.first(where: { $0.name == o.disc })?.tracks.first(where: { $0.id == t })?.seconds, abs(len - s.duration) <= 4 { code = "" }
+                }
                 let paid = ["CD", "DG"]
                 if mine == "x", !paid.contains(code) { code = "CD" }
                 if mine == "r", paid.contains(code) { code = "" }
@@ -296,7 +311,8 @@ final class Library: ObservableObject {
 
     nonisolated static func official(_ id: String) -> (disc: String, track: Int, title: String)? {
         let parts = id.precomposedStringWithCanonicalMapping.split(separator: "/").map(String.init)
-        guard let i = parts.firstIndex(of: "UNR Released"), parts.count == i + 3 else { return nil }
+        // Il telefono puo' rinominare la cartella in "UNR Released 2".
+        guard let i = parts.firstIndex(where: { $0.hasPrefix("UNR Released") }), parts.count == i + 3 else { return nil }
         let file = (parts[i + 2] as NSString).deletingPathExtension
         guard let r = file.range(of: "^\\d{2} ", options: .regularExpression), !["Singoli", "Collaborazioni", "SoundCloud e altro", "Da controllare"].contains(parts[i + 1]) else { return (parts[i + 1], 0, file) }
         return (parts[i + 1], Int(file[r].dropLast()) ?? 0, String(file[r.upperBound...]))
@@ -592,6 +608,13 @@ final class Library: ObservableObject {
                 if n > size(old.url) {
                     let temp = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString + "." + old.url.pathExtension)
                     if (try? fm.copyItem(at: j.from, to: temp)) != nil { _ = try? fm.replaceItemAt(old.url, withItemAt: temp) }
+                }
+                // C'era gia' ma fuori posto: va nella cartella del suo album.
+                let base = root.resolvingSymlinksInPath().path + "/"
+                func id(_ u: URL) -> String { u.resolvingSymlinksInPath().path.replacingOccurrences(of: base, with: "") }
+                if official(id(old.url)) == nil, official(j.to.path.replacingOccurrences(of: root.path + "/", with: "")) != nil, !fm.fileExists(atPath: j.to.path) {
+                    try? fm.createDirectory(at: j.to.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    try? fm.moveItem(at: old.url, to: j.to)
                 }
                 skipped += 1
                 continue
