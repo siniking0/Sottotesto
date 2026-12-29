@@ -84,7 +84,7 @@ def da_catalogo(cat, ufficiale):
     """Canzoni ufficiali che nel tracker non risultano uscite: si prendono dal catalogo."""
     out = []
     for k, t, x, tr, e, d, n in (('aswespeak', 'As We Speak', '2093 (P2)', 23, '2093', '17 feb 2024', 20240217),
-                                 ('adliscoming', '[ADL IS COMING]', 'DANGEROUS SUMMER', 6, 'DANGEROUS SUMMER', '1 ago 2025', 20250801)):
+                                 ('adliscomin', '[ADL IS COMING]', 'DANGEROUS SUMMER', 6, 'DANGEROUS SUMMER', '1 ago 2025', 20250801)):
         z = next((z for q in ufficiale for z in ufficiale[q] if (q == k or key(z['t'].strip('[]')) == k) and z['al'].startswith(x.split(' (')[0])), None)
         if z and not any(v['r'] and v.get('x') == x and k in v['k'] for v in cat):
             out.append(dict(k=[k], a=[t], v='', e=e, s=z['s'], d=d, n=n, r=True, x=x, tr=tr, st=''))
