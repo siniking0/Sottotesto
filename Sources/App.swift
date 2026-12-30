@@ -30,6 +30,7 @@ struct SottotestoApp: App {
                     await library.updateFixes()
                     await library.updateCovers()
                     LyricsHunt.shared.auto(library)
+                    await cloud.autoBackup()
                 }
                 .onChange(of: theme.hex) { _ in player.nowPlaying() }
                 .onChange(of: phase) { p in
@@ -112,7 +113,7 @@ struct RootView: View {
         #if DEBUG
         .task { await preview() }
         .sheet(isPresented: Binding(get: { !extra.isEmpty }, set: { if !$0 { extra = "" } })) {
-            NavigationStack { if extra == "disco" { DiscView(name: "2 Alivë") } else if extra == "sigle" { AlbumView(name: "Altre") } else if extra == "blocco" { LivePreview() } else if extra == "ascolti" { StatsView() } else if extra == "testi" { MissingView() } else if extra == "fuori" { OutsideView(code: "SC") } else { KindView() } }
+            NavigationStack { if extra == "disco" { DiscView(name: "2 Alivë") } else if extra == "sigle" { AlbumView(name: "Altre") } else if extra == "blocco" { LivePreview() } else if extra == "ascolti" { StatsView() } else if extra == "testi" { MissingView() } else if extra == "fuori" { OutsideView(code: "SC") } else if extra.hasPrefix("copia") { Text(extra).padding() } else if extra == "versioni", let s = library.songs.first(where: { library.versionCount($0) > 1 }) { VersionsView(song: s) } else { KindView() } }
         }
         #endif
     }
@@ -145,6 +146,24 @@ struct RootView: View {
         case "ep": tab = 0
         case "testi", "fuori": extra = args[i + 1]
         case "gestione": tab = 3
+        case "viaggio": tab = 1; UserDefaults.standard.set(true, forKey: "sezioneViaggio")
+        case "oggi": tab = 4; UserDefaults.standard.set(2, forKey: "sezioneNews")
+        case "preferiti":
+            tab = 2
+            if let i = Playlists.shared.create("Macchina", Array(library.songs.prefix(3))) { Playlists.shared.toggle(library.songs[4], in: i) }
+            if let s = library.songs.first { library.toggleFavorite(s) }
+        case "versioni": extra = "versioni"
+        case "copia":
+            // Prova vera: salva, cambia, ripristina e controlla che torni tutto.
+            library.favorites = [library.songs[0].id]
+            let id = Playlists.shared.create("Prova", Array(library.songs.prefix(2)))
+            do {
+                let p = try Backup.open(Backup.make())
+                library.favorites = []; Playlists.shared.list = []
+                try Backup.restore(p)
+                Playlists.shared.reload(); player.stats.reload(); await library.reloadAll()
+                extra = "copia: preferiti \(library.favorites.count), playlist \(id.map { Playlists.shared.songs($0, library).count } ?? -1), canzoni \(library.songs.count), file \(p.files.count)"
+            } catch { extra = "copia: errore \(error)" }
         case "colore": tab = 3; theme.use(era: "LYFESTYLE", base: "B9521A")
         default: tab = 0
         }
@@ -189,6 +208,8 @@ struct SongRow: View {
     let song: Song
     let list: [Song]
     @State private var moving = false
+    @State private var adding = false
+    @State private var choosing = false
 
     private var detail: String {
         var p: [String] = song.artist == "Yeat" ? [] : [song.artist]
@@ -198,6 +219,8 @@ struct SongRow: View {
     }
 
     var body: some View {
+        let versions = library.versionCount(song)
+        HStack(spacing: 8) {
         Button { player.play(song, in: list) } label: {
             HStack(spacing: 12) {
                 SongThumb(song: song)
@@ -221,8 +244,11 @@ struct SongRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        if versions > 1 { Button { choosing = true } label: { VersionsChip(count: versions) }.buttonStyle(.plain) }
+        }
         .glassCard()
         .contextMenu {
+            Button { adding = true } label: { Label("Aggiungi a una playlist", systemImage: "text.badge.plus") }
             if song.disc != nil, song.kind != "r" { Button { library.setKind([song], "r") } label: { Label("È la versione Released", systemImage: "checkmark.seal") } }
             if let d = song.disc, song.kind != "x", library.periods.paid(d).contains(where: { t in !Set(Periods.keys(t.title)).isDisjoint(with: Periods.keys(song.title)) }) {
                 Button { library.setKind([song], "x") } label: { Label("È la versione CD o digitale", systemImage: "opticaldisc") }
@@ -234,6 +260,8 @@ struct SongRow: View {
             }
         }
         .sheet(isPresented: $moving) { MoveSheet(song: song) }
+        .sheet(isPresented: $adding) { AddToPlaylist(song: song) }
+        .sheet(isPresented: $choosing) { VersionsView(song: song) }
         .swipeActions(edge: .leading) {
             Button { library.toggleFavorite(song) } label: {
                 Label("Preferito", systemImage: library.favorites.contains(song.id) ? "heart.slash" : "heart")
@@ -249,7 +277,7 @@ struct SongsView: View {
 
     private var shown: [Song] {
         let q = TextTools.key(query)
-        return q.isEmpty ? library.songs : library.songs.filter { TextTools.key($0.title + $0.artist + $0.group + ($0.era ?? "") + ($0.names ?? []).joined()).contains(q) }
+        return q.isEmpty ? library.grouped(versionsOf: library.songs) : library.songs.filter { TextTools.key($0.title + $0.artist + $0.group + ($0.era ?? "") + ($0.names ?? []).joined()).contains(q) }
     }
 
     var body: some View {
@@ -292,21 +320,10 @@ struct StatusPill: View {
     }
 }
 
-struct FavoritesView: View {
-    @EnvironmentObject var library: Library
-    var body: some View {
-        let list = library.songs.filter { library.favorites.contains($0.id) }
-        List {
-            if list.isEmpty { Text("Scorri una canzone verso destra per aggiungerla.").foregroundStyle(.secondary) }
-            ForEach(list) { SongRow(song: $0, list: list) }
-        }
-        .listStyle(.plain).glassPage().navigationTitle("Preferiti")
-    }
-}
-
 struct ToolsView: View {
     @EnvironmentObject var library: Library
     @EnvironmentObject var cloud: CloudFolder
+    @AppStorage("raggruppaVersioni") private var grouping = true
     @State private var picking = false
 
     var body: some View {
@@ -327,7 +344,9 @@ struct ToolsView: View {
                 NavigationLink("Released o Unreleased (\(library.songs.filter { $0.kind == "?" }.count))") { KindView() }
                 NavigationLink("Ascolti") { StatsView() }
                 NavigationLink("Elimina canzoni") { DeleteView() }
+                Toggle("Raggruppa le versioni", isOn: $grouping).onChange(of: grouping) { _ in library.objectWillChange.send() }
             }
+            BackupSection()
             FixesSection()
             Section {
                 ForEach(["SC", "YT", "CD", "DG", "OFF", "PERSA", "NV"], id: \.self) { c in

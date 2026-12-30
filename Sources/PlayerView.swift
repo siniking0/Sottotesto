@@ -36,6 +36,8 @@ struct PlayerView: View {
     @EnvironmentObject var theme: Theme
     @Environment(\.dismiss) private var dismiss
     @State private var editing = false
+    @State private var adding = false
+    @State private var choosing = false
     @State private var big = false
     @State private var pull: CGFloat = 0
     @State private var atTop = true
@@ -82,6 +84,8 @@ struct PlayerView: View {
         .offset(y: pull)
         .clearCover()
         .sheet(isPresented: $editing) { if let s = player.current { LyricsEditor(song: s) } }
+        .sheet(isPresented: $adding) { if let s = player.current { AddToPlaylist(song: s) } }
+        .sheet(isPresented: $choosing) { if let s = player.current { VersionsView(song: s) } }
         .fullScreenCover(isPresented: $big) { BigLyrics().tint(theme.color).preferredColorScheme(.dark) }
         .onChange(of: player.current == nil) { gone in if gone { dismiss() } }
     }
@@ -170,6 +174,9 @@ struct PlayerView: View {
             }
             Spacer(minLength: 4)
             if let s = player.current {
+                let n = library.versionCount(s)
+                if n > 1 { Button { choosing = true } label: { VersionsChip(count: n) } }
+                Button { adding = true } label: { Image(systemName: "text.badge.plus").font(.title3).frame(width: 40, height: 44) }.accessibilityLabel("Aggiungi a una playlist")
                 Button { library.toggleFavorite(s) } label: {
                     Image(systemName: library.favorites.contains(s.id) ? "heart.fill" : "heart").font(.title2).frame(width: 44, height: 44)
                 }.accessibilityLabel("Preferito")
@@ -223,11 +230,21 @@ struct CompactControls: View {
 struct CreditsView: View {
     let song: Song
     @State private var link: Link?
+    @State private var producer: Producer?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Crediti").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-            row("Prodotta da", song.prod)
+            if let p = song.prod {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Prodotta da").font(.caption).foregroundStyle(.secondary)
+                    ForEach(ProducerView.split(p), id: \.self) { n in
+                        Button { producer = Producer(name: n) } label: {
+                            HStack(spacing: 6) { Text(n); Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary) }.frame(minHeight: 36).contentShape(Rectangle())
+                        }.buttonStyle(.plain).accessibilityHint("Mostra le sue canzoni")
+                    }
+                }
+            } else { row("Prodotta da", nil) }
             row("Scritta da", song.writers?.joined(separator: ", "))
             if song.writers == nil, let w = song.outWriters { row("Autori della versione uscita", w.joined(separator: ", ")) }
             if let d = song.made { row(song.released == true ? "Uscita" : "Creata", d) }
@@ -240,6 +257,7 @@ struct CreditsView: View {
         .padding(20)
         .background(Color.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
         .sheet(item: $link) { SafariPage(url: $0.url).ignoresSafeArea() }
+        .sheet(item: $producer) { ProducerView(name: $0.name) }
     }
 
     private func row(_ t: String, _ v: String?) -> some View {

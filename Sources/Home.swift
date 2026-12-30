@@ -111,6 +111,7 @@ struct HomeView: View {
                 }
             }
         }
+        DiscoverButton()
     }
 
     private func head(_ t: String) -> some View { Text(t).font(.title3.bold()).padding(.horizontal, 16) }

@@ -37,6 +37,13 @@ final class Theme: ObservableObject {
         hex = Theme.accent(base)
     }
 
+    func reload() {
+        let d = UserDefaults.standard
+        era = d.string(forKey: "coloreEra") ?? ""
+        eraHex = d.string(forKey: "coloreEraBase") ?? ""
+        hex = d.string(forKey: "colore") ?? "30D158"
+    }
+
     func useSong() {
         guard byEra else { return }
         let d = UserDefaults.standard

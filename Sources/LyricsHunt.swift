@@ -40,6 +40,9 @@ final class LyricsHunt: ObservableObject {
         start(library)
     }
 
+    /// Si ferma un momento, senza ricordarselo.
+    func pause() { task?.cancel() }
+
     func stop() { UserDefaults.standard.set(true, forKey: "testiFermi"); task?.cancel() }
 
     private func work(_ list: [Song], _ library: Library) async {

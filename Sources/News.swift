@@ -89,11 +89,11 @@ struct NewsView: View {
     var body: some View {
         List {
             Group {
-                Picker("Sezione", selection: $tab) { Text("Canzoni").tag(0); Text("Notizie").tag(1) }.pickerStyle(.segmented)
+                Picker("Sezione", selection: $tab) { Text("Canzoni").tag(0); Text("Notizie").tag(1); Text("Accadde oggi").tag(2) }.pickerStyle(.segmented)
                 if !news.note.isEmpty { Text(news.note).font(.footnote).foregroundStyle(.orange) }
             }
             .listRowBackground(Color.clear).listRowSeparator(.hidden)
-            if tab == 0 { songs } else { posts }
+            if tab == 0 { songs } else if tab == 1 { posts } else { TodayView() }
         }
         .listStyle(.plain)
         .glassPage()

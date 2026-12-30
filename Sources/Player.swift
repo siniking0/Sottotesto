@@ -50,7 +50,20 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         nc.addObserver(self, selector: #selector(routeChanged(_:)), name: AVAudioSession.routeChangeNotification, object: nil)
     }
 
-    func play(_ song: Song, in list: [Song]) {
+    /// Vero durante il viaggio nel tempo: ricorda dove sei arrivato.
+    private var journey = false
+
+    /// Cambia versione senza perdere la coda.
+    func swap(to s: Song) {
+        guard queue.indices.contains(index) else { play(s, in: [s]); return }
+        let old = queue[index].id
+        queue[index] = s
+        if let i = original.firstIndex(where: { $0.id == old }) { original[i] = s }
+        start(skipBroken: 0)
+    }
+
+    func play(_ song: Song, in list: [Song], journey: Bool = false) {
+        self.journey = journey
         original = list
         if shuffle {
             queue = [song] + list.filter { $0.id != song.id }.shuffled()
@@ -62,9 +75,9 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         start(skipBroken: 0)
     }
 
-    func playInOrder(_ song: Song, in list: [Song]) {
+    func playInOrder(_ song: Song, in list: [Song], journey: Bool = false) {
         shuffle = false
-        play(song, in: list)
+        play(song, in: list, journey: journey)
     }
 
     func shuffleAll(_ list: [Song]) {
@@ -116,6 +129,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         tick()
         remember()
         Recents.add(song.id)
+        if journey { UserDefaults.standard.set(song.id, forKey: "viaggioDa") }
         nowPlaying()
         Task { await loadExtras(song) }
     }
