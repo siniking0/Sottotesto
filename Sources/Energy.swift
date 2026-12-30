@@ -131,7 +131,7 @@ final class Energy: ObservableObject {
     private func save() { if let d = try? JSONEncoder().encode(Saved(feels: feels, bad: bad)) { try? d.write(to: Energy.file, options: .atomic) } }
 
     /// Il posto di ogni canzone rispetto alle altre della tua raccolta, da 0 a 1.
-    private struct Place { var push = 0.0, bass = 0.0, loud = 0.0, bpm = 0.0; var force: Double { 0.45 * push + 0.35 * loud + 0.2 * bpm } }
+    private struct Place { var push = 0.0, bass = 0.0, loud = 0.0, bpm = 0.0; var force: Double { 0.4 * push + 0.3 * loud + 0.3 * bpm } }
     private func places() -> [String: Place] {
         var out: [String: Place] = [:]
         func rank(_ v: (Feel) -> Double, _ to: WritableKeyPath<Place, Double>) {
@@ -142,8 +142,12 @@ final class Energy: ObservableObject {
         return out
     }
 
+    /// Sotto questo numero un confronto non vuol dire niente.
+    static let enough = 80
+
     /// Le piu' adatte tra quelle che non ci sono gia', con un po' di cambio a ogni richiesta.
     func pick(_ mood: Mood, inside: [Song], from all: [Song], families: [String: String], count: Int = 5) -> [Song] {
+        guard feels.count >= Energy.enough else { return [] }
         let p = places(), taken = Set(inside.compactMap { families[$0.id] }), ids = Set(inside.map { $0.id })
         let mine = inside.compactMap { p[Library.moveKey($0)] }
         guard mood != .alike || !mine.isEmpty else { return [] }
@@ -157,21 +161,45 @@ final class Energy: ObservableObject {
             case .alike: return 1 - (abs(x.push - m.push) + abs(x.bass - m.bass) + abs(x.loud - m.loud) + abs(x.bpm - m.bpm)) / 4
             }
         }
+        // Forti e calme non possono mai incontrarsi: si pesca solo agli estremi della raccolta.
+        func fits(_ x: Place) -> Bool {
+            switch mood {
+            case .push: return forces.above(x.force)
+            case .bass: return x.bass > 0.7
+            case .calm: return forces.below(x.force)
+            case .alike: return true
+            }
+        }
+        let forces = Edges(p.values.map { $0.force })
+        // Una su otto al massimo, cosi' restano solo quelle che c'entrano davvero.
+        let pool = max(count, min(40, p.count / 8))
         var seen = Set<String>(), best: [Song] = []
-        let ranked = all.compactMap { s in p[Library.moveKey(s)].map { (s, score($0)) } }.sorted { $0.1 > $1.1 }
+        let ranked = all.compactMap { s in p[Library.moveKey(s)].flatMap { fits($0) ? (s, score($0)) : nil } }.sorted { $0.1 > $1.1 }
         for (s, _) in ranked where !ids.contains(s.id) {
             let f = families[s.id] ?? s.id
             if taken.contains(f) || !seen.insert(f).inserted { continue }
             best.append(s)
-            if best.count == count * 6 { break }
+            if best.count == pool { break }
         }
         let chosen = Set(best.shuffled().prefix(count).map { $0.id })
         return best.filter { chosen.contains($0.id) }
     }
 
-    func words(_ s: Song) -> String {
-        guard let f = feels[Library.moveKey(s)] else { return "" }
-        return f.bpm > 0 ? "circa \(Int(f.bpm)) BPM" : ""
+    private struct Edges {
+        let low: Double, high: Double
+        init(_ v: [Double]) { let s = v.sorted(); low = s.isEmpty ? 0 : s[s.count * 3 / 10]; high = s.isEmpty ? 1 : s[min(s.count - 1, s.count * 7 / 10)] }
+        func above(_ x: Double) -> Bool { x >= high }
+        func below(_ x: Double) -> Bool { x <= low }
+    }
+
+    /// BPM e spinta da 0 a 100 rispetto alla tua raccolta, per far vedere il perche' del consiglio.
+    func words(_ songs: [Song]) -> [String: String] {
+        let p = places()
+        return Dictionary(songs.compactMap { s in
+            let k = Library.moveKey(s)
+            guard let f = feels[k], let x = p[k] else { return nil }
+            return (s.id, (f.bpm > 0 ? "\(Int(f.bpm)) BPM · " : "") + "spinta \(Int((x.force * 100).rounded()))")
+        }, uniquingKeysWith: { a, _ in a })
     }
 
     #if DEBUG
@@ -191,11 +219,29 @@ final class Energy: ObservableObject {
         guard let a = make(150, 0.8, "forte"), let b = make(96, 0.35, "media"), let c = make(0, 0, "calma"),
               let x = Feel.read(a), let y = Feel.read(b), let z = Feel.read(c) else { return "energia: ERRORE, audio non letto" }
         let ok = abs(x.bpm - 150) <= 2 && abs(y.bpm - 96) <= 2 && z.bpm == 0 && x.push > y.push && y.push > z.push && x.loud > y.loud
-            && Mood.of("Palestra") == .push && Mood.of("Notte") == .calm && Mood.of("Boh") == .alike
-        return "energia: " + (ok ? "ok" : "ERRORE") + " bpm \(Int(x.bpm)) \(Int(y.bpm)) \(Int(z.bpm))"
+            && Mood.of("Chill") == .calm && Mood.of("Palestra") == .push && Mood.of("Notte") == .calm && Mood.of("Boh") == .alike
+        // 300 canzoni finte: Palestra e Chill non devono avere niente in comune, e con poche misure non si consiglia niente.
+        let keep = feels
+        defer { feels = keep; done = keep.count }
+        let all = (0..<300).map { Song(id: "p/\($0).mp3", title: "P\($0)", artist: "", album: "", duration: 100, size: $0, modified: 0, lyrics: 0, fingerprint: "") }
+        func give(_ n: Int) { feels = [:]; for i in 0..<n { let r = Double((i * 7919) % 300) / 300; feels[Library.moveKey(all[i])] = Feel(loud: -20 + 12 * r, bass: 1 - r, push: 0.2 * r, bright: 0, bpm: 80 + 90 * r) } }
+        give(30)
+        let early = pick(.push, inside: [], from: all, families: [:]).count + pick(.calm, inside: [], from: all, families: [:]).count
+        var ups = Set<String>(), downs = Set<String>(), slow = 999.0, fast = 0.0
+        for n in [80, 150, 300] {
+            give(n)
+            for _ in 0..<15 {
+                let a = pick(.push, inside: [], from: all, families: [:]), b = pick(.calm, inside: [], from: all, families: [:])
+                if a.count != 5 || b.count != 5 { return "energia: ERRORE, consigli \(a.count) \(b.count)" }
+                ups.formUnion(a.map { $0.id }); downs.formUnion(b.map { $0.id })
+                slow = min(slow, a.compactMap { feels[Library.moveKey($0)]?.bpm }.min() ?? 0); fast = max(fast, b.compactMap { feels[Library.moveKey($0)]?.bpm }.max() ?? 999)
+            }
+        }
+        if early != 0 || !ups.isDisjoint(with: downs) || slow <= fast { return "energia: ERRORE, palestra e chill uguali \(early) \(ups.intersection(downs).count) \(slow) \(fast)" }
+        return "palestra da \(Int(slow)) BPM in su, chill fino a \(Int(fast)), in comune 0\nenergia: " + (ok ? "ok" : "ERRORE") + " bpm \(Int(x.bpm)) \(Int(y.bpm)) \(Int(z.bpm))"
     }
     /// Valori finti per la schermata di prova.
-    func sample(_ songs: [Song]) { for (i, s) in songs.enumerated() { feels[Library.moveKey(s)] = Feel(loud: Double(-20 + i % 9), bass: Double(i % 5) / 5, push: Double(i % 7) / 30, bright: 0, bpm: Double(110 + i * 4 % 50)) }; done = feels.count }
+    func sample(_ songs: [Song]) { for i in 0..<120 { feels["finta\(i)"] = Feel(loud: Double(-22 + i % 13), bass: Double(i % 9) / 9, push: Double(i % 11) / 50, bright: 0, bpm: Double(85 + i * 7 % 90)) }; for (i, s) in songs.enumerated() { feels[Library.moveKey(s)] = Feel(loud: Double(-20 + i % 9), bass: Double(i % 5) / 5, push: Double(i % 7) / 30, bright: 0, bpm: Double(110 + i * 4 % 50)) }; done = feels.count }
     #endif
 }
 
@@ -208,6 +254,9 @@ struct SuggestedSongs: View {
     let songs: [Song]
     @AppStorage private var chosen: String
     @State private var list: [Song] = []
+    @State private var why: [String: String] = [:]
+    /// Quante canzoni erano misurate quando ho scelto.
+    @State private var with = 0
 
     init(playlist: Playlists.Item, songs: [Song]) {
         self.playlist = playlist
@@ -231,10 +280,10 @@ struct SuggestedSongs: View {
             }
             .padding(.top, 14)
             if energy.working {
-                Text("Sto misurando la spinta delle canzoni: \(energy.done) di \(energy.total). Si fa una volta sola.").font(.caption).foregroundStyle(.secondary)
+                Text("Sto ascoltando la tua raccolta: \(energy.done) canzoni su \(energy.total). I consigli migliorano man mano. Si fa una volta sola.").font(.caption).foregroundStyle(.secondary)
             }
             if list.isEmpty && !energy.working {
-                Text(mood == .alike ? "Aggiungi qualche canzone, oppure scegli che aria deve avere." : "Nessuna canzone da consigliare.").font(.subheadline).foregroundStyle(.secondary)
+                Text(energy.done < Energy.enough ? "Servono almeno \(Energy.enough) canzoni nella raccolta." : mood == .alike ? "Aggiungi qualche canzone, oppure scegli che aria deve avere." : "Nessuna canzone da consigliare.").font(.subheadline).foregroundStyle(.secondary)
             }
         }
         .listRowBackground(Color.clear).listRowSeparator(.hidden)
@@ -245,7 +294,7 @@ struct SuggestedSongs: View {
                         SongThumb(song: s)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(s.title).lineLimit(1)
-                            Text([s.disc ?? s.group, energy.words(s)].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            Text([s.disc ?? s.group, why[s.id] ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                         }
                         Spacer(minLength: 4)
                     }.contentShape(Rectangle())
@@ -257,15 +306,20 @@ struct SuggestedSongs: View {
         }
         Color.clear.frame(height: 1).listRowBackground(Color.clear).listRowSeparator(.hidden)
             .onAppear { energy.start(library.songs); if list.isEmpty { again() } }
-            .onChange(of: energy.done) { n in if list.isEmpty, n >= min(60, energy.total) { again() } }
+            // Man mano che ne misura altre si rifa' la scelta, fino alla fine.
+            .onChange(of: energy.done) { n in if list.isEmpty || n >= with * 2 || (!energy.working && n > with) { again() } }
     }
 
-    private func again() { list = energy.pick(mood, inside: songs, from: library.songs, families: library.families.of) }
+    private func again() {
+        with = energy.done
+        list = energy.pick(mood, inside: songs, from: library.songs, families: library.families.of)
+        why = energy.words(list)
+    }
 
     private func add(_ s: Song) {
         if !Playlists.shared.contains(s, in: playlist.id) { Playlists.shared.toggle(s, in: playlist.id) }
         list.removeAll { $0.id == s.id }
         // Al suo posto ne arriva un'altra.
-        if let n = energy.pick(mood, inside: songs + [s] + list, from: library.songs, families: library.families.of, count: 1).first { list.append(n) }
+        if let n = energy.pick(mood, inside: songs + [s] + list, from: library.songs, families: library.families.of, count: 1).first { list.append(n); why = energy.words(list) }
     }
 }

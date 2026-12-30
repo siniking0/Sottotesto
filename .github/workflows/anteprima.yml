@@ -39,7 +39,7 @@ jobs:
           D=$(xcrun simctl get_app_container "$ID" it.sottotesto.player data)/Documents
           mkdir -p "$D"; python3 anteprima/dati.py "$D"
           xcrun simctl status_bar "$ID" override --time "9:41" --batteryState charged --batteryLevel 100 || true
-          for s in provacoda coda casuale palestra scheda; do
+          for s in provacoda palestra gestione; do
             xcrun simctl launch --terminate-running-process "$ID" it.sottotesto.player -anteprima $s
             sleep 24
             if [ $s = isola ]; then xcrun simctl launch "$ID" com.apple.Preferences; sleep 5; fi

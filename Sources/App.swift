@@ -108,6 +108,8 @@ struct RootView: View {
         .fullScreenCover(isPresented: $showPlayer) { PlayerView().tint(theme.color).preferredColorScheme(.dark) }
         .onAppear { player.shift = { [weak library = library] id in library?.fixes.songs[Fixes.key(id)]?.shift ?? 0 } }
         .onChange(of: library.fixes.v) { _ in player.reloadLyrics() }
+        // Misura la spinta delle canzoni gia' dall'apertura, con calma, cosi' le playlist sono pronte.
+        .task(id: library.songs.count) { try? await Task.sleep(nanoseconds: 8_000_000_000); if !Task.isCancelled, !library.busy, !library.songs.isEmpty { Energy.shared.start(library.songs) } }
         .onChange(of: player.current?.id) { _ in Task { await autoLyrics() } }
         // La ricerca ha trovato il testo di quella che stai ascoltando: compare subito.
         .onChange(of: library.songs.first { $0.id == player.current?.id }?.lyrics) { _ in player.reloadLyrics() }
@@ -392,7 +394,7 @@ struct ToolsView: View {
     }
 
     private var version: String {
-        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "").replacingOccurrences(of: ".0", with: "")
+        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "").replacingOccurrences(of: ".0", with: "") + " (" + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "") + ")"
     }
 
     private func row(_ t: String, _ n: Int) -> some View {
