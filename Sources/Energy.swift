@@ -71,15 +71,16 @@ struct Feel: Codable, Sendable {
 
 /// Che aria deve avere una playlist. Si capisce dal nome, oppure si sceglie.
 enum Mood: String, CaseIterable, Identifiable {
-    case push, bass, calm, alike
+    case wild, push, bass, calm, alike
     var id: String { rawValue }
-    var label: String { self == .push ? "Spinta forte" : self == .bass ? "Bassi" : self == .calm ? "Tranquille" : "Simili a queste" }
-    var icon: String { self == .push ? "bolt.fill" : self == .bass ? "speaker.wave.3.fill" : self == .calm ? "moon.fill" : "square.on.square" }
+    var label: String { self == .wild ? "Esagerate" : self == .push ? "Spinta forte" : self == .bass ? "Bassi" : self == .calm ? "Tranquille" : "Simili a queste" }
+    var icon: String { self == .wild ? "flame.fill" : self == .push ? "bolt.fill" : self == .bass ? "speaker.wave.3.fill" : self == .calm ? "moon.fill" : "square.on.square" }
 
     static func of(_ name: String) -> Mood {
         let n = TextTools.key(name)
         func has(_ w: [String]) -> Bool { w.contains { n.contains($0) } }
-        if has(["palestra", "gym", "workout", "allenamento", "allena", "corsa", "correre", "running", "energia", "carica", "festa", "party", "rage", "hype", "spinta", "pesi", "boxe"]) { return .push }
+        if has(["esagerat", "rage", "mosh", "massimo", "devast", "follia", "pazz", "cattiv"]) { return .wild }
+        if has(["palestra", "gym", "workout", "allenamento", "allena", "corsa", "correre", "running", "energia", "carica", "festa", "party", "hype", "spinta", "pesi", "boxe"]) { return .push }
         if has(["macchina", "auto", "guida", "drive", "bassi", "bass", "cassa", "viaggio"]) { return .bass }
         if has(["relax", "calma", "notte", "night", "sonno", "dormire", "chill", "studio", "studiare", "triste", "sad", "pioggia", "tranquill"]) { return .calm }
         return .alike
@@ -140,12 +141,29 @@ final class Energy: ObservableObject {
 
     func has(_ m: Mood, _ s: Song) -> Bool { marks[Library.moveKey(s)]?.contains(m.rawValue) ?? false }
 
+    /// Cosa ne dicono i fan: titoli per tipo, dall'elenco online. Qui dentro come chiavi dei file.
+    private var said: [Mood: Set<String>] = [:]
+    private var saidFor = ""
+    private func crowd(_ k: String, _ m: Mood) -> Bool { said[m]?.contains(k) ?? false }
+
+    func know(_ songs: [Song], _ aria: [String: [String]]?) {
+        let stamp = "\(songs.count)|\(aria?.values.map { $0.count }.reduce(0, +) ?? 0)"
+        guard stamp != saidFor else { return }
+        saidFor = stamp
+        said = [:]
+        for (m, titles) in aria ?? [:] {
+            guard let mood = Mood(rawValue: m) else { continue }
+            let t = Set(titles.map { Families.key($0) }).subtracting([""])
+            said[mood] = Set(songs.filter { t.contains(Families.key($0.title)) || t.contains(Families.key($0.names?.first ?? "")) }.map { Library.moveKey($0) })
+        }
+    }
+
     /// Spinta e tranquilla si escludono; i bassi stanno con tutte e due.
     func mark(_ m: Mood, _ s: Song) {
         let k = Library.moveKey(s)
         var l = marks[k] ?? []
         if l.contains(m.rawValue) { l.removeAll { $0 == m.rawValue } } else {
-            if m != .bass { l.removeAll { $0 == Mood.push.rawValue || $0 == Mood.calm.rawValue } }
+            if m != .bass { l.removeAll { ["push", "calm", "wild"].contains($0) } }
             l.removeAll { $0 == "no-" + m.rawValue }
             l.append(m.rawValue)
         }
@@ -178,14 +196,19 @@ final class Energy: ObservableObject {
         rank(feels.map { ($0.key, $0.value.push) }, \.push); rank(feels.map { ($0.key, $0.value.bass) }, \.bass)
         rank(feels.map { ($0.key, $0.value.loud) }, \.loud); rank(feels.map { ($0.key, $0.value.bpm) }, \.bpm)
         rank(feels.map { ($0.key, $0.value.bright) }, \.bright)
+        // Prima i fan (elenco online), poi i tuoi segni, che valgono quattro volte tanto. Se non sei d'accordo vinci tu.
         // Di partenza contano soprattutto volume e quanto graffia: i BPM da soli ingannano, la trap a 140 puo' suonare lenta.
-        var strong: [([Double], Double)] = [], low: [([Double], Double)] = []
+        var strong: [([Double], Double, Double)] = [], low: [([Double], Double, Double)] = []
+        for (k, x) in out where marks[k] == nil {
+            if let y = crowd(k, .wild) ? 0.5 : crowd(k, .push) ? 0.35 : crowd(k, .calm) ? -0.45 : nil as Double? { strong.append((x.row, y, 1)) }
+            if crowd(k, .bass) { low.append((x.row, 0.45, 1)) } else if crowd(k, .calm) { low.append((x.row, -0.1, 0.5)) }
+        }
         for (k, l) in marks {
             guard let r = out[k]?.row else { continue }
-            if l.contains("push") || l.contains("no-calm") { strong.append((r, 0.45)) }
-            if l.contains("calm") || l.contains("no-push") { strong.append((r, -0.45)) }
-            if l.contains("bass") { low.append((r, 0.45)) }
-            if l.contains("no-bass") { low.append((r, -0.45)) }
+            if l.contains("wild") { strong.append((r, 0.5, 4)) } else if l.contains("push") || l.contains("no-calm") { strong.append((r, 0.4, 4)) }
+            if l.contains("calm") || l.contains("no-push") { strong.append((r, -0.45, 4)) }
+            if l.contains("bass") { low.append((r, 0.45, 4)) }
+            if l.contains("no-bass") { low.append((r, -0.45, 4)) }
         }
         let a = Energy.learn([0.15, 0, 0.45, 0.15, 0.25, 0], strong), b = Energy.learn([0.1, 0.75, 0.15, 0, 0, 0], low)
         func dot(_ x: [Double], _ y: [Double]) -> Double { zip(x, y).reduce(0) { $0 + $1.0 * $1.1 } }
@@ -193,20 +216,20 @@ final class Energy: ObservableObject {
         rank(out.map { ($0.key, dot($0.value.row, b)) }, \.deep)
         // Quelle segnate da te non si discutono.
         for (k, l) in marks where out[k] != nil {
-            if l.contains("push") { out[k]?.force = 1 } else if l.contains("calm") { out[k]?.force = 0 }
+            if l.contains("wild") { out[k]?.force = 1 } else if l.contains("push") { out[k]?.force = max(0.85, out[k]?.force ?? 0) } else if l.contains("calm") { out[k]?.force = 0 }
             if l.contains("bass") { out[k]?.deep = 1 }
         }
         return out
     }
 
     /// Sposta i pesi di partenza quel che basta per dare ragione ai tuoi esempi.
-    private static func learn(_ start: [Double], _ seen: [([Double], Double)]) -> [Double] {
+    private static func learn(_ start: [Double], _ seen: [([Double], Double, Double)]) -> [Double] {
         guard !seen.isEmpty else { return start }
         let n = start.count
         var m = (0..<n).map { r in (0..<n).map { $0 == r ? 0.6 : 0 } + [0.0] }
-        for (z, y) in seen {
+        for (z, y, w) in seen {
             let miss = y - zip(z, start).reduce(0) { $0 + $1.0 * $1.1 }
-            for r in 0..<n { for c in 0..<n { m[r][c] += z[r] * z[c] }; m[r][n] += miss * z[r] }
+            for r in 0..<n { for c in 0..<n { m[r][c] += w * z[r] * z[c] }; m[r][n] += w * miss * z[r] }
         }
         for p in 0..<n {
             for r in 0..<n where r != p {
@@ -230,7 +253,7 @@ final class Energy: ObservableObject {
         let m = Place(push: mean(\.push), bass: mean(\.bass), loud: mean(\.loud), bpm: mean(\.bpm))
         func score(_ x: Place) -> Double {
             switch mood {
-            case .push: return x.force
+            case .push, .wild: return x.force
             case .bass: return x.deep
             case .calm: return 1 - x.force
             case .alike: return 1 - (abs(x.push - m.push) + abs(x.bass - m.bass) + abs(x.loud - m.loud) + abs(x.bpm - m.bpm)) / 4
@@ -240,16 +263,35 @@ final class Energy: ObservableObject {
         func fits(_ x: Place) -> Bool {
             switch mood {
             case .push: return forces.above(x.force)
+            case .wild: return x.force > 0.9
             case .bass: return x.deep > 0.7
             case .calm: return forces.below(x.force)
             case .alike: return true
             }
         }
         let forces = Edges(p.values.map { $0.force })
+        // Quelle indicate da te o dai fan per questo tipo entrano sempre e partono avanti; quelle indicate per il tipo opposto mai.
+        func bonus(_ k: String) -> Double? {
+            let l = marks[k] ?? []
+            let against = mood == .calm ? ["push", "wild"] : mood == .alike ? [] : ["calm"]
+            if l.contains(where: { against.contains($0) }) { return -9 }
+            if l.contains(mood.rawValue) { return 0.6 }
+            guard l.isEmpty else { return nil }
+            if mood != .bass, against.contains(where: { crowd(k, Mood(rawValue: $0) ?? .alike) }) { return -9 }
+            return crowd(k, mood) || mood == .push && crowd(k, .wild) ? 0.3 : nil
+        }
         // Una su otto al massimo, cosi' restano solo quelle che c'entrano davvero.
-        let pool = max(count, min(40, p.count / 8))
+        let pool = max(count, min(mood == .wild ? 20 : 40, p.count / (mood == .wild ? 14 : 8)))
         var seen = Set<String>(), best: [Song] = []
-        let ranked = all.compactMap { s in p[Library.moveKey(s)].flatMap { fits($0) ? (s, score($0)) : nil } }.sorted { $0.1 > $1.1 }
+        var ranked: [(Song, Double)] = []
+        for s in all {
+            let k = Library.moveKey(s)
+            guard let x = p[k] else { continue }
+            let b = bonus(k)
+            if b == -9 || (b == nil && !fits(x)) { continue }
+            ranked.append((s, score(x) + (b ?? 0)))
+        }
+        ranked.sort { $0.1 > $1.1 }
         let out = "no-" + mood.rawValue
         for (s, _) in ranked where !ids.contains(s.id) && !(marks[Library.moveKey(s)]?.contains(out) ?? false) {
             let f = families[s.id] ?? s.id
@@ -274,8 +316,9 @@ final class Energy: ObservableObject {
         return Dictionary(songs.compactMap { s in
             let k = Library.moveKey(s)
             guard let f = feels[k], let x = p[k] else { return nil }
-            let mine = has(.push, s) || has(.calm, s) || has(.bass, s)
-            return (s.id, "spinta \(Int((x.force * 100).rounded())) · bassi \(Int((x.deep * 100).rounded()))" + (mine ? " · segnata da te" : f.bpm > 0 ? " · \(Int(f.bpm)) BPM" : ""))
+            let mine = has(.push, s) || has(.calm, s) || has(.bass, s) || has(.wild, s)
+            let fans = !mine && said.values.contains { $0.contains(k) }
+            return (s.id, "spinta \(Int((x.force * 100).rounded())) · bassi \(Int((x.deep * 100).rounded()))" + (mine ? " · segnata da te" : fans ? " · detta dai fan" : f.bpm > 0 ? " · \(Int(f.bpm)) BPM" : ""))
         }, uniquingKeysWith: { a, _ in a })
     }
 
@@ -316,6 +359,9 @@ final class Energy: ObservableObject {
         }
         // Una raccolta dove la partenza sbaglia: tre esempi per tipo devono bastare a migliorare parecchio.
         let old = marks
+        let heard = said
+        defer { said = heard }
+        said = [:]
         defer { marks = old }
         marks = [:]
         feels = [:]
@@ -337,6 +383,14 @@ final class Energy: ObservableObject {
         refuse(.bass, one)
         var gone = true
         for _ in 0..<20 where pick(.bass, inside: [], from: all, families: [:]).contains(where: { $0.id == one.id }) { gone = false }
+        // I fan danno la partenza, ma se tu dici il contrario vinci tu.
+        marks = [:]
+        said = [.wild: Set(all.prefix(12).map { Library.moveKey($0) }), .calm: Set(all[20..<32].map { Library.moveKey($0) })]
+        let wild = pick(.wild, inside: [], from: all, families: [:]), calm20 = (0..<20).flatMap { _ in pick(.calm, inside: [], from: all, families: [:]) }
+        mark(.calm, all[0])
+        var mineWins = has(.calm, all[0]) && !wild.isEmpty && !calm20.contains { crowd(Library.moveKey($0), .wild) }
+        for _ in 0..<20 where pick(.wild, inside: [], from: all, families: [:]).contains(where: { $0.id == all[0].id }) { mineWins = false }
+        if !mineWins || Mood.of("Esagerate") != .wild { return "energia: ERRORE, fan" }
         if after < 85 || after <= before || !turned || !gone { return "energia: ERRORE, non impara \(before) \(after) \(turned) \(gone)" }
         if early != 0 || !ups.isDisjoint(with: downs) || slow <= fast { return "energia: ERRORE, palestra e chill uguali \(early) \(ups.intersection(downs).count) \(slow) \(fast)" }
         return "palestra da \(Int(slow)) BPM in su, chill fino a \(Int(fast)), in comune 0\nimpara: giuste \(before) su 100 prima, \(after) dopo\nenergia: " + (ok ? "ok" : "ERRORE") + " bpm \(Int(x.bpm)) \(Int(y.bpm)) \(Int(z.bpm))"
@@ -352,9 +406,9 @@ struct MarkMenu: View {
     let song: Song
     var body: some View {
         Menu {
-            ForEach([Mood.push, .calm, .bass]) { m in
+            ForEach([Mood.wild, .push, .calm, .bass]) { m in
                 Button { UISelectionFeedbackGenerator().selectionChanged(); energy.mark(m, song) } label: {
-                    Label(m == .calm ? "Tranquilla" : m == .bass ? "Bassi forti" : "Spinta forte", systemImage: energy.has(m, song) ? "checkmark" : m.icon)
+                    Label(m == .wild ? "Esagerata" : m == .calm ? "Tranquilla" : m == .bass ? "Bassi forti" : "Spinta forte", systemImage: energy.has(m, song) ? "checkmark" : m.icon)
                 }
             }
         } label: { Label("Che tipo è", systemImage: "waveform") }
@@ -436,6 +490,7 @@ struct SuggestedSongs: View {
     }
 
     private func again() {
+        energy.know(library.songs, library.fixes.aria)
         with = energy.done
         list = energy.pick(mood, inside: songs, from: library.songs, families: library.families.of)
         why = energy.words(list)
