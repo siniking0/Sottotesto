@@ -52,6 +52,16 @@ def produttori(cell):
     t = re.sub(r'\s+', ' ', cell[m.end():i - (0 if n else 1)]).strip()
     return '' if re.fullmatch(r'[?\s]*', t) else t
 
+# Solo post pubblici (video, storie, social): mai i siti dove stanno i file.
+SOCIAL = re.compile(r'https?://(?:www\.|m\.|mobile\.)?(?:youtube\.com|youtu\.be|instagram\.com|twitter\.com|x\.com|tiktok\.com|vm\.tiktok\.com|streamable\.com|twitch\.tv)/[^\s"\'<>)\]]+', re.I)
+def post(t):
+    m = SOCIAL.search(t or '')
+    return re.sub(r'^http:', 'https:', m[0].rstrip('.,;')) if m else ''
+def appunti(t):
+    t = re.sub(r'https?://\S+', '', t or '')
+    t = re.sub(r'[ \t]+', ' ', re.sub(r'\s*\n\s*', '\n', t)).strip()
+    return t if len(t) <= 420 else t[:420].rsplit(' ', 1)[0] + '…'
+
 BASE = {'2093 (P2)': '2093', '2093 (P3)': '2093', 'LYFESTYLE DIGITAL DELUXE': 'LYFESTYLE', 'ADL (Deluxe)': 'ADL'}
 def disco(era, tipo, note):
     """(disco, numero) per le tracce dei suoi dischi; altrimenti (gruppo, 0)."""
@@ -100,6 +110,7 @@ def main():
     ufficiale, conta, diversi, mancanti = {}, C.Counter(), [], []
     for z in (json.load(open('tracker/catalogo.json')) if os.path.exists('tracker/catalogo.json') else []): ufficiale.setdefault(z['k'], []).append(z)
     cat, info, dove, ignoti, trovate = [], [], [], C.Counter(), set()
+    piu = []
     lette, gid = [], dict(tabs)
     for nome in ('Unreleased', 'Released'):
         if nome not in gid: sys.exit(f'Scheda {nome} non trovata: elenco non aggiornato.')
@@ -142,9 +153,10 @@ def main():
                 if dove_sta == 'Yes' and not nel_catalogo: mancanti.append((voce['a'][0], voce['x'], voce['s'], [z['s'] for z in uguali][:3]))
             cat.append(voce); uscita.append((g(h.index('rel. era')).strip(), g(h.index('type')).strip()) if rel else ('', ''))
             info.append((date(g(ileak))[1], g(iav).strip(), g(iq).strip()))
+            piu.append((appunti(g(h.index('notes'))) if 'notes' in h else '', '' if rel else post(' '.join([g(col('link')), g(col('notes'))])), '' if rel else date(g(col('first preview')))[0]))
             dove.append(f'{FOGLIO}/edit?gid={gid[nome]}#gid={gid[nome]}&range=A{riga_n}')
     for v in da_catalogo(cat, ufficiale):
-        cat.append(v); uscita.append(('', '')); info.append((0, '', '')); dove.append(f'{FOGLIO}/edit')
+        cat.append(v); uscita.append(('', '')); info.append((0, '', '')); dove.append(f'{FOGLIO}/edit'); piu.append(('', '', ''))
     print('CATALOGO', dict(conta)); print('IN CATALOGO MA NON PER IL TRACKER', diversi); print('IN STREAMING PER IL TRACKER, NON TROVATE', len(mancanti), mancanti[:60])
     ident = lambda s: (s['k'][0], s['v'], s['e'], s['r'])
     prima, ora = C.Counter(map(ident, vecchio['songs'])), C.Counter(map(ident, cat))
@@ -204,9 +216,13 @@ def main():
         return '- ' + ' · '.join(p for p in [x['t'], ('uscita ' if x['r'] else 'creata ') + x['d'] if x['d'] else '', dur, x['av'], x['q'], 'prima: ' + x['prima'] if x.get('prima') else ''] if p)
     # Ultimi 30 giorni per la pagina Novita' dell'app. Il link porta alla riga del tracker, non al file.
     da, a = (int((oggi + D.timedelta(days=k)).strftime('%Y%m%d')) for k in (-30, 1))
-    rec = [dict(t=s['a'][0], v=s['v'], e=s['e'], s=s['s'], d=s['d'], p=s.get('p', ''), l=l, av=av, q=q, k=s['k'], u=u)
-           for s, (l, av, q), u in zip(cat, info, dove) if da <= l <= a and q.lower() != 'not available']
+    # w: il post pubblico dove si sente l'anteprima, solo per gli snippet. o: appunti. n: altri nomi. a: prima anteprima.
+    intera = lambda av: av.lower() in ('og file', 'full', 'tagged')
+    rec = [dict(t=s['a'][0], v=s['v'], e=s['e'], s=s['s'], d=s['d'], p=s.get('p', ''), l=l, av=av, q=q, k=s['k'], u=u,
+                n=s['a'][1:], o=o, a=a1, w='' if intera(av) else w)
+           for s, (l, av, q), u, (o, w, a1) in zip(cat, info, dove, piu) if da <= l <= a and q.lower() != 'not available']
     json.dump(sorted(rec, key=lambda x: -x['l']), open(RECENTI, 'w'), ensure_ascii=False, indent=0)
+    print('Anteprime con post', sum(bool(x['w']) for x in rec), 'su', sum(not intera(x['av']) for x in rec), C.Counter(re.sub(r'^https://([^/]+).*', r'\1', x['w']) for x in rec))
     print('Recenti', len(rec), 'con produttore', sum('p' in s for s in cat), 'su', len(cat), [s['p'] for s in cat if 'p' in s][5:2000:170]); print(rec[:2])
     out = ['# Novita\' dal tracker', '', f"Ultimo controllo: {oggi}. Elenco versione {vecchio['version']}, {len(cat)} voci.", '']
     limite = int((oggi - D.timedelta(days=7)).strftime('%Y%m%d')); tetto = int((oggi + D.timedelta(days=1)).strftime('%Y%m%d'))
