@@ -120,7 +120,7 @@ final class Library: ObservableObject {
                 var o = s.official
                 // Arrivata senza le sue cartelle: "01 EARNËD IT" si riconosce da numero, titolo e durata.
                 if o == nil, let cut = file.range(of: "^\\d{2} ", options: .regularExpression), let nn = Int(file[cut].dropLast()) {
-                    let name = String(file[cut.upperBound...])
+                    let name = String(file[cut.upperBound...]).replacingOccurrences(of: " \\(\\d\\)$", with: "", options: .regularExpression)
                     if let e = p.release(title: name, file: name, duration: s.duration), let d = e.x, let t = e.tr, t > 0, t % 100 == nn {
                         o = (d, t, name)
                         s.title = name
@@ -313,7 +313,8 @@ final class Library: ObservableObject {
         let parts = id.precomposedStringWithCanonicalMapping.split(separator: "/").map(String.init)
         // Il telefono puo' rinominare la cartella in "UNR Released 2".
         guard let i = parts.firstIndex(where: { $0.hasPrefix("UNR Released") }), parts.count == i + 3 else { return nil }
-        let file = (parts[i + 2] as NSString).deletingPathExtension
+        // "05 COMË N GO (2)": il numero lo aggiunge il telefono quando il nome c'e' gia'.
+        let file = (parts[i + 2] as NSString).deletingPathExtension.replacingOccurrences(of: " \\(\\d\\)$", with: "", options: .regularExpression)
         guard let r = file.range(of: "^\\d{2} ", options: .regularExpression), !["Singoli", "Collaborazioni", "SoundCloud e altro", "Da controllare"].contains(parts[i + 1]) else { return (parts[i + 1], 0, file) }
         return (parts[i + 1], Int(file[r].dropLast()) ?? 0, String(file[r.upperBound...]))
     }
