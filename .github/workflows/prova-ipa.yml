@@ -13,9 +13,9 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      RUN: '52641016729'
-      COMMIT: '59b6990'
-      V: V11.1-prova
+      RUN: '52641735594'
+      COMMIT: 'ddedc54'
+      V: V11.1-prova2
     steps:
       - run: |
           set -euo pipefail
