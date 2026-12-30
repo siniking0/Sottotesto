@@ -66,7 +66,7 @@ struct DiscoverButton: View {
     @EnvironmentObject var stats: Stats
 
     var body: some View {
-        let heard = stats.heard
+        let heard = stats.everHeard
         let fresh = library.songs.filter { !heard.contains($0.id) && $0.duration > 40 }
         if !fresh.isEmpty {
             Button { player.shuffleAll(fresh) } label: {
@@ -126,17 +126,31 @@ struct TodayView: View {
         for n in 0..<15 {
             guard let d = cal.date(byAdding: .day, value: n, to: now) else { continue }
             let c = cal.dateComponents([.year, .month, .day], from: d), code = (c.month ?? 0) * 100 + (c.day ?? 0)
-            let hits = library.periods.entries.enumerated().compactMap { i, e -> Hit? in
-                guard e.n > 10000, e.n % 10000 == code, e.n / 10000 < c.year ?? year else { return nil }
-                let mine = e.k.lazy.flatMap { own[$0] ?? [] }.filter { e.s == 0 || abs($0.duration - e.s) <= 4 }.min { abs($0.duration - e.s) < abs($1.duration - e.s) }
-                return Hit(id: i, title: (e.a.first ?? "") + (e.v.isEmpty ? "" : " [\(e.v)]"), years: (c.year ?? year) - e.n / 10000, released: e.r, era: e.e, song: mine)
-            }
-            .sorted { ($0.released ? 0 : 1, $0.years) < ($1.released ? 0 : 1, $1.years) }
+            let hits = self.hits(code, before: c.year ?? year, own)
             if !hits.isEmpty {
                 let f = DateFormatter(); f.locale = Locale(identifier: "it_IT"); f.dateFormat = "d MMMM"
                 return [Day(id: code, name: n == 0 ? "Oggi, " + f.string(from: d) : "Oggi niente. Il prossimo: " + f.string(from: d), hits: hits)]
             }
         }
         return []
+    }
+
+    private func hits(_ code: Int, before year: Int, _ own: [String: [Song]]) -> [Hit] {
+        var out: [Hit] = []
+        for (i, e) in library.periods.entries.enumerated() {
+            let y = e.n / 10000
+            guard e.n > 10000, e.n % 10000 == code, y < year else { continue }
+            var mine: Song?
+            var gap = 4.0
+            for k in e.k {
+                for s in own[k] ?? [] {
+                    let d = e.s == 0 ? 0 : abs(s.duration - e.s)
+                    if d <= gap, mine == nil || d < gap { mine = s; gap = d }
+                }
+            }
+            let title = (e.a.first ?? "") + (e.v.isEmpty ? "" : " [\(e.v)]")
+            out.append(Hit(id: i, title: title, years: year - y, released: e.r, era: e.e, song: mine))
+        }
+        return out.sorted { a, b in a.released != b.released ? a.released : a.years < b.years }
     }
 }
