@@ -38,6 +38,7 @@ struct PlayerView: View {
     @State private var editing = false
     @State private var adding = false
     @State private var choosing = false
+    @State private var queueing = false
     @State private var big = false
     @State private var pull: CGFloat = 0
     @State private var atTop = true
@@ -84,6 +85,10 @@ struct PlayerView: View {
         .offset(y: pull)
         .clearCover()
         .sheet(isPresented: $editing) { if let s = player.current { LyricsEditor(song: s) } }
+        .sheet(isPresented: $queueing) { QueueView().tint(theme.color).preferredColorScheme(.dark) }
+        #if DEBUG
+        .task { if ProcessInfo.processInfo.arguments.contains("coda") { player.toggleShuffle(); player.toggleShuffle(); for s in library.songs.suffix(3) { player.enqueue(s) }; try? await Task.sleep(nanoseconds: 1_500_000_000); queueing = true } }
+        #endif
         .sheet(isPresented: $adding) { if let s = player.current { AddToPlaylist(song: s) } }
         .sheet(isPresented: $choosing) { if let s = player.current { VersionsView(song: s) } }
         .fullScreenCover(isPresented: $big) { BigLyrics().tint(theme.color).preferredColorScheme(.dark) }
@@ -113,6 +118,17 @@ struct PlayerView: View {
             .onTapGesture { dismiss() }
             .accessibilityLabel("Chiudi il lettore").accessibilityAddTraits(.isButton)
             .accessibilityAction { dismiss() }
+            .overlay(alignment: .topTrailing) {
+                Button { queueing = true } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "list.bullet").font(.title3)
+                        if !player.waiting.isEmpty { Text("\(player.waiting.count)").font(.subheadline.weight(.semibold).monospacedDigit()) }
+                    }
+                    .foregroundStyle(.white).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                }
+                .padding(.trailing, 16)
+                .accessibilityLabel(player.waiting.isEmpty ? "Coda" : "Coda, \(player.waiting.count) canzoni")
+            }
     }
 
     private func closing(always: Bool) -> some Gesture {

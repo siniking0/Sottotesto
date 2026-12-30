@@ -281,12 +281,10 @@ struct AlbumView: View {
                     if !note.isEmpty { Text(note).font(.footnote).foregroundStyle(.orange) }
                 }
                 HStack(spacing: 12) {
-                    Button { if let f = songs.first { player.playInOrder(f, in: songs) } } label: {
+                    Button { player.playAll(songs) } label: {
                         Label("Riproduci", systemImage: "play.fill").frame(maxWidth: .infinity)
                     }
-                    Button { player.shuffleAll(songs) } label: {
-                        Label("Casuale", systemImage: "shuffle").frame(maxWidth: .infinity)
-                    }
+                    ShuffleToggle()
                 }
                 .glassButton().controlSize(.large).disabled(songs.isEmpty)
             }

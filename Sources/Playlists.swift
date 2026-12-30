@@ -101,8 +101,8 @@ struct PlaylistView: View {
         let songs = lists.songs(id, library)
         List {
             HStack(spacing: 12) {
-                Button { if let f = songs.first { player.playInOrder(f, in: songs) } } label: { Label("Riproduci", systemImage: "play.fill").frame(maxWidth: .infinity) }
-                Button { player.shuffleAll(songs) } label: { Label("Casuale", systemImage: "shuffle").frame(maxWidth: .infinity) }
+                Button { player.playAll(songs) } label: { Label("Riproduci", systemImage: "play.fill").frame(maxWidth: .infinity) }
+                ShuffleToggle()
             }
             .glassButton().controlSize(.large).disabled(songs.isEmpty)
             .listRowBackground(Color.clear).listRowSeparator(.hidden)
@@ -247,7 +247,7 @@ struct ProducerView: View {
             .navigationTitle(name).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Chiudi") { dismiss() } }
-                ToolbarItem(placement: .primaryAction) { Button { player.shuffleAll(songs) } label: { Image(systemName: "shuffle") }.disabled(songs.isEmpty).accessibilityLabel("Casuale") }
+                ToolbarItem(placement: .primaryAction) { ShuffleToggle(small: true) }
             }
         }
     }

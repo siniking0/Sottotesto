@@ -104,6 +104,7 @@ struct RootView: View {
             page { FavoritesView() }.tabItem { Label("Preferiti", systemImage: "heart") }.tag(2)
             page { ToolsView() }.tabItem { Label("Gestione", systemImage: "slider.horizontal.3") }.tag(3)
         }
+        .overlay(alignment: .top) { NoticePill() }
         .fullScreenCover(isPresented: $showPlayer) { PlayerView().tint(theme.color).preferredColorScheme(.dark) }
         .onAppear { player.shift = { [weak library = library] id in library?.fixes.songs[Fixes.key(id)]?.shift ?? 0 } }
         .onChange(of: library.fixes.v) { _ in player.reloadLyrics() }
@@ -126,7 +127,9 @@ struct RootView: View {
         for _ in 0..<60 where library.songs.isEmpty || library.busy { try? await Task.sleep(nanoseconds: 500_000_000) }
         if let s = library.songs.first(where: { $0.lyrics == 2 }) { player.play(s, in: library.songs); player.seek(13) }
         switch args[i + 1] {
-        case "player", "testo", "italiano": showPlayer = true
+        case "player", "testo", "italiano", "coda": showPlayer = true
+        case "provacoda": extra = "copia: " + (await player.selfTest(library.songs))
+        case "casuale": player.toggleShuffle(); extra = "disco"
         case "album": tab = 1; UserDefaults.standard.set(false, forKey: "sezioneAlbum")
         case "released": tab = 1; UserDefaults.standard.set(true, forKey: "sezioneAlbum"); UserDefaults.standard.set("medium", forKey: "misuraAlbum")
         case "piccoli": tab = 1; UserDefaults.standard.set("small", forKey: "misuraAlbum")
@@ -248,6 +251,7 @@ struct SongRow: View {
         }
         .glassCard()
         .contextMenu {
+            Button { player.enqueue(song) } label: { Label("Metti in coda", systemImage: "text.append") }
             Button { adding = true } label: { Label("Aggiungi a una playlist", systemImage: "text.badge.plus") }
             if song.disc != nil, song.kind != "r" { Button { library.setKind([song], "r") } label: { Label("È la versione Released", systemImage: "checkmark.seal") } }
             if let d = song.disc, song.kind != "x", library.periods.paid(d).contains(where: { t in !Set(Periods.keys(t.title)).isDisjoint(with: Periods.keys(song.title)) }) {
@@ -266,6 +270,7 @@ struct SongRow: View {
             Button { library.toggleFavorite(song) } label: {
                 Label("Preferito", systemImage: library.favorites.contains(song.id) ? "heart.slash" : "heart")
             }.tint(.pink)
+            Button { player.enqueue(song) } label: { Label("In coda", systemImage: "text.append") }.tint(.indigo)
         }
     }
 }
@@ -292,8 +297,7 @@ struct SongsView: View {
         .searchable(text: $query, prompt: "Titolo o album")
         .refreshable { await library.refresh() }
         .toolbar {
-            Button { player.shuffleAll(list) } label: { Image(systemName: "shuffle") }
-                .disabled(list.isEmpty).accessibilityLabel("Riproduci in ordine casuale")
+            ShuffleToggle(small: true)
         }
         .overlay(alignment: .top) { StatusPill() }
     }

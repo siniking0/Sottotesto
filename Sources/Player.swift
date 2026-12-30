@@ -26,6 +26,13 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     private var audio: AVAudioPlayer?
     private var queue: [Song] = []
+    /// Messe in coda da te: suonano dopo quella in corso, poi si riprende l'elenco da dove era.
+    @Published private(set) var waiting: [Song] = []
+    /// La canzone della coda che sta suonando adesso, fuori dall'elenco.
+    private var guest: Song?
+    /// Conferma breve sullo schermo.
+    @Published var notice: String?
+    private var hide: Task<Void, Never>?
     private var original: [Song] = []
     private var index = 0
     private var timer: Timer?
@@ -55,6 +62,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     /// Cambia versione senza perdere la coda.
     func swap(to s: Song) {
+        if guest != nil { guest = s; start(skipBroken: 0); return }
         guard queue.indices.contains(index) else { play(s, in: [s]); return }
         let old = queue[index].id
         queue[index] = s
@@ -64,6 +72,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     func play(_ song: Song, in list: [Song], journey: Bool = false) {
         self.journey = journey
+        guest = nil
         original = list
         if shuffle {
             queue = [song] + list.filter { $0.id != song.id }.shuffled()
@@ -80,6 +89,12 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         play(song, in: list, journey: journey)
     }
 
+    /// Tasto Riproduci: in ordine, oppure mescolate se la modalita' casuale e' accesa.
+    func playAll(_ list: [Song]) {
+        guard let first = shuffle ? list.randomElement() : list.first else { return }
+        play(first, in: list)
+    }
+
     func shuffleAll(_ list: [Song]) {
         guard let first = list.randomElement() else { return }
         shuffle = true
@@ -88,7 +103,9 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     func toggleShuffle() {
         shuffle.toggle()
-        guard let now = current else { return }
+        guard current != nil, queue.indices.contains(index) else { return }
+        // Se suona una della coda, l'elenco resta fermo alla canzone di prima.
+        let now = queue[index]
         if shuffle {
             queue = [now] + original.filter { $0.id != now.id }.shuffled()
             index = 0
@@ -98,11 +115,54 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         }
     }
 
+    // MARK: Coda
+
+    func enqueue(_ s: Song) {
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        guard current != nil else { play(s, in: [s]); return }
+        waiting.append(s)
+        remember()
+        say("In coda: " + s.title)
+    }
+
+    func moveWaiting(from: IndexSet, to: Int) { waiting.move(fromOffsets: from, toOffset: to); remember() }
+    func removeWaiting(at: IndexSet) { waiting.remove(atOffsets: at); remember() }
+    func clearWaiting() { waiting = []; remember() }
+
+    /// Quelle che vengono dopo nell'elenco.
+    var following: [Song] { index + 1 < queue.count ? Array(queue[(index + 1)...].prefix(40)) : [] }
+
+    /// Salta a una di quelle che vengono dopo. La coda resta.
+    func jump(_ n: Int) {
+        guard queue.indices.contains(index + 1 + n) else { return }
+        guest = nil
+        index += 1 + n
+        start(skipBroken: 0)
+    }
+
+    private func say(_ t: String) {
+        notice = t
+        hide?.cancel()
+        hide = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 1_800_000_000)
+            if !Task.isCancelled { self?.notice = nil }
+        }
+    }
+
+    /// Passa alla prossima: prima la coda, poi l'elenco. Falso se e' finito tutto.
+    private func step() -> Bool {
+        if !waiting.isEmpty { guest = waiting.removeFirst(); return true }
+        guard index + 1 < queue.count else { return false }
+        guest = nil
+        index += 1
+        return true
+    }
+
     func cycleRepeat() { repeatMode = Repeat(rawValue: (repeatMode.rawValue + 1) % 3) ?? .off }
 
     private func start(skipBroken: Int) {
         guard queue.indices.contains(index) else { return }
-        let song = queue[index]
+        let song = guest ?? queue[index]
         stats.close()
         audio?.stop()
         audio = nil
@@ -117,7 +177,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         } catch {
             self.error = "Non riesco ad aprire \(song.title)"
             // Un file rovinato non deve fermare la musica.
-            if skipBroken < 5, index + 1 < queue.count { index += 1; start(skipBroken: skipBroken + 1) } else { playing = false }
+            if skipBroken < 5, step() { start(skipBroken: skipBroken + 1) } else { playing = false }
             return
         }
         current = song
@@ -129,7 +189,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         tick()
         remember()
         Recents.add(song.id)
-        if journey { UserDefaults.standard.set(song.id, forKey: "viaggioDa") }
+        if journey, guest == nil { UserDefaults.standard.set(song.id, forKey: "viaggioDa") }
         nowPlaying()
         Task { await loadExtras(song) }
     }
@@ -170,7 +230,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
 
     private func remember() {
-        let part = Array(queue[index...].prefix(60))
+        guard queue.indices.contains(index) else { return }
+        let part = Array(([guest ?? queue[index]] + waiting + queue[(index + 1)...]).prefix(60))
         if let d = try? JSONEncoder().encode(part) { UserDefaults.standard.set(d, forKey: "ultimaCoda") }
     }
 
@@ -215,31 +276,36 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     func next(auto: Bool = false) {
         guard !queue.isEmpty else { return }
         if auto && repeatMode == .one { start(skipBroken: 0); return }
-        if index + 1 < queue.count { index += 1 }
-        else if repeatMode == .off && auto { seek(0); pause(); return }
-        else { index = 0 }
+        if !step() {
+            if repeatMode == .off && auto { seek(0); pause(); return }
+            guest = nil
+            index = 0
+        }
         start(skipBroken: 0)
     }
 
     func previous() {
-        if clock.time > 3 || index == 0 { seek(0); return }
-        index -= 1
+        if clock.time > 3 || (guest == nil && index == 0) { seek(0); return }
+        if guest != nil { guest = nil } else { index -= 1 }
         start(skipBroken: 0)
     }
 
     func stopIfPlaying(_ id: String) {
+        let here = queue.indices.contains(index) ? queue[index].id : nil
+        waiting.removeAll { $0.id == id }
         queue.removeAll { $0.id == id }
         original.removeAll { $0.id == id }
         if current?.id == id {
             audio?.stop()
             audio = nil
             current = nil
+            guest = nil
             playing = false
             timer?.invalidate()
             index = 0
             nowPlaying()
-        } else if let c = current {
-            index = queue.firstIndex(where: { $0.id == c.id }) ?? 0
+        } else if let here {
+            index = queue.firstIndex(where: { $0.id == here }) ?? min(index, max(0, queue.count - 1))
         }
     }
 

@@ -142,6 +142,7 @@ struct SongTile: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .contextMenu { Button { player.enqueue(song) } label: { Label("Metti in coda", systemImage: "text.append") } }
     }
 }
 
