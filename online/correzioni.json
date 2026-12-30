@@ -1,7 +1,7 @@
 {
- "v": 3,
+ "v": 4,
  "date": "30 dicembre 2026",
- "note": "Ufficiali riconosciute dal nome del file.",
+ "note": "Conteggi degli album.",
  "songs": {
   "01 admit it.m4a": {
    "kind": "r",
@@ -1266,8 +1266,8 @@
   "26 5brazy remix.m4a": {
    "kind": "r",
    "title": "5BRAZY REMIX",
-   "disc": "LYFESTYLE",
-   "track": 226
+   "disc": "Singoli",
+   "track": 0
   },
   "28 luv monëy (2).m4a": {
    "kind": "r",
@@ -1296,8 +1296,8 @@
   "5brazy remix [v3].m4a": {
    "kind": "r",
    "title": "5BRAZY REMIX",
-   "disc": "LYFESTYLE",
-   "track": 226
+   "disc": "Singoli",
+   "track": 0
   },
   "7 nightz.mp3": {
    "kind": "r",

@@ -77,6 +77,8 @@ def al_loro_posto(cat):
             if k in v['k'] and v['x'] == 'SoundCloud e altro' and not v['st']: v['x'], v['tr'] = d, n
         # La "dub" del 2021 e' una versione vecchia: nel disco normale non c'e', sta solo nella deluxe.
         if 'dub' in v['k'] and v['x'] == '2 Alivë': v['x'], v['tr'], v['st'] = 'SoundCloud e altro', 0, 'OFF'
+        # 5BRAZY REMIX e' uscita come singolo a parte: non conta nell'album.
+        if '5brazyremix' in v['k']: v['x'], v['tr'] = 'Singoli', 0
         # 2093 (P2): la deluxe uscita il giorno dopo, con due canzoni in piu'. Ha la sua voce.
         if v['x'] == '2093' and v['n'] == 20240217: v['x'], v['tr'] = '2093 (P2)', 24
 
