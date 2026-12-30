@@ -1,9 +1,10 @@
 # Novita' dal tracker
 
-Ultimo controllo: 2026-12-30. Elenco versione 12, 2944 voci.
+Ultimo controllo: 2026-12-30. Elenco versione 13, 2947 voci.
 
 ## Diventate ascoltabili negli ultimi 7 giorni
 
+- Tomorrow (We Us) · 2:40 · Snippet · High Quality
 - 1093 [V3] (2093) · creata feb 2024 · 2:36 · OG File · Lossless
 - bought the earth [V2] (2093) · creata feb 2024 · 2:58 · OG File · Lossless
 - keep pushin [V2] (2093) · creata feb 2024 · 2:46 · OG File · Lossless
@@ -15,9 +16,12 @@ Ultimo controllo: 2026-12-30. Elenco versione 12, 2944 voci.
 
 ## Cambiamenti del 2026-12-30
 
-### Voci nuove: 1
+### Voci nuove: 4
 
 - Tank2 (Alivë) · uscita 24 gen 2023 · 1:58
+- Tomorrow (We Us) · 2:40 · Snippet · High Quality
+- As We Speak (2093) · uscita 17 feb 2024 · 4:01
+- [ADL IS COMING] (DANGEROUS SUMMER) · uscita 1 ago 2025 · 2:40
 
 ### Voci cambiate: 1
 
