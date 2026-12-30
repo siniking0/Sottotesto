@@ -1,97 +1,1315 @@
 {
- "v": 2,
+ "v": 3,
  "date": "30 dicembre 2026",
  "note": "Ufficiali riconosciute dal nome del file.",
  "songs": {
-  "diëd b4 [v1].mp3": {
+  "01 admit it.m4a": {
    "kind": "r",
-   "title": "Diëd B4",
-   "disc": "Alivë",
-   "track": 3
-  },
-  "oh ex why [v1].mp3": {
-   "kind": "r",
-   "title": "Oh eX whY",
-   "disc": "Alivë",
-   "track": 4
-  },
-  "x ta c [v1].mp3": {
-   "kind": "r",
-   "title": "X ta C",
-   "disc": "Alivë",
-   "track": 7
-  },
-  "feel it (pord.2aab).mp3": {
-   "kind": "r",
-   "title": "Feel it",
-   "disc": "Alivë",
-   "track": 10
-  },
-  "balenci feet [v1].mp3": {
-   "kind": "r",
-   "title": "Balënci Feet",
-   "disc": "Alivë",
-   "track": 11
-  },
-  "twizzy [v1].mp3": {
-   "kind": "r",
-   "title": "Twizzy",
-   "disc": "Alivë",
-   "track": 15
-  },
-  "bizzy [v3].mp3": {
-   "kind": "r",
-   "title": "Bizzy",
-   "disc": "Alivë",
-   "track": 16
-  },
-  "tru 2 u [v1].mp3": {
-   "kind": "r",
-   "title": "Tru to U",
-   "disc": "Alivë",
-   "track": 19
-  },
-  "teslas & rovërs [v1].mp3": {
-   "kind": "r",
-   "title": "Tëslas & Rovers",
-   "disc": "4L",
+   "title": "Admit it",
+   "disc": "Wake Up Call",
    "track": 1
   },
-  "forëally [v1].mp3": {
+  "01 always alivë (2).m4a": {
    "kind": "r",
-   "title": "Forëally / 4Ly",
+   "title": "Always Alivë",
+   "disc": "Alivë",
+   "track": 1
+  },
+  "01 always alivë.m4a": {
+   "kind": "r",
+   "title": "Always Alivë",
+   "disc": "Alivë",
+   "track": 1
+  },
+  "01 earnëd it (2).m4a": {
+   "kind": "r",
+   "title": "EARNËD IT",
+   "disc": "COCOON",
+   "track": 1
+  },
+  "01 earnëd it.m4a": {
+   "kind": "r",
+   "title": "EARNËD IT",
+   "disc": "COCOON",
+   "track": 1
+  },
+  "01 flawlëss (2).m4a": {
+   "kind": "r",
+   "title": "Flawlëss",
+   "disc": "Lyfë",
+   "track": 1
+  },
+  "01 flawlëss.m4a": {
+   "kind": "r",
+   "title": "Flawlëss",
+   "disc": "Lyfë",
+   "track": 1
+  },
+  "01 geek timë.m4a": {
+   "kind": "r",
+   "title": "GEEK TIMË",
+   "disc": "LYFESTYLE",
+   "track": 1
+  },
+  "01 goat emoji.mp3": {
+   "kind": "r",
+   "title": "Goat Emoji",
+   "disc": "Different Creature",
+   "track": 1
+  },
+  "01 i can tell.mp3": {
+   "kind": "r",
+   "title": "I Can Tell",
+   "disc": "Deep Blue $trips",
+   "track": 1
+  },
+  "01 poppin.mp3": {
+   "kind": "r",
+   "title": "Poppin",
+   "disc": "2 Alivë",
+   "track": 1
+  },
+  "01 psycho ceo.m4a": {
+   "kind": "r",
+   "title": "Psycho CEO",
+   "disc": "2093",
+   "track": 1
+  },
+  "01 purpose general.m4a": {
+   "kind": "r",
+   "title": "Purpose General",
+   "disc": "ADL",
+   "track": 1
+  },
+  "02 convertible.mp3": {
+   "kind": "r",
+   "title": "Convertible",
+   "disc": "Different Creature",
+   "track": 2
+  },
+  "02 face the flamë (2).m4a": {
+   "kind": "r",
+   "title": "Face The Flamë",
+   "disc": "ADL",
+   "track": 2
+  },
+  "02 face the flamë.m4a": {
+   "kind": "r",
+   "title": "Face The Flamë",
+   "disc": "ADL",
+   "track": 2
+  },
+  "02 going out sad.mp3": {
+   "kind": "r",
+   "title": "Going Out Sad",
+   "disc": "Deep Blue $trips",
+   "track": 2
+  },
+  "02 in2that (2).m4a": {
+   "kind": "r",
+   "title": "IN2THAT",
+   "disc": "COCOON",
+   "track": 2
+  },
+  "02 in2that.m4a": {
+   "kind": "r",
+   "title": "IN2THAT",
+   "disc": "COCOON",
+   "track": 2
+  },
+  "02 loco.m4a": {
+   "kind": "r",
+   "title": "LOCO",
+   "disc": "DANGEROUS SUMMER",
+   "track": 2
+  },
+  "02 power trip.m4a": {
+   "kind": "r",
+   "title": "Power Trip",
+   "disc": "2093",
+   "track": 2
+  },
+  "02 sorry bout that.m4a": {
+   "kind": "r",
+   "title": "Sorry Bout That",
    "disc": "4L",
+   "track": 2
+  },
+  "02 stfu.m4a": {
+   "kind": "r",
+   "title": "STFU",
+   "disc": "LYFESTYLE",
+   "track": 2
+  },
+  "02 this is it.mp3": {
+   "kind": "r",
+   "title": "This Is It",
+   "disc": "Wake Up Call",
+   "track": 2
+  },
+  "02 time passëd (2).m4a": {
+   "kind": "r",
+   "title": "Time Passëd",
+   "disc": "Luh Leakyz Vol. 1",
+   "track": 2
+  },
+  "02 time passëd.m4a": {
+   "kind": "r",
+   "title": "Time Passëd",
+   "disc": "Luh Leakyz Vol. 1",
+   "track": 2
+  },
+  "02 tonka.m4a": {
+   "kind": "r",
+   "title": "Tonka",
+   "disc": "Alivë",
+   "track": 2
+  },
+  "02 up off x (2).m4a": {
+   "kind": "r",
+   "title": "Up off X",
+   "disc": "Lyfë",
+   "track": 2
+  },
+  "02 up off x.m4a": {
+   "kind": "r",
+   "title": "Up off X",
+   "disc": "Lyfë",
+   "track": 2
+  },
+  "03 br!nk.m4a": {
+   "kind": "r",
+   "title": "br!nk",
+   "disc": "Deep Blue $trips",
    "track": 3
   },
-  "jus wokeup [v1].mp3": {
+  "03 breathe.m4a": {
    "kind": "r",
-   "title": "Jus Wokëup",
-   "disc": "4L",
+   "title": "Breathe",
+   "disc": "2093",
+   "track": 3
+  },
+  "03 bëttr 0ff (2).m4a": {
+   "kind": "r",
+   "title": "Bëttr 0ff",
+   "disc": "AftërLyfe",
+   "track": 3
+  },
+  "03 bëttr 0ff.m4a": {
+   "kind": "r",
+   "title": "Bëttr 0ff",
+   "disc": "AftërLyfe",
+   "track": 3
+  },
+  "03 celine.m4a": {
+   "kind": "r",
+   "title": "Celine",
+   "disc": "Wake Up Call",
+   "track": 3
+  },
+  "03 loose leaf.m4a": {
+   "kind": "r",
+   "title": "LOOSE LEAF",
+   "disc": "DANGEROUS SUMMER",
+   "track": 3
+  },
+  "03 lose control (2).m4a": {
+   "kind": "r",
+   "title": "Lose Control",
+   "disc": "ADL",
+   "track": 3
+  },
+  "03 lose control.m4a": {
+   "kind": "r",
+   "title": "Lose Control",
+   "disc": "ADL",
+   "track": 3
+  },
+  "03 miss my dawg.m4a": {
+   "kind": "r",
+   "title": "MISS MY DAWG",
+   "disc": "COCOON",
+   "track": 3
+  },
+  "03 out thë way (2).m4a": {
+   "kind": "r",
+   "title": "Out thë way",
+   "disc": "Lyfë",
+   "track": 3
+  },
+  "03 out thë way.m4a": {
+   "kind": "r",
+   "title": "Out thë way",
+   "disc": "Lyfë",
+   "track": 3
+  },
+  "03 they tell më.m4a": {
+   "kind": "r",
+   "title": "THEY TELL MË",
+   "disc": "LYFESTYLE",
+   "track": 3
+  },
+  "04 can't think.mp3": {
+   "kind": "r",
+   "title": "Can't Think",
+   "disc": "Different Creature",
    "track": 4
   },
-  "chanëlly [v1].mp3": {
+  "04 griddlë (2).m4a": {
    "kind": "r",
-   "title": "Chanëlly",
+   "title": "Griddlë",
+   "disc": "ADL",
+   "track": 4
+  },
+  "04 griddlë.m4a": {
+   "kind": "r",
+   "title": "Griddlë",
+   "disc": "ADL",
+   "track": 4
+  },
+  "04 heard of më.m4a": {
+   "kind": "r",
+   "title": "HEARD OF MË",
+   "disc": "LYFESTYLE",
+   "track": 4
+  },
+  "04 luh birk (2).m4a": {
+   "kind": "r",
+   "title": "LUH BIRK",
+   "disc": "COCOON",
+   "track": 4
+  },
+  "04 luh birk.m4a": {
+   "kind": "r",
+   "title": "LUH BIRK",
+   "disc": "COCOON",
+   "track": 4
+  },
+  "04 morë.m4a": {
+   "kind": "r",
+   "title": "Morë",
+   "disc": "2093",
+   "track": 4
+  },
+  "04 oh i did.m4a": {
+   "kind": "r",
+   "title": "OH I DID",
+   "disc": "DANGEROUS SUMMER",
+   "track": 4
+  },
+  "04 tonka 2 (2).m4a": {
+   "kind": "r",
+   "title": "Tonka 2",
+   "disc": "Trëndi",
+   "track": 4
+  },
+  "04 tonka 2.m4a": {
+   "kind": "r",
+   "title": "Tonka 2",
+   "disc": "Trëndi",
+   "track": 4
+  },
+  "05 bought the earth.m4a": {
+   "kind": "r",
+   "title": "Bought The Earth",
+   "disc": "2093",
+   "track": 5
+  },
+  "05 bäk 2 bed.m4a": {
+   "kind": "r",
+   "title": "Bäk 2 BED",
+   "disc": "Alivë",
+   "track": 5
+  },
+  "05 comë n go (2).m4a": {
+   "kind": "r",
+   "title": "COMË N GO",
+   "disc": "DANGEROUS SUMMER",
+   "track": 5
+  },
+  "05 goin back 2 ella.m4a": {
+   "kind": "r",
+   "title": "Goin Back 2 Ella",
    "disc": "4L",
+   "track": 5
+  },
+  "05 got it all (2).m4a": {
+   "kind": "r",
+   "title": "Got it all",
+   "disc": "Lyfë",
+   "track": 5
+  },
+  "05 got it all.m4a": {
+   "kind": "r",
+   "title": "Got it all",
+   "disc": "Lyfë",
+   "track": 5
+  },
+  "05 holy watër (2).m4a": {
+   "kind": "r",
+   "title": "HOLY WATËR",
+   "disc": "COCOON",
+   "track": 5
+  },
+  "05 holy watër.m4a": {
+   "kind": "r",
+   "title": "HOLY WATËR",
+   "disc": "COCOON",
+   "track": 5
+  },
+  "05 impatient.m4a": {
+   "kind": "r",
+   "title": "Impatient",
+   "disc": "Wake Up Call",
+   "track": 5
+  },
+  "05 speedball.m4a": {
+   "kind": "r",
+   "title": "SPEEDBALL",
+   "disc": "LYFESTYLE",
+   "track": 5
+  },
+  "05 stayëd tha same (2).m4a": {
+   "kind": "r",
+   "title": "Stayëd tha same",
+   "disc": "Up 2 Më",
+   "track": 5
+  },
+  "05 stayëd tha same.m4a": {
+   "kind": "r",
+   "title": "Stayëd tha same",
+   "disc": "Up 2 Më",
+   "track": 5
+  },
+  "05 what i want (2).m4a": {
+   "kind": "r",
+   "title": "What I Want",
+   "disc": "ADL",
+   "track": 5
+  },
+  "05 what i want.m4a": {
+   "kind": "r",
+   "title": "What I Want",
+   "disc": "ADL",
+   "track": 5
+  },
+  "05 when tha world ends (2).m4a": {
+   "kind": "r",
+   "title": "When tha World Ends",
+   "disc": "Luh Leakyz Vol. 1",
+   "track": 5
+  },
+  "05 when tha world ends.m4a": {
+   "kind": "r",
+   "title": "When tha World Ends",
+   "disc": "Luh Leakyz Vol. 1",
+   "track": 5
+  },
+  "06 [adl is coming] (2).m4a": {
+   "kind": "r",
+   "title": "[ADL IS COMING]",
+   "disc": "DANGEROUS SUMMER",
+   "track": 6
+  },
+  "06 [adl is coming].m4a": {
+   "kind": "r",
+   "title": "[ADL IS COMING]",
+   "disc": "DANGEROUS SUMMER",
+   "track": 6
+  },
+  "06 can't stop it.m4a": {
+   "kind": "r",
+   "title": "Can't stop it",
+   "disc": "Lyfë",
+   "track": 6
+  },
+  "06 cocoon (2).m4a": {
+   "kind": "r",
+   "title": "COCOON",
+   "disc": "COCOON",
+   "track": 6
+  },
+  "06 cocoon.m4a": {
+   "kind": "r",
+   "title": "COCOON",
+   "disc": "COCOON",
+   "track": 6
+  },
+  "06 liv likë dis (2).m4a": {
+   "kind": "r",
+   "title": "Liv Likë Dis",
+   "disc": "ADL",
+   "track": 6
+  },
+  "06 liv likë dis.m4a": {
+   "kind": "r",
+   "title": "Liv Likë Dis",
+   "disc": "ADL",
+   "track": 6
+  },
+  "06 marching.m4a": {
+   "kind": "r",
+   "title": "MARCHING",
+   "disc": "Luh Leakyz Vol. 1",
+   "track": 6
+  },
+  "06 nothing changë.m4a": {
+   "kind": "r",
+   "title": "Nothing Changë",
+   "disc": "2093",
+   "track": 6
+  },
+  "06 pilot.m4a": {
+   "kind": "r",
+   "title": "Pilot",
+   "disc": "Wake Up Call",
+   "track": 6
+  },
+  "06 rackz got më (2).m4a": {
+   "kind": "r",
+   "title": "Rackz got më",
+   "disc": "2 Alivë",
+   "track": 6
+  },
+  "06 rackz got më.m4a": {
+   "kind": "r",
+   "title": "Rackz got më",
+   "disc": "2 Alivë",
+   "track": 6
+  },
+  "06 trëndy.m4a": {
+   "kind": "r",
+   "title": "Trëndy",
+   "disc": "Alivë",
+   "track": 6
+  },
+  "06 u dont know lyfe.m4a": {
+   "kind": "r",
+   "title": "U DONT KNOW LYFE",
+   "disc": "LYFESTYLE",
+   "track": 6
+  },
+  "06 wtf.m4a": {
+   "kind": "r",
+   "title": "WTF",
+   "disc": "4L",
+   "track": 6
+  },
+  "07 how i eat.m4a": {
+   "kind": "r",
+   "title": "How I Eat",
+   "disc": "Different Creature",
    "track": 7
   },
-  "right side [v1].mp3": {
+  "07 orchestratë.m4a": {
    "kind": "r",
-   "title": "Off Tha Lot",
-   "disc": "4L",
+   "title": "ORCHESTRATË",
+   "disc": "LYFESTYLE",
+   "track": 7
+  },
+  "07 sklub.m4a": {
+   "kind": "r",
+   "title": "SKLUB",
+   "disc": "Luh Leakyz Vol. 1",
+   "track": 7
+  },
+  "07 stay up.m4a": {
+   "kind": "r",
+   "title": "Stay Up",
+   "disc": "Wake Up Call",
+   "track": 7
+  },
+  "07 tallër (2).m4a": {
+   "kind": "r",
+   "title": "Tallër",
+   "disc": "ADL",
+   "track": 7
+  },
+  "07 tallër.m4a": {
+   "kind": "r",
+   "title": "Tallër",
+   "disc": "ADL",
+   "track": 7
+  },
+  "07 tënnis (2).m4a": {
+   "kind": "r",
+   "title": "TËNNIS",
+   "disc": "COCOON",
+   "track": 7
+  },
+  "07 tënnis.m4a": {
+   "kind": "r",
+   "title": "TËNNIS",
+   "disc": "COCOON",
+   "track": 7
+  },
+  "07 u should know.m4a": {
+   "kind": "r",
+   "title": "U Should Know",
+   "disc": "2093",
+   "track": 7
+  },
+  "08 bë quiet (2).m4a": {
+   "kind": "r",
+   "title": "BË QUIET",
+   "disc": "LYFESTYLE",
    "track": 8
   },
-  "big stonez [v1].mp3": {
+  "08 liftëd.m4a": {
    "kind": "r",
-   "title": "Big Stonëz",
-   "disc": "4L",
+   "title": "Liftëd",
+   "disc": "Alivë",
+   "track": 8
+  },
+  "08 lyfestylë.m4a": {
+   "kind": "r",
+   "title": "Lyfestylë",
+   "disc": "2093",
+   "track": 8
+  },
+  "08 m.f.u.m4a": {
+   "kind": "r",
+   "title": "M.F.U.",
+   "disc": "DANGEROUS SUMMER",
+   "track": 8
+  },
+  "08 my way (2).m4a": {
+   "kind": "r",
+   "title": "My Way",
+   "disc": "ADL",
+   "track": 8
+  },
+  "08 my way.m4a": {
+   "kind": "r",
+   "title": "My Way",
+   "disc": "ADL",
+   "track": 8
+  },
+  "08 talk (2).m4a": {
+   "kind": "r",
+   "title": "Talk",
+   "disc": "Lyfë",
+   "track": 8
+  },
+  "08 talk.m4a": {
+   "kind": "r",
+   "title": "Talk",
+   "disc": "Lyfë",
+   "track": 8
+  },
+  "09 2tone.m4a": {
+   "kind": "r",
+   "title": "2TONE",
+   "disc": "DANGEROUS SUMMER",
    "track": 9
   },
-  "provë sum [v1].mp3": {
+  "09 comë on (2).m4a": {
    "kind": "r",
-   "title": "Provë sum",
+   "title": "Comë on",
+   "disc": "Lyfë",
+   "track": 9
+  },
+  "09 comë on.m4a": {
+   "kind": "r",
+   "title": "Comë on",
+   "disc": "Lyfë",
+   "track": 9
+  },
+  "09 iluv.m4a": {
+   "kind": "r",
+   "title": "ILUV",
+   "disc": "2093",
+   "track": 9
+  },
+  "09 jus bëtter (2).m4a": {
+   "kind": "r",
+   "title": "Jus bëtter",
+   "disc": "2 Alivë",
+   "track": 9
+  },
+  "09 jus bëtter.m4a": {
+   "kind": "r",
+   "title": "Jus bëtter",
+   "disc": "2 Alivë",
+   "track": 9
+  },
+  "09 let king tonka talk (2).m4a": {
+   "kind": "r",
+   "title": "Let King Tonka Talk",
+   "disc": "ADL",
+   "track": 9
+  },
+  "09 let king tonka talk.m4a": {
+   "kind": "r",
+   "title": "Let King Tonka Talk",
+   "disc": "ADL",
+   "track": 9
+  },
+  "09 the costës (2).m4a": {
+   "kind": "r",
+   "title": "THE COSTËS",
+   "disc": "LYFESTYLE",
+   "track": 9
+  },
+  "09 the costës.m4a": {
+   "kind": "r",
+   "title": "THE COSTËS",
+   "disc": "LYFESTYLE",
+   "track": 9
+  },
+  "09 wavëy krazy.m4a": {
+   "kind": "r",
+   "title": "Wavëy Krazy",
+   "disc": "Alivë",
+   "track": 9
+  },
+  "10 dangerous house (2).m4a": {
+   "kind": "r",
+   "title": "Dangerous House",
+   "disc": "ADL",
+   "track": 10
+  },
+  "10 fly nitë (2).m4a": {
+   "kind": "r",
+   "title": "FLY NITË",
+   "disc": "DANGEROUS SUMMER",
+   "track": 10
+  },
+  "10 go2work (2).m4a": {
+   "kind": "r",
+   "title": "GO2WORK",
+   "disc": "LYFESTYLE",
+   "track": 10
+  },
+  "10 go2work.m4a": {
+   "kind": "r",
+   "title": "GO2WORK",
+   "disc": "LYFESTYLE",
+   "track": 10
+  },
+  "10 systëm (2).m4a": {
+   "kind": "r",
+   "title": "Systëm",
+   "disc": "Lyfë",
+   "track": 10
+  },
+  "10 systëm.m4a": {
+   "kind": "r",
+   "title": "Systëm",
+   "disc": "Lyfë",
+   "track": 10
+  },
+  "10 talk 2 god.m4a": {
+   "kind": "r",
+   "title": "Talk 2 God",
    "disc": "4L",
+   "track": 10
+  },
+  "10 tell më.m4a": {
+   "kind": "r",
+   "title": "Tell më",
+   "disc": "2093",
+   "track": 10
+  },
+  "10 ya ya (2).m4a": {
+   "kind": "r",
+   "title": "Ya Ya",
+   "disc": "Up 2 Më",
+   "track": 10
+  },
+  "10 ya ya.m4a": {
+   "kind": "r",
+   "title": "Ya Ya",
+   "disc": "Up 2 Më",
+   "track": 10
+  },
+  "11 gone 4 a min.m4a": {
+   "kind": "r",
+   "title": "GONE 4 A MIN",
+   "disc": "LYFESTYLE",
    "track": 11
+  },
+  "11 growing pains.m4a": {
+   "kind": "r",
+   "title": "GROWING PAINS",
+   "disc": "DANGEROUS SUMMER",
+   "track": 11
+  },
+  "11 heliman.m4a": {
+   "kind": "r",
+   "title": "HeliMAn",
+   "disc": "Luh Leakyz Vol. 1",
+   "track": 11
+  },
+  "11 holy 1.m4a": {
+   "kind": "r",
+   "title": "Holy 1",
+   "disc": "Lyfë",
+   "track": 11
+  },
+  "11 how it go (2).m4a": {
+   "kind": "r",
+   "title": "How it go",
+   "disc": "AftërLyfe",
+   "track": 11
+  },
+  "11 how it go.m4a": {
+   "kind": "r",
+   "title": "How it go",
+   "disc": "AftërLyfe",
+   "track": 11
+  },
+  "11 no more ghosts (2).m4a": {
+   "kind": "r",
+   "title": "NO MORE GHOSTS",
+   "disc": "ADL",
+   "track": 11
+  },
+  "11 no more ghosts.m4a": {
+   "kind": "r",
+   "title": "NO MORE GHOSTS",
+   "disc": "ADL",
+   "track": 11
+  },
+  "11 shade.m4a": {
+   "kind": "r",
+   "title": "Shade",
+   "disc": "2093",
+   "track": 11
+  },
+  "11 u could tëll (2).m4a": {
+   "kind": "r",
+   "title": "U could tëll",
+   "disc": "Up 2 Më",
+   "track": 11
+  },
+  "11 u could tëll.m4a": {
+   "kind": "r",
+   "title": "U could tëll",
+   "disc": "Up 2 Më",
+   "track": 11
+  },
+  "12 countup.m4a": {
+   "kind": "r",
+   "title": "Countup",
+   "disc": "Luh Leakyz Vol. 1",
+   "track": 12
+  },
+  "12 forever again.m4a": {
+   "kind": "r",
+   "title": "FOREVER AGAIN",
+   "disc": "LYFESTYLE",
+   "track": 12
+  },
+  "12 keep pushin.m4a": {
+   "kind": "r",
+   "title": "Keep Pushin",
+   "disc": "2093",
+   "track": 12
+  },
+  "12 killin ëm.m4a": {
+   "kind": "r",
+   "title": "Killin ëm",
+   "disc": "Lyfë",
+   "track": 12
+  },
+  "12 sidëwayz.m4a": {
+   "kind": "r",
+   "title": "Sidëwayz",
+   "disc": "4L",
+   "track": 12
+  },
+  "12 supër test.m4a": {
+   "kind": "r",
+   "title": "Supër Test",
+   "disc": "Alivë",
+   "track": 12
+  },
+  "13 geek luv (2).m4a": {
+   "kind": "r",
+   "title": "Geek Luv",
+   "disc": "ADL",
+   "track": 113
+  },
+  "13 geek luv.m4a": {
+   "kind": "r",
+   "title": "Geek Luv",
+   "disc": "ADL",
+   "track": 113
+  },
+  "13 martian (2).m4a": {
+   "kind": "r",
+   "title": "Martian",
+   "disc": "Luh Leakyz Vol. 1",
+   "track": 13
+  },
+  "13 martian.m4a": {
+   "kind": "r",
+   "title": "Martian",
+   "disc": "Luh Leakyz Vol. 1",
+   "track": 13
+  },
+  "13 never quit.m4a": {
+   "kind": "r",
+   "title": "Never quit",
+   "disc": "2093 (P2)",
+   "track": 24
+  },
+  "13 on 1.m4a": {
+   "kind": "r",
+   "title": "ON 1",
+   "disc": "LYFESTYLE",
+   "track": 13
+  },
+  "13 riot & set it off.m4a": {
+   "kind": "r",
+   "title": "Riot & Set it off",
+   "disc": "2093",
+   "track": 13
+  },
+  "13 swërve.m4a": {
+   "kind": "r",
+   "title": "Swërve",
+   "disc": "Alivë",
+   "track": 13
+  },
+  "14 flytroop (2).m4a": {
+   "kind": "r",
+   "title": "FLYTROOP",
+   "disc": "LYFESTYLE",
+   "track": 14
+  },
+  "14 flytroop.m4a": {
+   "kind": "r",
+   "title": "FLYTROOP",
+   "disc": "LYFESTYLE",
+   "track": 14
+  },
+  "14 naked (2).m4a": {
+   "kind": "r",
+   "title": "Naked",
+   "disc": "ADL",
+   "track": 114
+  },
+  "14 naked.m4a": {
+   "kind": "r",
+   "title": "Naked",
+   "disc": "ADL",
+   "track": 114
+  },
+  "14 narcoticz (2).m4a": {
+   "kind": "r",
+   "title": "Narcoticz",
+   "disc": "2 Alivë",
+   "track": 14
+  },
+  "14 narcoticz.m4a": {
+   "kind": "r",
+   "title": "Narcoticz",
+   "disc": "2 Alivë",
+   "track": 14
+  },
+  "14 team ceo.m4a": {
+   "kind": "r",
+   "title": "Team ceo",
+   "disc": "2093",
+   "track": 14
+  },
+  "14 war 1 (2).m4a": {
+   "kind": "r",
+   "title": "WAR 1",
+   "disc": "Alivë",
+   "track": 14
+  },
+  "14 war 1.m4a": {
+   "kind": "r",
+   "title": "WAR 1",
+   "disc": "Alivë",
+   "track": 14
+  },
+  "15 2093.m4a": {
+   "kind": "r",
+   "title": "2093",
+   "disc": "2093",
+   "track": 15
+  },
+  "15 call më (2).m4a": {
+   "kind": "r",
+   "title": "Call më",
+   "disc": "2 Alivë",
+   "track": 15
+  },
+  "15 call më.m4a": {
+   "kind": "r",
+   "title": "Call më",
+   "disc": "2 Alivë",
+   "track": 15
+  },
+  "15 eliminatë.m4a": {
+   "kind": "r",
+   "title": "ELIMINATË",
+   "disc": "LYFESTYLE",
+   "track": 15
+  },
+  "15 went wrong (2).m4a": {
+   "kind": "r",
+   "title": "Went Wrong",
+   "disc": "ADL",
+   "track": 115
+  },
+  "15 went wrong.m4a": {
+   "kind": "r",
+   "title": "Went Wrong",
+   "disc": "ADL",
+   "track": 115
+  },
+  "16 hëavyweight.m4a": {
+   "kind": "r",
+   "title": "Hëavyweight",
+   "disc": "AftërLyfe",
+   "track": 16
+  },
+  "16 kant dië.mp3": {
+   "kind": "r",
+   "title": "Kant dië",
+   "disc": "2 Alivë",
+   "track": 16
+  },
+  "16 lying 5 fun.m4a": {
+   "kind": "r",
+   "title": "LYING 5 FUN",
+   "disc": "LYFESTYLE",
+   "track": 16
+  },
+  "16 real life shit (2).m4a": {
+   "kind": "r",
+   "title": "Real Life Shit",
+   "disc": "ADL",
+   "track": 116
+  },
+  "16 real life shit.m4a": {
+   "kind": "r",
+   "title": "Real Life Shit",
+   "disc": "ADL",
+   "track": 116
+  },
+  "16 stand on it.m4a": {
+   "kind": "r",
+   "title": "Stand On It",
+   "disc": "2093",
+   "track": 16
+  },
+  "17 2 up.m4a": {
+   "kind": "r",
+   "title": "2 Up",
+   "disc": "Alivë",
+   "track": 17
+  },
+  "17 familia.m4a": {
+   "kind": "r",
+   "title": "Familia",
+   "disc": "2093",
+   "track": 17
+  },
+  "17 my time (2).m4a": {
+   "kind": "r",
+   "title": "My Time",
+   "disc": "ADL",
+   "track": 117
+  },
+  "17 my time.m4a": {
+   "kind": "r",
+   "title": "My Time",
+   "disc": "ADL",
+   "track": 117
+  },
+  "17 new high.m4a": {
+   "kind": "r",
+   "title": "NEW HIGH",
+   "disc": "LYFESTYLE",
+   "track": 17
+  },
+  "17 watch (2).m4a": {
+   "kind": "r",
+   "title": "Watch",
+   "disc": "AftërLyfe",
+   "track": 17
+  },
+  "17 watch.m4a": {
+   "kind": "r",
+   "title": "Watch",
+   "disc": "AftërLyfe",
+   "track": 17
+  },
+  "18 2planës (2).m4a": {
+   "kind": "r",
+   "title": "2Planës",
+   "disc": "ADL",
+   "track": 118
+  },
+  "18 2planës.m4a": {
+   "kind": "r",
+   "title": "2Planës",
+   "disc": "ADL",
+   "track": 118
+  },
+  "18 bëd side.m4a": {
+   "kind": "r",
+   "title": "Bëd Side",
+   "disc": "4L",
+   "track": 18
+  },
+  "18 last day.m4a": {
+   "kind": "r",
+   "title": "Last Day",
+   "disc": "Alivë",
+   "track": 18
+  },
+  "18 luh m (2).m4a": {
+   "kind": "r",
+   "title": "Luh m",
+   "disc": "2 Alivë",
+   "track": 18
+  },
+  "18 luh m.m4a": {
+   "kind": "r",
+   "title": "Luh m",
+   "disc": "2 Alivë",
+   "track": 18
+  },
+  "18 mr. inbetweenit.m4a": {
+   "kind": "r",
+   "title": "Mr. Inbetweenit",
+   "disc": "2093",
+   "track": 18
+  },
+  "18 shhhh (2).m4a": {
+   "kind": "r",
+   "title": "Shhhh",
+   "disc": "AftërLyfe",
+   "track": 18
+  },
+  "18 shhhh.m4a": {
+   "kind": "r",
+   "title": "Shhhh",
+   "disc": "AftërLyfe",
+   "track": 18
+  },
+  "18 so what (2).m4a": {
+   "kind": "r",
+   "title": "SO WHAT",
+   "disc": "LYFESTYLE",
+   "track": 18
+  },
+  "18 so what.m4a": {
+   "kind": "r",
+   "title": "SO WHAT",
+   "disc": "LYFESTYLE",
+   "track": 18
+  },
+  "19 livë hi.m4a": {
+   "kind": "r",
+   "title": "Livë Hi",
+   "disc": "4L",
+   "track": 19
+  },
+  "19 lyfestyle.m4a": {
+   "kind": "r",
+   "title": "LYFESTYLE",
+   "disc": "LYFESTYLE",
+   "track": 19
+  },
+  "19 psychocainë.m4a": {
+   "kind": "r",
+   "title": "Psychocainë",
+   "disc": "2093",
+   "track": 19
+  },
+  "19 silk facë (2).m4a": {
+   "kind": "r",
+   "title": "Silk Facë",
+   "disc": "ADL",
+   "track": 119
+  },
+  "19 silk facë.m4a": {
+   "kind": "r",
+   "title": "Silk Facë",
+   "disc": "ADL",
+   "track": 119
+  },
+  "2 up (prod yeat).m4a": {
+   "kind": "r",
+   "title": "2 Up",
+   "disc": "Alivë",
+   "track": 17
+  },
+  "20 cöming down (2).m4a": {
+   "kind": "r",
+   "title": "Cöming Down",
+   "disc": "Alivë",
+   "track": 20
+  },
+  "20 cöming down.m4a": {
+   "kind": "r",
+   "title": "Cöming Down",
+   "disc": "Alivë",
+   "track": 20
+  },
+  "20 god talkin shhh.m4a": {
+   "kind": "r",
+   "title": "GOD TALKIN SHHH",
+   "disc": "LYFESTYLE",
+   "track": 20
+  },
+  "20 run thëy mouth.m4a": {
+   "kind": "r",
+   "title": "Run Thëy Mouth",
+   "disc": "2093",
+   "track": 20
+  },
+  "20 type monëy (2).m4a": {
+   "kind": "r",
+   "title": "Type monëy",
+   "disc": "AftërLyfe",
+   "track": 20
+  },
+  "20 type monëy.m4a": {
+   "kind": "r",
+   "title": "Type monëy",
+   "disc": "AftërLyfe",
+   "track": 20
+  },
+  "21 callin më (2).m4a": {
+   "kind": "r",
+   "title": "Callin më",
+   "disc": "Up 2 Më",
+   "track": 21
+  },
+  "21 callin më.m4a": {
+   "kind": "r",
+   "title": "Callin më",
+   "disc": "Up 2 Më",
+   "track": 21
+  },
+  "21 dëmon tied (2).m4a": {
+   "kind": "r",
+   "title": "Dëmon tied",
+   "disc": "AftërLyfe",
+   "track": 21
+  },
+  "21 dëmon tied.m4a": {
+   "kind": "r",
+   "title": "Dëmon tied",
+   "disc": "AftërLyfe",
+   "track": 21
+  },
+  "21 if we being rëal.m4a": {
+   "kind": "r",
+   "title": "If We Being Rëal",
+   "disc": "2093",
+   "track": 21
+  },
+  "21 sleeptalking.m4a": {
+   "kind": "r",
+   "title": "Sleeptalking",
+   "disc": "Alivë",
+   "track": 21
+  },
+  "21 up from here (2).m4a": {
+   "kind": "r",
+   "title": "Up From Here",
+   "disc": "ADL",
+   "track": 121
+  },
+  "21 up from here.m4a": {
+   "kind": "r",
+   "title": "Up From Here",
+   "disc": "ADL",
+   "track": 121
+  },
+  "22 1093.m4a": {
+   "kind": "r",
+   "title": "1093",
+   "disc": "2093",
+   "track": 22
+  },
+  "22 every sunday.m4a": {
+   "kind": "r",
+   "title": "Every Sunday",
+   "disc": "Alivë",
+   "track": 22
+  },
+  "22 kant rëlax (2).m4a": {
+   "kind": "r",
+   "title": "Kant rëlax",
+   "disc": "2 Alivë (Geëk Pack)",
+   "track": 22
+  },
+  "22 kant rëlax.m4a": {
+   "kind": "r",
+   "title": "Kant rëlax",
+   "disc": "2 Alivë (Geëk Pack)",
+   "track": 22
+  },
+  "25 nëw turban (2).m4a": {
+   "kind": "r",
+   "title": "Nëw turban",
+   "disc": "2 Alivë (Geëk Pack)",
+   "track": 25
+  },
+  "25 nëw turban.m4a": {
+   "kind": "r",
+   "title": "Nëw turban",
+   "disc": "2 Alivë (Geëk Pack)",
+   "track": 25
+  },
+  "26 5brazy remix.m4a": {
+   "kind": "r",
+   "title": "5BRAZY REMIX",
+   "disc": "LYFESTYLE",
+   "track": 226
+  },
+  "28 luv monëy (2).m4a": {
+   "kind": "r",
+   "title": "Luv monëy",
+   "disc": "2 Alivë (Geëk Pack)",
+   "track": 28
+  },
+  "28 luv monëy.m4a": {
+   "kind": "r",
+   "title": "Luv monëy",
+   "disc": "2 Alivë (Geëk Pack)",
+   "track": 28
+  },
+  "29 dub.m4a": {
+   "kind": "r",
+   "title": "Dub",
+   "disc": "2 Alivë (Geëk Pack)",
+   "track": 29
+  },
+  "2planës.m4a": {
+   "kind": "r",
+   "title": "2Planës",
+   "disc": "ADL",
+   "track": 118
+  },
+  "5brazy remix [v3].m4a": {
+   "kind": "r",
+   "title": "5BRAZY REMIX",
+   "disc": "LYFESTYLE",
+   "track": 226
+  },
+  "7 nightz.mp3": {
+   "kind": "r",
+   "title": "7 nightz",
+   "disc": "AftërLyfe",
+   "track": 9
+  },
+  "[adl is coming].m4a": {
+   "kind": "r",
+   "title": "[ADL IS COMING]",
+   "disc": "DANGEROUS SUMMER",
+   "track": 6
   },
   "all i see [v1].mp3": {
    "kind": "r",
@@ -99,46 +1317,394 @@
    "disc": "4L",
    "track": 13
   },
-  "swerved it [v1].mp3": {
+  "always alivë.m4a": {
    "kind": "r",
-   "title": "Swërved It",
-   "disc": "4L",
-   "track": 14
+   "title": "Always Alivë",
+   "disc": "Alivë",
+   "track": 1
   },
-  "mountain climbër [prod subzeroswiz].m4a": {
+  "as we speak [v6].m4a": {
    "kind": "r",
-   "title": "Mountain Climbërs",
-   "disc": "4L",
+   "title": "As We Speak",
+   "disc": "2093 (P2)",
+   "track": 23
+  },
+  "as we speak.m4a": {
+   "kind": "r",
+   "title": "As We Speak",
+   "disc": "2093 (P2)",
+   "track": 23
+  },
+  "back home (feat. joji).m4a": {
+   "kind": "r",
+   "title": "Back Home",
+   "disc": "ADL",
+   "track": 120
+  },
+  "back homë.mp3": {
+   "kind": "r",
+   "title": "Back homë",
+   "disc": "AftërLyfe",
+   "track": 19
+  },
+  "back up.mp3": {
+   "kind": "r",
+   "title": "Back up",
+   "disc": "AftërLyfe",
+   "track": 13
+  },
+  "bad bend _ dëmon.mp3": {
+   "kind": "r",
+   "title": "Bad bënd / DëMON",
+   "disc": "AftërLyfe",
    "track": 15
   },
-  "margëlly [v1].mp3": {
+  "bak on perks.mp3": {
    "kind": "r",
-   "title": "Money Twërk",
+   "title": "Bak on ëm",
+   "disc": "Up 2 Më",
+   "track": 13
+  },
+  "balenci feet [v1].mp3": {
+   "kind": "r",
+   "title": "Balënci Feet",
+   "disc": "Alivë",
+   "track": 11
+  },
+  "big stonez [v1].mp3": {
+   "kind": "r",
+   "title": "Big Stonëz",
    "disc": "4L",
+   "track": 9
+  },
+  "big tonka [v2].m4a": {
+   "kind": "r",
+   "title": "Big tonka",
+   "disc": "2 Alivë (Geëk Pack)",
+   "track": 21
+  },
+  "bizzy [v3].mp3": {
+   "kind": "r",
+   "title": "Bizzy",
+   "disc": "Alivë",
    "track": 16
   },
-  "ok cool [v1].mp3": {
+  "bäk 2 bed (prod. mino).m4a": {
    "kind": "r",
-   "title": "Ok Kool",
-   "disc": "4L",
-   "track": 17
+   "title": "Bäk 2 BED",
+   "disc": "Alivë",
+   "track": 5
   },
-  "od [v2].mp3": {
+  "bë quiet (feat. kodak black) [official audio].m4a": {
    "kind": "r",
-   "title": "Trië 2 Tell U outro",
+   "title": "BË QUIET",
+   "disc": "LYFESTYLE",
+   "track": 8
+  },
+  "bëd side [prod. zachsrevenge].m4a": {
+   "kind": "r",
+   "title": "Bëd Side",
    "disc": "4L",
+   "track": 18
+  },
+  "bëttr 0ff [official audio].m4a": {
+   "kind": "r",
+   "title": "Bëttr 0ff",
+   "disc": "AftërLyfe",
+   "track": 3
+  },
+  "call më.m4a": {
+   "kind": "r",
+   "title": "Call më",
+   "disc": "2 Alivë",
+   "track": 15
+  },
+  "callin më.m4a": {
+   "kind": "r",
+   "title": "Callin më",
+   "disc": "Up 2 Më",
+   "track": 21
+  },
+  "cant stop this [v3].m4a": {
+   "kind": "r",
+   "title": "Can't stop it",
+   "disc": "Lyfë",
+   "track": 6
+  },
+  "chanëlly [v1].mp3": {
+   "kind": "r",
+   "title": "Chanëlly",
+   "disc": "4L",
+   "track": 7
+  },
+  "cmon.mp3": {
+   "kind": "r",
+   "title": "Cmon",
+   "disc": "Up 2 Më",
+   "track": 1
+  },
+  "cocoon.m4a": {
+   "kind": "r",
+   "title": "COCOON",
+   "disc": "COCOON",
+   "track": 6
+  },
+  "comë on [official audio].m4a": {
+   "kind": "r",
+   "title": "Comë on",
+   "disc": "Lyfë",
+   "track": 9
+  },
+  "cöming down.m4a": {
+   "kind": "r",
+   "title": "Cöming Down",
+   "disc": "Alivë",
    "track": 20
   },
-  "mad bout that [v1].mp3": {
+  "dangerous house.m4a": {
    "kind": "r",
-   "title": "Mad bout that",
-   "disc": "Trëndi",
+   "title": "Dangerous House",
+   "disc": "ADL",
+   "track": 10
+  },
+  "deserve it.mp3": {
+   "kind": "r",
+   "title": "Dëserve it",
+   "disc": "Up 2 Më",
+   "track": 19
+  },
+  "diëd b4 [v1].mp3": {
+   "kind": "r",
+   "title": "Diëd B4",
+   "disc": "Alivë",
+   "track": 3
+  },
+  "dnt lië [v2].mp3": {
+   "kind": "r",
+   "title": "Dnt lië",
+   "disc": "2 Alivë",
+   "track": 11
+  },
+  "doublë [v2].mp3": {
+   "kind": "r",
+   "title": "Doublë",
+   "disc": "2 Alivë",
+   "track": 7
+  },
+  "drake & yeat - miss my dog [v2].m4a": {
+   "kind": "r",
+   "title": "MISS MY DAWG",
+   "disc": "COCOON",
+   "track": 3
+  },
+  "dub [prod. gëogotbands].m4a": {
+   "kind": "r",
+   "title": "Dub",
+   "disc": "2 Alivë (Geëk Pack)",
+   "track": 29
+  },
+  "dëmon tied [official audio].m4a": {
+   "kind": "r",
+   "title": "Dëmon tied",
+   "disc": "AftërLyfe",
+   "track": 21
+  },
+  "eliminate [v4].m4a": {
+   "kind": "r",
+   "title": "ELIMINATË",
+   "disc": "LYFESTYLE",
+   "track": 15
+  },
+  "enough [v1].mp3": {
+   "kind": "r",
+   "title": "No morë talk",
+   "disc": "AftërLyfe",
    "track": 1
+  },
+  "evëry sunday (prod. t99 x lucamalaspina).m4a": {
+   "kind": "r",
+   "title": "Every Sunday",
+   "disc": "Alivë",
+   "track": 22
+  },
+  "face the flamë (feat. youngboy never broke again & grimes).m4a": {
+   "kind": "r",
+   "title": "Face The Flamë",
+   "disc": "ADL",
+   "track": 2
+  },
+  "factz.mp3": {
+   "kind": "r",
+   "title": "Factz",
+   "disc": "Up 2 Më",
+   "track": 12
+  },
+  "fate [v4].m4a": {
+   "kind": "r",
+   "title": "FATË (BONUS)",
+   "disc": "LYFESTYLE",
+   "track": 22
+  },
+  "feel it (pord.2aab).mp3": {
+   "kind": "r",
+   "title": "Feel it",
+   "disc": "Alivë",
+   "track": 10
+  },
+  "flawlëss (feat. lil uzi vert) [official audio].m4a": {
+   "kind": "r",
+   "title": "Flawlëss",
+   "disc": "Lyfë",
+   "track": 1
+  },
+  "fly nitë (feat. fka twigs).m4a": {
+   "kind": "r",
+   "title": "FLY NITË",
+   "disc": "DANGEROUS SUMMER",
+   "track": 10
+  },
+  "flytroop [official audio].m4a": {
+   "kind": "r",
+   "title": "FLYTROOP",
+   "disc": "LYFESTYLE",
+   "track": 14
+  },
+  "forever again [v5].m4a": {
+   "kind": "r",
+   "title": "FOREVER AGAIN",
+   "disc": "LYFESTYLE",
+   "track": 12
+  },
+  "forëally [v1].mp3": {
+   "kind": "r",
+   "title": "Forëally / 4Ly",
+   "disc": "4L",
+   "track": 3
   },
   "fukit [v2].mp3": {
    "kind": "r",
    "title": "Fukit",
    "disc": "Trëndi",
+   "track": 2
+  },
+  "geek luv.m4a": {
+   "kind": "r",
+   "title": "Geek Luv",
+   "disc": "ADL",
+   "track": 113
+  },
+  "geek timë [v3].m4a": {
+   "kind": "r",
+   "title": "GEEK TIMË",
+   "disc": "LYFESTYLE",
+   "track": 1
+  },
+  "get busy [v1].mp3": {
+   "kind": "r",
+   "title": "Gët Busy",
+   "disc": "Up 2 Më",
+   "track": 6
+  },
+  "go2work (feat. summrs) [official audio].m4a": {
+   "kind": "r",
+   "title": "GO2WORK",
+   "disc": "LYFESTYLE",
+   "track": 10
+  },
+  "god talkin shhh [v6].m4a": {
+   "kind": "r",
+   "title": "GOD TALKIN SHHH",
+   "disc": "LYFESTYLE",
+   "track": 20
+  },
+  "goin back 2 ella [prod. karegi x yeat].m4a": {
+   "kind": "r",
+   "title": "Goin Back 2 Ella",
+   "disc": "4L",
+   "track": 5
+  },
+  "gone 4 a min [v5].m4a": {
+   "kind": "r",
+   "title": "GONE 4 A MIN",
+   "disc": "LYFESTYLE",
+   "track": 11
+  },
+  "got it all [official audio].m4a": {
+   "kind": "r",
+   "title": "Got it all",
+   "disc": "Lyfë",
+   "track": 5
+  },
+  "got rich.mp3": {
+   "kind": "r",
+   "title": "Got rich",
+   "disc": "Up 2 Më",
+   "track": 3
+  },
+  "griddlë (feat. don toliver).m4a": {
+   "kind": "r",
+   "title": "Griddlë",
+   "disc": "ADL",
+   "track": 4
+  },
+  "growing pains [v2].m4a": {
+   "kind": "r",
+   "title": "GROWING PAINS",
+   "disc": "DANGEROUS SUMMER",
+   "track": 11
+  },
+  "hatër [v2].mp3": {
+   "kind": "r",
+   "title": "Hatër",
+   "disc": "2 Alivë (Geëk Pack)",
+   "track": 26
+  },
+  "heard of me [v2].m4a": {
+   "kind": "r",
+   "title": "HEARD OF MË",
+   "disc": "LYFESTYLE",
+   "track": 4
+  },
+  "hehe [v8].mp3": {
+   "kind": "r",
+   "title": "3G",
+   "disc": "2 Alivë (Geëk Pack)",
+   "track": 24
+  },
+  "holy 1 [v2].m4a": {
+   "kind": "r",
+   "title": "Holy 1",
+   "disc": "Lyfë",
+   "track": 11
+  },
+  "holy watër.m4a": {
+   "kind": "r",
+   "title": "HOLY WATËR",
+   "disc": "COCOON",
+   "track": 5
+  },
+  "how it go [official audio].m4a": {
+   "kind": "r",
+   "title": "How it go",
+   "disc": "AftërLyfe",
+   "track": 11
+  },
+  "hëy [v2].mp3": {
+   "kind": "r",
+   "title": "Hëy",
+   "disc": "Up 2 Më",
+   "track": 14
+  },
+  "im yeat [v3].m4a": {
+   "kind": "r",
+   "title": "IM YEAT",
+   "disc": "DANGEROUS SUMMER",
+   "track": 7
+  },
+  "in2that.m4a": {
+   "kind": "r",
+   "title": "IN2THAT",
+   "disc": "COCOON",
    "track": 2
   },
   "inside out.mp3": {
@@ -147,95 +1713,23 @@
    "disc": "Trëndi",
    "track": 3
   },
-  "cmon.mp3": {
+  "jump.mp3": {
    "kind": "r",
-   "title": "Cmon",
-   "disc": "Up 2 Më",
-   "track": 1
+   "title": "Jump",
+   "disc": "2 Alivë",
+   "track": 10
   },
-  "morning mud.mp3": {
+  "jus bëtter.m4a": {
    "kind": "r",
-   "title": "Morning mudd",
-   "disc": "Up 2 Më",
-   "track": 2
-  },
-  "got rich.mp3": {
-   "kind": "r",
-   "title": "Got rich",
-   "disc": "Up 2 Më",
-   "track": 3
-  },
-  "lët ya know.mp3": {
-   "kind": "r",
-   "title": "Lët ya know",
-   "disc": "Up 2 Më",
-   "track": 4
-  },
-  "rokstar.mp3": {
-   "kind": "r",
-   "title": "Rokstar",
-   "disc": "Up 2 Më",
-   "track": 7
-  },
-  "trendy way.mp3": {
-   "kind": "r",
-   "title": "Trëndy way",
-   "disc": "Up 2 Më",
-   "track": 8
-  },
-  "swërved it.mp3": {
-   "kind": "r",
-   "title": "Swërved It",
-   "disc": "Up 2 Më",
+   "title": "Jus bëtter",
+   "disc": "2 Alivë",
    "track": 9
   },
-  "factz.mp3": {
+  "jus wokeup [v1].mp3": {
    "kind": "r",
-   "title": "Factz",
-   "disc": "Up 2 Më",
-   "track": 12
-  },
-  "bak on perks.mp3": {
-   "kind": "r",
-   "title": "Bak on ëm",
-   "disc": "Up 2 Më",
-   "track": 13
-  },
-  "hëy [v2].mp3": {
-   "kind": "r",
-   "title": "Hëy",
-   "disc": "Up 2 Më",
-   "track": 14
-  },
-  "turban.mp3": {
-   "kind": "r",
-   "title": "Turban",
-   "disc": "Up 2 Më",
-   "track": 15
-  },
-  "twizzy rich.mp3": {
-   "kind": "r",
-   "title": "Twizzy Rich",
-   "disc": "Up 2 Më",
-   "track": 16
-  },
-  "told ya.mp3": {
-   "kind": "r",
-   "title": "Told ya",
-   "disc": "Up 2 Më",
-   "track": 17
-  },
-  "money so big [v2].mp3": {
-   "kind": "r",
-   "title": "Monëy so big",
-   "disc": "Up 2 Më",
-   "track": 18
-  },
-  "deserve it.mp3": {
-   "kind": "r",
-   "title": "Dëserve it",
-   "disc": "Up 2 Më",
-   "track": 19
+   "title": "Jus Wokëup",
+   "disc": "4L",
+   "track": 4
   },
   "kant change [v1].mp3": {
    "kind": "r",
@@ -243,28 +1737,70 @@
    "disc": "Up 2 Më",
    "track": 20
   },
-  "lying _ 4fun [v2].mp3": {
+  "kant rëlax.m4a": {
    "kind": "r",
-   "title": "Lying 4 fun",
-   "disc": "Up 2 Më",
+   "title": "Kant rëlax",
+   "disc": "2 Alivë (Geëk Pack)",
    "track": 22
   },
-  "outsidë [v2].mp3": {
+  "killin ëm [v3].m4a": {
    "kind": "r",
-   "title": "Outsidë",
-   "disc": "2 Alivë",
+   "title": "Killin ëm",
+   "disc": "Lyfë",
+   "track": 12
+  },
+  "krank [v2].mp3": {
+   "kind": "r",
+   "title": "Krank",
+   "disc": "Lyfë",
+   "track": 7
+  },
+  "let king tonka talk (feat. king kylie).m4a": {
+   "kind": "r",
+   "title": "Let King Tonka Talk",
+   "disc": "ADL",
+   "track": 9
+  },
+  "liftëd (prod. rio x biinx).m4a": {
+   "kind": "r",
+   "title": "Liftëd",
+   "disc": "Alivë",
+   "track": 8
+  },
+  "liv likë dis.m4a": {
+   "kind": "r",
+   "title": "Liv Likë Dis",
+   "disc": "ADL",
+   "track": 6
+  },
+  "livë hi [prod. lucamalaspina].m4a": {
+   "kind": "r",
+   "title": "Livë Hi",
+   "disc": "4L",
+   "track": 19
+  },
+  "loco [v2].m4a": {
+   "kind": "r",
+   "title": "LOCO",
+   "disc": "DANGEROUS SUMMER",
    "track": 2
   },
-  "rëal six [v1].mp3": {
+  "loose leaf [v3].m4a": {
    "kind": "r",
-   "title": "Rëal six",
-   "disc": "2 Alivë",
+   "title": "LOOSE LEAF",
+   "disc": "DANGEROUS SUMMER",
    "track": 3
   },
-  "nvr again [v2].mp3": {
+  "lose control (feat. elton john).m4a": {
    "kind": "r",
-   "title": "Nvr again",
-   "disc": "2 Alivë",
+   "title": "Lose Control",
+   "disc": "ADL",
+   "track": 3
+  },
+  "luh birk.m4a": {
+   "kind": "r",
+   "title": "LUH BIRK",
+   "disc": "COCOON",
    "track": 4
   },
   "luh geek.mp3": {
@@ -273,59 +1809,107 @@
    "disc": "2 Alivë",
    "track": 5
   },
-  "doublë [v2].mp3": {
+  "luh m.m4a": {
    "kind": "r",
-   "title": "Doublë",
+   "title": "Luh m",
    "disc": "2 Alivë",
-   "track": 7
+   "track": 18
   },
-  "on tha line [v1].mp3": {
+  "luv monëy.m4a": {
    "kind": "r",
-   "title": "On tha linë",
-   "disc": "2 Alivë",
-   "track": 8
+   "title": "Luv monëy",
+   "disc": "2 Alivë (Geëk Pack)",
+   "track": 28
   },
-  "jump.mp3": {
+  "lyfe party [v6].m4a": {
    "kind": "r",
-   "title": "Jump",
-   "disc": "2 Alivë",
-   "track": 10
+   "title": "LYFE PARTY",
+   "disc": "LYFESTYLE",
+   "track": 21
   },
-  "dnt lië [v2].mp3": {
+  "lyfestyle [v5].m4a": {
    "kind": "r",
-   "title": "Dnt lië",
-   "disc": "2 Alivë",
-   "track": 11
-  },
-  "rollin.mp3": {
-   "kind": "r",
-   "title": "Rollin",
-   "disc": "2 Alivë",
-   "track": 12
-  },
-  "taliban [v1].mp3": {
-   "kind": "r",
-   "title": "Taliban",
-   "disc": "2 Alivë",
-   "track": 13
-  },
-  "real high [v1].mp3": {
-   "kind": "r",
-   "title": "Gëek high",
-   "disc": "2 Alivë",
-   "track": 17
-  },
-  "tried 2 savë u.mp3": {
-   "kind": "r",
-   "title": "Smooktobër",
-   "disc": "2 Alivë",
+   "title": "LYFESTYLE",
+   "disc": "LYFESTYLE",
    "track": 19
   },
-  "big tonka [v2].m4a": {
+  "lying 5 fun [v4].m4a": {
    "kind": "r",
-   "title": "Big tonka",
-   "disc": "2 Alivë (Geëk Pack)",
-   "track": 21
+   "title": "LYING 5 FUN",
+   "disc": "LYFESTYLE",
+   "track": 16
+  },
+  "lying _ 4fun [v2].mp3": {
+   "kind": "r",
+   "title": "Lying 4 fun",
+   "disc": "Up 2 Më",
+   "track": 22
+  },
+  "lët ya know.mp3": {
+   "kind": "r",
+   "title": "Lët ya know",
+   "disc": "Up 2 Më",
+   "track": 4
+  },
+  "mad bout that [v1].mp3": {
+   "kind": "r",
+   "title": "Mad bout that",
+   "disc": "Trëndi",
+   "track": 1
+  },
+  "margëlly [v1].mp3": {
+   "kind": "r",
+   "title": "Money Twërk",
+   "disc": "4L",
+   "track": 16
+  },
+  "martian.m4a": {
+   "kind": "r",
+   "title": "Martian",
+   "disc": "Luh Leakyz Vol. 1",
+   "track": 13
+  },
+  "mean feen.mp3": {
+   "kind": "r",
+   "title": "Mëan feen",
+   "disc": "AftërLyfe",
+   "track": 10
+  },
+  "money so big [v2].mp3": {
+   "kind": "r",
+   "title": "Monëy so big",
+   "disc": "Up 2 Më",
+   "track": 18
+  },
+  "morning mud.mp3": {
+   "kind": "r",
+   "title": "Morning mudd",
+   "disc": "Up 2 Më",
+   "track": 2
+  },
+  "mountain climbër [prod subzeroswiz].m4a": {
+   "kind": "r",
+   "title": "Mountain Climbërs",
+   "disc": "4L",
+   "track": 15
+  },
+  "my time (feat. swizz beatz).m4a": {
+   "kind": "r",
+   "title": "My Time",
+   "disc": "ADL",
+   "track": 117
+  },
+  "my way (feat. julia wolf).m4a": {
+   "kind": "r",
+   "title": "My Way",
+   "disc": "ADL",
+   "track": 8
+  },
+  "mysëlf [v1].mp3": {
+   "kind": "r",
+   "title": "Mysëlf",
+   "disc": "AftërLyfe",
+   "track": 22
   },
   "n0 commënt [v1].mp3": {
    "kind": "r",
@@ -333,47 +1917,131 @@
    "disc": "2 Alivë (Geëk Pack)",
    "track": 23
   },
-  "hehe [v8].mp3": {
+  "naked.m4a": {
    "kind": "r",
-   "title": "3G",
-   "disc": "2 Alivë (Geëk Pack)",
+   "title": "Naked",
+   "disc": "ADL",
+   "track": 114
+  },
+  "narcoticz.m4a": {
+   "kind": "r",
+   "title": "Narcoticz",
+   "disc": "2 Alivë",
+   "track": 14
+  },
+  "neverquit [v3].m4a": {
+   "kind": "r",
+   "title": "Never quit",
+   "disc": "2093 (P2)",
    "track": 24
   },
-  "hatër [v2].mp3": {
+  "newhigh [v5].m4a": {
    "kind": "r",
-   "title": "Hatër",
-   "disc": "2 Alivë (Geëk Pack)",
-   "track": 26
+   "title": "NEW HIGH",
+   "disc": "LYFESTYLE",
+   "track": 17
   },
-  "way back.mp3": {
+  "no more ghosts (feat. kid cudi).m4a": {
    "kind": "r",
-   "title": "Way back",
-   "disc": "2 Alivë (Geëk Pack)",
-   "track": 27
+   "title": "NO MORE GHOSTS",
+   "disc": "ADL",
+   "track": 11
   },
-  "wat it feel lyke.mp3": {
+  "now.mp3": {
    "kind": "r",
-   "title": "Wat it feel lykë",
-   "disc": "Lyfë",
-   "track": 4
-  },
-  "krank [v2].mp3": {
-   "kind": "r",
-   "title": "Krank",
-   "disc": "Lyfë",
+   "title": "Now",
+   "disc": "AftërLyfe",
    "track": 7
   },
-  "enough [v1].mp3": {
+  "nun id changë.mp3": {
    "kind": "r",
-   "title": "No morë talk",
+   "title": "Nun id change",
    "disc": "AftërLyfe",
+   "track": 5
+  },
+  "nvr again [v2].mp3": {
+   "kind": "r",
+   "title": "Nvr again",
+   "disc": "2 Alivë",
+   "track": 4
+  },
+  "nëw turban.m4a": {
+   "kind": "r",
+   "title": "Nëw turban",
+   "disc": "2 Alivë (Geëk Pack)",
+   "track": 25
+  },
+  "od [v2].mp3": {
+   "kind": "r",
+   "title": "Trië 2 Tell U outro",
+   "disc": "4L",
+   "track": 20
+  },
+  "oh ex why [v1].mp3": {
+   "kind": "r",
+   "title": "Oh eX whY",
+   "disc": "Alivë",
+   "track": 4
+  },
+  "oh i did [v7].m4a": {
+   "kind": "r",
+   "title": "OH I DID",
+   "disc": "DANGEROUS SUMMER",
+   "track": 4
+  },
+  "ok cool [v1].mp3": {
+   "kind": "r",
+   "title": "Ok Kool",
+   "disc": "4L",
+   "track": 17
+  },
+  "on 1 [v4].m4a": {
+   "kind": "r",
+   "title": "ON 1",
+   "disc": "LYFESTYLE",
+   "track": 13
+  },
+  "on tha line [v1].mp3": {
+   "kind": "r",
+   "title": "On tha linë",
+   "disc": "2 Alivë",
+   "track": 8
+  },
+  "orchestrate [v4].m4a": {
+   "kind": "r",
+   "title": "ORCHESTRATË",
+   "disc": "LYFESTYLE",
+   "track": 7
+  },
+  "out thë way [official audio].m4a": {
+   "kind": "r",
+   "title": "Out thë way",
+   "disc": "Lyfë",
+   "track": 3
+  },
+  "outsidë [v2].mp3": {
+   "kind": "r",
+   "title": "Outsidë",
+   "disc": "2 Alivë",
+   "track": 2
+  },
+  "provë sum [v1].mp3": {
+   "kind": "r",
+   "title": "Provë sum",
+   "disc": "4L",
+   "track": 11
+  },
+  "purpose general [v1].m4a": {
+   "kind": "r",
+   "title": "Purpose General",
+   "disc": "ADL",
    "track": 1
   },
-  "shmunk [v2].mp3": {
+  "rackz got më.m4a": {
    "kind": "r",
-   "title": "Shmunk",
-   "disc": "AftërLyfe",
-   "track": 2
+   "title": "Rackz got më",
+   "disc": "2 Alivë",
+   "track": 6
   },
   "rav3 p4rty.mp3": {
    "kind": "r",
@@ -381,10 +2049,382 @@
    "disc": "AftërLyfe",
    "track": 4
   },
-  "nun id changë.mp3": {
+  "real high [v1].mp3": {
    "kind": "r",
-   "title": "Nun id change",
+   "title": "Gëek high",
+   "disc": "2 Alivë",
+   "track": 17
+  },
+  "real life shit.m4a": {
+   "kind": "r",
+   "title": "Real Life Shit",
+   "disc": "ADL",
+   "track": 116
+  },
+  "right side [v1].mp3": {
+   "kind": "r",
+   "title": "Off Tha Lot",
+   "disc": "4L",
+   "track": 8
+  },
+  "rokstar.mp3": {
+   "kind": "r",
+   "title": "Rokstar",
+   "disc": "Up 2 Më",
+   "track": 7
+  },
+  "rollin.mp3": {
+   "kind": "r",
+   "title": "Rollin",
+   "disc": "2 Alivë",
+   "track": 12
+  },
+  "run they mouth [v5].m4a": {
+   "kind": "r",
+   "title": "Run Thëy Mouth",
+   "disc": "2093",
+   "track": 20
+  },
+  "rëal six [v1].mp3": {
+   "kind": "r",
+   "title": "Rëal six",
+   "disc": "2 Alivë",
+   "track": 3
+  },
+  "shade [v2].m4a": {
+   "kind": "r",
+   "title": "Shade",
+   "disc": "2093",
+   "track": 11
+  },
+  "shhhh [official audio].m4a": {
+   "kind": "r",
+   "title": "Shhhh",
    "disc": "AftërLyfe",
+   "track": 18
+  },
+  "shmunk [v2].mp3": {
+   "kind": "r",
+   "title": "Shmunk",
+   "disc": "AftërLyfe",
+   "track": 2
+  },
+  "sidëwayz [prod. lukovic].m4a": {
+   "kind": "r",
+   "title": "Sidëwayz",
+   "disc": "4L",
+   "track": 12
+  },
+  "silk facë.m4a": {
+   "kind": "r",
+   "title": "Silk Facë",
+   "disc": "ADL",
+   "track": 119
+  },
+  "slamm.mp3": {
+   "kind": "r",
+   "title": "Slamm",
+   "disc": "AftërLyfe",
+   "track": 8
+  },
+  "sleeptalking (prod. cgm x ninetyniiine).m4a": {
+   "kind": "r",
+   "title": "Sleeptalking",
+   "disc": "Alivë",
+   "track": 21
+  },
+  "smf [v4].m4a": {
+   "kind": "r",
+   "title": "M.F.U.",
+   "disc": "DANGEROUS SUMMER",
+   "track": 8
+  },
+  "so what [official audio].m4a": {
+   "kind": "r",
+   "title": "SO WHAT",
+   "disc": "LYFESTYLE",
+   "track": 18
+  },
+  "sorry bout that [prod. trgc x sharkboy].m4a": {
+   "kind": "r",
+   "title": "Sorry Bout That",
+   "disc": "4L",
+   "track": 2
+  },
+  "speedball [v3].m4a": {
+   "kind": "r",
+   "title": "SPEEDBALL",
+   "disc": "LYFESTYLE",
+   "track": 5
+  },
+  "split.mp3": {
+   "kind": "r",
+   "title": "Split",
+   "disc": "AftërLyfe",
+   "track": 14
+  },
+  "stayëd tha same.m4a": {
+   "kind": "r",
+   "title": "Stayëd tha same",
+   "disc": "Up 2 Më",
+   "track": 5
+  },
+  "stfu [v5].m4a": {
+   "kind": "r",
+   "title": "STFU",
+   "disc": "LYFESTYLE",
+   "track": 2
+  },
+  "still countin.mp3": {
+   "kind": "r",
+   "title": "Still countin",
+   "disc": "2 Alivë",
+   "track": 20
+  },
+  "sum 2 do [v1].mp3": {
+   "kind": "r",
+   "title": "Sum 2 do",
+   "disc": "AftërLyfe",
+   "track": 12
+  },
+  "summrs - countup [v2].m4a": {
+   "kind": "r",
+   "title": "Countup",
+   "disc": "Luh Leakyz Vol. 1",
+   "track": 12
+  },
+  "supër test (prod. yeat).m4a": {
+   "kind": "r",
+   "title": "Supër Test",
+   "disc": "Alivë",
+   "track": 12
+  },
+  "swerved it [v1].mp3": {
+   "kind": "r",
+   "title": "Swërved It",
+   "disc": "4L",
+   "track": 14
+  },
+  "swërve (prod. rision).m4a": {
+   "kind": "r",
+   "title": "Swërve",
+   "disc": "Alivë",
+   "track": 13
+  },
+  "swërved it.mp3": {
+   "kind": "r",
+   "title": "Swërved It",
+   "disc": "Up 2 Më",
+   "track": 9
+  },
+  "systëm [official audio].m4a": {
+   "kind": "r",
+   "title": "Systëm",
+   "disc": "Lyfë",
+   "track": 10
+  },
+  "taliban [v1].mp3": {
+   "kind": "r",
+   "title": "Taliban",
+   "disc": "2 Alivë",
+   "track": 13
+  },
+  "talk 2 göd [prod. iankon].m4a": {
+   "kind": "r",
+   "title": "Talk 2 God",
+   "disc": "4L",
+   "track": 10
+  },
+  "talk [official audio].m4a": {
+   "kind": "r",
+   "title": "Talk",
+   "disc": "Lyfë",
+   "track": 8
+  },
+  "tallër.m4a": {
+   "kind": "r",
+   "title": "Tallër",
+   "disc": "ADL",
+   "track": 7
+  },
+  "tell me [v2].m4a": {
+   "kind": "r",
+   "title": "Tell më",
+   "disc": "2093",
+   "track": 10
+  },
+  "teslas & rovërs [v1].mp3": {
+   "kind": "r",
+   "title": "Tëslas & Rovers",
+   "disc": "4L",
+   "track": 1
+  },
+  "the costës [official audio].m4a": {
+   "kind": "r",
+   "title": "THE COSTËS",
+   "disc": "LYFESTYLE",
+   "track": 9
+  },
+  "they tell me [v14].m4a": {
+   "kind": "r",
+   "title": "THEY TELL MË",
+   "disc": "LYFESTYLE",
+   "track": 3
+  },
+  "time passëd.m4a": {
+   "kind": "r",
+   "title": "Time Passëd",
+   "disc": "Luh Leakyz Vol. 1",
+   "track": 2
+  },
+  "told ya.mp3": {
+   "kind": "r",
+   "title": "Told ya",
+   "disc": "Up 2 Më",
+   "track": 17
+  },
+  "tonight [v1].mp3": {
+   "kind": "r",
+   "title": "2Nite",
+   "disc": "ADL",
+   "track": 112
+  },
+  "tonka (prod. lukovic).m4a": {
+   "kind": "r",
+   "title": "Tonka",
+   "disc": "Alivë",
+   "track": 2
+  },
+  "tonka 2.m4a": {
+   "kind": "r",
+   "title": "Tonka 2",
+   "disc": "Trëndi",
+   "track": 4
+  },
+  "trendy way.mp3": {
+   "kind": "r",
+   "title": "Trëndy way",
+   "disc": "Up 2 Më",
+   "track": 8
+  },
+  "tried 2 savë u.mp3": {
+   "kind": "r",
+   "title": "Smooktobër",
+   "disc": "2 Alivë",
+   "track": 19
+  },
+  "tru 2 u [v1].mp3": {
+   "kind": "r",
+   "title": "Tru to U",
+   "disc": "Alivë",
+   "track": 19
+  },
+  "trëndy (prod. exotik).m4a": {
+   "kind": "r",
+   "title": "Trëndy",
+   "disc": "Alivë",
+   "track": 6
+  },
+  "turban.mp3": {
+   "kind": "r",
+   "title": "Turban",
+   "disc": "Up 2 Më",
+   "track": 15
+  },
+  "twizzy [v1].mp3": {
+   "kind": "r",
+   "title": "Twizzy",
+   "disc": "Alivë",
+   "track": 15
+  },
+  "twizzy rich.mp3": {
+   "kind": "r",
+   "title": "Twizzy Rich",
+   "disc": "Up 2 Më",
+   "track": 16
+  },
+  "type monëy [official audio].m4a": {
+   "kind": "r",
+   "title": "Type monëy",
+   "disc": "AftërLyfe",
+   "track": 20
+  },
+  "tënnis.m4a": {
+   "kind": "r",
+   "title": "TËNNIS",
+   "disc": "COCOON",
+   "track": 7
+  },
+  "u could tëll.m4a": {
+   "kind": "r",
+   "title": "U could tëll",
+   "disc": "Up 2 Më",
+   "track": 11
+  },
+  "u dont know lyfe [v3].m4a": {
+   "kind": "r",
+   "title": "U DONT KNOW LYFE",
+   "disc": "LYFESTYLE",
+   "track": 6
+  },
+  "up from here.m4a": {
+   "kind": "r",
+   "title": "Up From Here",
+   "disc": "ADL",
+   "track": 121
+  },
+  "up off x [official audio].m4a": {
+   "kind": "r",
+   "title": "Up off X",
+   "disc": "Lyfë",
+   "track": 2
+  },
+  "war 1.m4a": {
+   "kind": "r",
+   "title": "WAR 1",
+   "disc": "Alivë",
+   "track": 14
+  },
+  "wat it feel lyke.mp3": {
+   "kind": "r",
+   "title": "Wat it feel lykë",
+   "disc": "Lyfë",
+   "track": 4
+  },
+  "watch [official audio].m4a": {
+   "kind": "r",
+   "title": "Watch",
+   "disc": "AftërLyfe",
+   "track": 17
+  },
+  "wavëy krazy (prod. yeat).m4a": {
+   "kind": "r",
+   "title": "Wavëy Krazy",
+   "disc": "Alivë",
+   "track": 9
+  },
+  "way back.mp3": {
+   "kind": "r",
+   "title": "Way back",
+   "disc": "2 Alivë (Geëk Pack)",
+   "track": 27
+  },
+  "went wrong (feat. 070 shake).m4a": {
+   "kind": "r",
+   "title": "Went Wrong",
+   "disc": "ADL",
+   "track": 115
+  },
+  "what i want (feat. bnyx®).m4a": {
+   "kind": "r",
+   "title": "What I Want",
+   "disc": "ADL",
+   "track": 5
+  },
+  "when tha world ends.m4a": {
+   "kind": "r",
+   "title": "When tha World Ends",
+   "disc": "Luh Leakyz Vol. 1",
    "track": 5
   },
   "woa...!.mp3": {
@@ -393,71 +2433,41 @@
    "disc": "AftërLyfe",
    "track": 6
   },
-  "now.mp3": {
+  "wtf [prod. starhart].m4a": {
    "kind": "r",
-   "title": "Now",
-   "disc": "AftërLyfe",
+   "title": "WTF",
+   "disc": "4L",
+   "track": 6
+  },
+  "x ta c [v1].mp3": {
+   "kind": "r",
+   "title": "X ta C",
+   "disc": "Alivë",
    "track": 7
   },
-  "slamm.mp3": {
+  "yeat - comë n go (official music video).m4a": {
    "kind": "r",
-   "title": "Slamm",
-   "disc": "AftërLyfe",
-   "track": 8
+   "title": "COMË N GO",
+   "disc": "DANGEROUS SUMMER",
+   "track": 5
   },
-  "7 nightz.mp3": {
+  "yeat - ya ya [dir. by  @dotcomnirvan].m4a": {
    "kind": "r",
-   "title": "7 nightz",
-   "disc": "AftërLyfe",
-   "track": 9
-  },
-  "mean feen.mp3": {
-   "kind": "r",
-   "title": "Mëan feen",
-   "disc": "AftërLyfe",
+   "title": "Ya Ya",
+   "disc": "Up 2 Më",
    "track": 10
   },
-  "sum 2 do [v1].mp3": {
+  "⭐️ different bootup [v4].mp3": {
    "kind": "r",
-   "title": "Sum 2 do",
-   "disc": "AftërLyfe",
-   "track": 12
+   "title": "X with the boot up",
+   "disc": "Luh Leakyz Vol. 1",
+   "track": 9
   },
-  "back up.mp3": {
+  "⭐️ disease [v3].mp3": {
    "kind": "r",
-   "title": "Back up",
-   "disc": "AftërLyfe",
-   "track": 13
-  },
-  "split.mp3": {
-   "kind": "r",
-   "title": "Split",
-   "disc": "AftërLyfe",
-   "track": 14
-  },
-  "bad bend _ dëmon.mp3": {
-   "kind": "r",
-   "title": "Bad bënd / DëMON",
-   "disc": "AftërLyfe",
-   "track": 15
-  },
-  "back homë.mp3": {
-   "kind": "r",
-   "title": "Back homë",
-   "disc": "AftërLyfe",
-   "track": 19
-  },
-  "mysëlf [v1].mp3": {
-   "kind": "r",
-   "title": "Mysëlf",
-   "disc": "AftërLyfe",
-   "track": 22
-  },
-  "tonight [v1].mp3": {
-   "kind": "r",
-   "title": "2Nite",
-   "disc": "ADL",
-   "track": 112
+   "title": "Diseasë",
+   "disc": "Luh Leakyz Vol. 1",
+   "track": 10
   },
   "⭐️ lil krazy.mp3": {
    "kind": "r",
@@ -482,1314 +2492,6 @@
    "title": "U could",
    "disc": "Luh Leakyz Vol. 1",
    "track": 8
-  },
-  "⭐️ different bootup [v4].mp3": {
-   "kind": "r",
-   "title": "X with the boot up",
-   "disc": "Luh Leakyz Vol. 1",
-   "track": 9
-  },
-  "⭐️ disease [v3].mp3": {
-   "kind": "r",
-   "title": "Diseasë",
-   "disc": "Luh Leakyz Vol. 1",
-   "track": 10
-  },
-  "02 time passëd.m4a": {
-   "kind": "r",
-   "title": "Time Passëd",
-   "disc": "Luh Leakyz Vol. 1",
-   "track": 2
-  },
-  "time passëd.m4a": {
-   "kind": "r",
-   "title": "Time Passëd",
-   "disc": "Luh Leakyz Vol. 1",
-   "track": 2
-  },
-  "05 when tha world ends.m4a": {
-   "kind": "r",
-   "title": "When tha World Ends",
-   "disc": "Luh Leakyz Vol. 1",
-   "track": 5
-  },
-  "when tha world ends.m4a": {
-   "kind": "r",
-   "title": "When tha World Ends",
-   "disc": "Luh Leakyz Vol. 1",
-   "track": 5
-  },
-  "13 martian.m4a": {
-   "kind": "r",
-   "title": "Martian",
-   "disc": "Luh Leakyz Vol. 1",
-   "track": 13
-  },
-  "martian.m4a": {
-   "kind": "r",
-   "title": "Martian",
-   "disc": "Luh Leakyz Vol. 1",
-   "track": 13
-  },
-  "01 earnëd it.m4a": {
-   "kind": "r",
-   "title": "EARNËD IT",
-   "disc": "COCOON",
-   "track": 1
-  },
-  "02 in2that.m4a": {
-   "kind": "r",
-   "title": "IN2THAT",
-   "disc": "COCOON",
-   "track": 2
-  },
-  "in2that.m4a": {
-   "kind": "r",
-   "title": "IN2THAT",
-   "disc": "COCOON",
-   "track": 2
-  },
-  "04 luh birk.m4a": {
-   "kind": "r",
-   "title": "LUH BIRK",
-   "disc": "COCOON",
-   "track": 4
-  },
-  "luh birk.m4a": {
-   "kind": "r",
-   "title": "LUH BIRK",
-   "disc": "COCOON",
-   "track": 4
-  },
-  "05 holy watër.m4a": {
-   "kind": "r",
-   "title": "HOLY WATËR",
-   "disc": "COCOON",
-   "track": 5
-  },
-  "holy watër.m4a": {
-   "kind": "r",
-   "title": "HOLY WATËR",
-   "disc": "COCOON",
-   "track": 5
-  },
-  "06 cocoon.m4a": {
-   "kind": "r",
-   "title": "COCOON",
-   "disc": "COCOON",
-   "track": 6
-  },
-  "cocoon.m4a": {
-   "kind": "r",
-   "title": "COCOON",
-   "disc": "COCOON",
-   "track": 6
-  },
-  "07 tënnis.m4a": {
-   "kind": "r",
-   "title": "TËNNIS",
-   "disc": "COCOON",
-   "track": 7
-  },
-  "tënnis.m4a": {
-   "kind": "r",
-   "title": "TËNNIS",
-   "disc": "COCOON",
-   "track": 7
-  },
-  "02 face the flamë.m4a": {
-   "kind": "r",
-   "title": "Face The Flamë",
-   "disc": "ADL",
-   "track": 2
-  },
-  "face the flamë (feat. youngboy never broke again & grimes).m4a": {
-   "kind": "r",
-   "title": "Face The Flamë",
-   "disc": "ADL",
-   "track": 2
-  },
-  "03 lose control.m4a": {
-   "kind": "r",
-   "title": "Lose Control",
-   "disc": "ADL",
-   "track": 3
-  },
-  "lose control (feat. elton john).m4a": {
-   "kind": "r",
-   "title": "Lose Control",
-   "disc": "ADL",
-   "track": 3
-  },
-  "04 griddlë.m4a": {
-   "kind": "r",
-   "title": "Griddlë",
-   "disc": "ADL",
-   "track": 4
-  },
-  "griddlë (feat. don toliver).m4a": {
-   "kind": "r",
-   "title": "Griddlë",
-   "disc": "ADL",
-   "track": 4
-  },
-  "05 what i want.m4a": {
-   "kind": "r",
-   "title": "What I Want",
-   "disc": "ADL",
-   "track": 5
-  },
-  "what i want (feat. bnyx®).m4a": {
-   "kind": "r",
-   "title": "What I Want",
-   "disc": "ADL",
-   "track": 5
-  },
-  "06 liv likë dis.m4a": {
-   "kind": "r",
-   "title": "Liv Likë Dis",
-   "disc": "ADL",
-   "track": 6
-  },
-  "liv likë dis.m4a": {
-   "kind": "r",
-   "title": "Liv Likë Dis",
-   "disc": "ADL",
-   "track": 6
-  },
-  "07 tallër.m4a": {
-   "kind": "r",
-   "title": "Tallër",
-   "disc": "ADL",
-   "track": 7
-  },
-  "tallër.m4a": {
-   "kind": "r",
-   "title": "Tallër",
-   "disc": "ADL",
-   "track": 7
-  },
-  "08 my way.m4a": {
-   "kind": "r",
-   "title": "My Way",
-   "disc": "ADL",
-   "track": 8
-  },
-  "my way (feat. julia wolf).m4a": {
-   "kind": "r",
-   "title": "My Way",
-   "disc": "ADL",
-   "track": 8
-  },
-  "09 let king tonka talk.m4a": {
-   "kind": "r",
-   "title": "Let King Tonka Talk",
-   "disc": "ADL",
-   "track": 9
-  },
-  "let king tonka talk (feat. king kylie).m4a": {
-   "kind": "r",
-   "title": "Let King Tonka Talk",
-   "disc": "ADL",
-   "track": 9
-  },
-  "10 dangerous house.m4a": {
-   "kind": "r",
-   "title": "Dangerous House",
-   "disc": "ADL",
-   "track": 10
-  },
-  "dangerous house.m4a": {
-   "kind": "r",
-   "title": "Dangerous House",
-   "disc": "ADL",
-   "track": 10
-  },
-  "11 no more ghosts.m4a": {
-   "kind": "r",
-   "title": "NO MORE GHOSTS",
-   "disc": "ADL",
-   "track": 11
-  },
-  "no more ghosts (feat. kid cudi).m4a": {
-   "kind": "r",
-   "title": "NO MORE GHOSTS",
-   "disc": "ADL",
-   "track": 11
-  },
-  "13 geek luv.m4a": {
-   "kind": "r",
-   "title": "Geek Luv",
-   "disc": "ADL",
-   "track": 113
-  },
-  "geek luv.m4a": {
-   "kind": "r",
-   "title": "Geek Luv",
-   "disc": "ADL",
-   "track": 113
-  },
-  "14 naked.m4a": {
-   "kind": "r",
-   "title": "Naked",
-   "disc": "ADL",
-   "track": 114
-  },
-  "naked.m4a": {
-   "kind": "r",
-   "title": "Naked",
-   "disc": "ADL",
-   "track": 114
-  },
-  "15 went wrong.m4a": {
-   "kind": "r",
-   "title": "Went Wrong",
-   "disc": "ADL",
-   "track": 115
-  },
-  "went wrong (feat. 070 shake).m4a": {
-   "kind": "r",
-   "title": "Went Wrong",
-   "disc": "ADL",
-   "track": 115
-  },
-  "16 real life shit.m4a": {
-   "kind": "r",
-   "title": "Real Life Shit",
-   "disc": "ADL",
-   "track": 116
-  },
-  "real life shit.m4a": {
-   "kind": "r",
-   "title": "Real Life Shit",
-   "disc": "ADL",
-   "track": 116
-  },
-  "17 my time.m4a": {
-   "kind": "r",
-   "title": "My Time",
-   "disc": "ADL",
-   "track": 117
-  },
-  "my time (feat. swizz beatz).m4a": {
-   "kind": "r",
-   "title": "My Time",
-   "disc": "ADL",
-   "track": 117
-  },
-  "18 2planës.m4a": {
-   "kind": "r",
-   "title": "2Planës",
-   "disc": "ADL",
-   "track": 118
-  },
-  "2planës.m4a": {
-   "kind": "r",
-   "title": "2Planës",
-   "disc": "ADL",
-   "track": 118
-  },
-  "19 silk facë.m4a": {
-   "kind": "r",
-   "title": "Silk Facë",
-   "disc": "ADL",
-   "track": 119
-  },
-  "silk facë.m4a": {
-   "kind": "r",
-   "title": "Silk Facë",
-   "disc": "ADL",
-   "track": 119
-  },
-  "21 up from here.m4a": {
-   "kind": "r",
-   "title": "Up From Here",
-   "disc": "ADL",
-   "track": 121
-  },
-  "up from here.m4a": {
-   "kind": "r",
-   "title": "Up From Here",
-   "disc": "ADL",
-   "track": 121
-  },
-  "05 comë n go.m4a": {
-   "kind": "r",
-   "title": "COMË N GO",
-   "disc": "DANGEROUS SUMMER",
-   "track": 5
-  },
-  "yeat - comë n go (official music video).m4a": {
-   "kind": "r",
-   "title": "COMË N GO",
-   "disc": "DANGEROUS SUMMER",
-   "track": 5
-  },
-  "06 [adl is coming].m4a": {
-   "kind": "r",
-   "title": "[ADL IS COMING]",
-   "disc": "DANGEROUS SUMMER",
-   "track": 6
-  },
-  "[adl is coming].m4a": {
-   "kind": "r",
-   "title": "[ADL IS COMING]",
-   "disc": "DANGEROUS SUMMER",
-   "track": 6
-  },
-  "10 fly nitë.m4a": {
-   "kind": "r",
-   "title": "FLY NITË",
-   "disc": "DANGEROUS SUMMER",
-   "track": 10
-  },
-  "fly nitë (feat. fka twigs).m4a": {
-   "kind": "r",
-   "title": "FLY NITË",
-   "disc": "DANGEROUS SUMMER",
-   "track": 10
-  },
-  "08 bë quiet.m4a": {
-   "kind": "r",
-   "title": "BË QUIET",
-   "disc": "LYFESTYLE",
-   "track": 8
-  },
-  "bë quiet (feat. kodak black) [official audio].m4a": {
-   "kind": "r",
-   "title": "BË QUIET",
-   "disc": "LYFESTYLE",
-   "track": 8
-  },
-  "09 the costës.m4a": {
-   "kind": "r",
-   "title": "THE COSTËS",
-   "disc": "LYFESTYLE",
-   "track": 9
-  },
-  "the costës [official audio].m4a": {
-   "kind": "r",
-   "title": "THE COSTËS",
-   "disc": "LYFESTYLE",
-   "track": 9
-  },
-  "10 go2work.m4a": {
-   "kind": "r",
-   "title": "GO2WORK",
-   "disc": "LYFESTYLE",
-   "track": 10
-  },
-  "go2work (feat. summrs) [official audio].m4a": {
-   "kind": "r",
-   "title": "GO2WORK",
-   "disc": "LYFESTYLE",
-   "track": 10
-  },
-  "14 flytroop.m4a": {
-   "kind": "r",
-   "title": "FLYTROOP",
-   "disc": "LYFESTYLE",
-   "track": 14
-  },
-  "flytroop [official audio].m4a": {
-   "kind": "r",
-   "title": "FLYTROOP",
-   "disc": "LYFESTYLE",
-   "track": 14
-  },
-  "18 so what.m4a": {
-   "kind": "r",
-   "title": "SO WHAT",
-   "disc": "LYFESTYLE",
-   "track": 18
-  },
-  "so what [official audio].m4a": {
-   "kind": "r",
-   "title": "SO WHAT",
-   "disc": "LYFESTYLE",
-   "track": 18
-  },
-  "03 bëttr 0ff.m4a": {
-   "kind": "r",
-   "title": "Bëttr 0ff",
-   "disc": "AftërLyfe",
-   "track": 3
-  },
-  "bëttr 0ff [official audio].m4a": {
-   "kind": "r",
-   "title": "Bëttr 0ff",
-   "disc": "AftërLyfe",
-   "track": 3
-  },
-  "11 how it go.m4a": {
-   "kind": "r",
-   "title": "How it go",
-   "disc": "AftërLyfe",
-   "track": 11
-  },
-  "how it go [official audio].m4a": {
-   "kind": "r",
-   "title": "How it go",
-   "disc": "AftërLyfe",
-   "track": 11
-  },
-  "17 watch.m4a": {
-   "kind": "r",
-   "title": "Watch",
-   "disc": "AftërLyfe",
-   "track": 17
-  },
-  "watch [official audio].m4a": {
-   "kind": "r",
-   "title": "Watch",
-   "disc": "AftërLyfe",
-   "track": 17
-  },
-  "18 shhhh.m4a": {
-   "kind": "r",
-   "title": "Shhhh",
-   "disc": "AftërLyfe",
-   "track": 18
-  },
-  "shhhh [official audio].m4a": {
-   "kind": "r",
-   "title": "Shhhh",
-   "disc": "AftërLyfe",
-   "track": 18
-  },
-  "20 type monëy.m4a": {
-   "kind": "r",
-   "title": "Type monëy",
-   "disc": "AftërLyfe",
-   "track": 20
-  },
-  "type monëy [official audio].m4a": {
-   "kind": "r",
-   "title": "Type monëy",
-   "disc": "AftërLyfe",
-   "track": 20
-  },
-  "21 dëmon tied.m4a": {
-   "kind": "r",
-   "title": "Dëmon tied",
-   "disc": "AftërLyfe",
-   "track": 21
-  },
-  "dëmon tied [official audio].m4a": {
-   "kind": "r",
-   "title": "Dëmon tied",
-   "disc": "AftërLyfe",
-   "track": 21
-  },
-  "01 flawlëss.m4a": {
-   "kind": "r",
-   "title": "Flawlëss",
-   "disc": "Lyfë",
-   "track": 1
-  },
-  "flawlëss (feat. lil uzi vert) [official audio].m4a": {
-   "kind": "r",
-   "title": "Flawlëss",
-   "disc": "Lyfë",
-   "track": 1
-  },
-  "02 up off x.m4a": {
-   "kind": "r",
-   "title": "Up off X",
-   "disc": "Lyfë",
-   "track": 2
-  },
-  "up off x [official audio].m4a": {
-   "kind": "r",
-   "title": "Up off X",
-   "disc": "Lyfë",
-   "track": 2
-  },
-  "03 out thë way.m4a": {
-   "kind": "r",
-   "title": "Out thë way",
-   "disc": "Lyfë",
-   "track": 3
-  },
-  "out thë way [official audio].m4a": {
-   "kind": "r",
-   "title": "Out thë way",
-   "disc": "Lyfë",
-   "track": 3
-  },
-  "05 got it all.m4a": {
-   "kind": "r",
-   "title": "Got it all",
-   "disc": "Lyfë",
-   "track": 5
-  },
-  "got it all [official audio].m4a": {
-   "kind": "r",
-   "title": "Got it all",
-   "disc": "Lyfë",
-   "track": 5
-  },
-  "08 talk.m4a": {
-   "kind": "r",
-   "title": "Talk",
-   "disc": "Lyfë",
-   "track": 8
-  },
-  "talk [official audio].m4a": {
-   "kind": "r",
-   "title": "Talk",
-   "disc": "Lyfë",
-   "track": 8
-  },
-  "09 comë on.m4a": {
-   "kind": "r",
-   "title": "Comë on",
-   "disc": "Lyfë",
-   "track": 9
-  },
-  "comë on [official audio].m4a": {
-   "kind": "r",
-   "title": "Comë on",
-   "disc": "Lyfë",
-   "track": 9
-  },
-  "10 systëm.m4a": {
-   "kind": "r",
-   "title": "Systëm",
-   "disc": "Lyfë",
-   "track": 10
-  },
-  "systëm [official audio].m4a": {
-   "kind": "r",
-   "title": "Systëm",
-   "disc": "Lyfë",
-   "track": 10
-  },
-  "22 kant rëlax.m4a": {
-   "kind": "r",
-   "title": "Kant rëlax",
-   "disc": "2 Alivë (Geëk Pack)",
-   "track": 22
-  },
-  "kant rëlax.m4a": {
-   "kind": "r",
-   "title": "Kant rëlax",
-   "disc": "2 Alivë (Geëk Pack)",
-   "track": 22
-  },
-  "25 nëw turban.m4a": {
-   "kind": "r",
-   "title": "Nëw turban",
-   "disc": "2 Alivë (Geëk Pack)",
-   "track": 25
-  },
-  "nëw turban.m4a": {
-   "kind": "r",
-   "title": "Nëw turban",
-   "disc": "2 Alivë (Geëk Pack)",
-   "track": 25
-  },
-  "28 luv monëy.m4a": {
-   "kind": "r",
-   "title": "Luv monëy",
-   "disc": "2 Alivë (Geëk Pack)",
-   "track": 28
-  },
-  "luv monëy.m4a": {
-   "kind": "r",
-   "title": "Luv monëy",
-   "disc": "2 Alivë (Geëk Pack)",
-   "track": 28
-  },
-  "06 rackz got më.m4a": {
-   "kind": "r",
-   "title": "Rackz got më",
-   "disc": "2 Alivë",
-   "track": 6
-  },
-  "rackz got më.m4a": {
-   "kind": "r",
-   "title": "Rackz got më",
-   "disc": "2 Alivë",
-   "track": 6
-  },
-  "09 jus bëtter.m4a": {
-   "kind": "r",
-   "title": "Jus bëtter",
-   "disc": "2 Alivë",
-   "track": 9
-  },
-  "jus bëtter.m4a": {
-   "kind": "r",
-   "title": "Jus bëtter",
-   "disc": "2 Alivë",
-   "track": 9
-  },
-  "14 narcoticz.m4a": {
-   "kind": "r",
-   "title": "Narcoticz",
-   "disc": "2 Alivë",
-   "track": 14
-  },
-  "narcoticz.m4a": {
-   "kind": "r",
-   "title": "Narcoticz",
-   "disc": "2 Alivë",
-   "track": 14
-  },
-  "15 call më.m4a": {
-   "kind": "r",
-   "title": "Call më",
-   "disc": "2 Alivë",
-   "track": 15
-  },
-  "call më.m4a": {
-   "kind": "r",
-   "title": "Call më",
-   "disc": "2 Alivë",
-   "track": 15
-  },
-  "18 luh m.m4a": {
-   "kind": "r",
-   "title": "Luh m",
-   "disc": "2 Alivë",
-   "track": 18
-  },
-  "luh m.m4a": {
-   "kind": "r",
-   "title": "Luh m",
-   "disc": "2 Alivë",
-   "track": 18
-  },
-  "05 stayëd tha same.m4a": {
-   "kind": "r",
-   "title": "Stayëd tha same",
-   "disc": "Up 2 Më",
-   "track": 5
-  },
-  "stayëd tha same.m4a": {
-   "kind": "r",
-   "title": "Stayëd tha same",
-   "disc": "Up 2 Më",
-   "track": 5
-  },
-  "10 ya ya.m4a": {
-   "kind": "r",
-   "title": "Ya Ya",
-   "disc": "Up 2 Më",
-   "track": 10
-  },
-  "yeat - ya ya [dir. by  @dotcomnirvan].m4a": {
-   "kind": "r",
-   "title": "Ya Ya",
-   "disc": "Up 2 Më",
-   "track": 10
-  },
-  "11 u could tëll.m4a": {
-   "kind": "r",
-   "title": "U could tëll",
-   "disc": "Up 2 Më",
-   "track": 11
-  },
-  "u could tëll.m4a": {
-   "kind": "r",
-   "title": "U could tëll",
-   "disc": "Up 2 Më",
-   "track": 11
-  },
-  "21 callin më.m4a": {
-   "kind": "r",
-   "title": "Callin më",
-   "disc": "Up 2 Më",
-   "track": 21
-  },
-  "callin më.m4a": {
-   "kind": "r",
-   "title": "Callin më",
-   "disc": "Up 2 Më",
-   "track": 21
-  },
-  "04 tonka 2.m4a": {
-   "kind": "r",
-   "title": "Tonka 2",
-   "disc": "Trëndi",
-   "track": 4
-  },
-  "tonka 2.m4a": {
-   "kind": "r",
-   "title": "Tonka 2",
-   "disc": "Trëndi",
-   "track": 4
-  },
-  "01 always alivë.m4a": {
-   "kind": "r",
-   "title": "Always Alivë",
-   "disc": "Alivë",
-   "track": 1
-  },
-  "always alivë.m4a": {
-   "kind": "r",
-   "title": "Always Alivë",
-   "disc": "Alivë",
-   "track": 1
-  },
-  "14 war 1.m4a": {
-   "kind": "r",
-   "title": "WAR 1",
-   "disc": "Alivë",
-   "track": 14
-  },
-  "war 1.m4a": {
-   "kind": "r",
-   "title": "WAR 1",
-   "disc": "Alivë",
-   "track": 14
-  },
-  "20 cöming down.m4a": {
-   "kind": "r",
-   "title": "Cöming Down",
-   "disc": "Alivë",
-   "track": 20
-  },
-  "cöming down.m4a": {
-   "kind": "r",
-   "title": "Cöming Down",
-   "disc": "Alivë",
-   "track": 20
-  },
-  "03 br!nk.m4a": {
-   "kind": "r",
-   "title": "br!nk",
-   "disc": "Deep Blue $trips",
-   "track": 3
-  },
-  "01 i can tell.mp3": {
-   "kind": "r",
-   "title": "I Can Tell",
-   "disc": "Deep Blue $trips",
-   "track": 1
-  },
-  "02 going out sad.mp3": {
-   "kind": "r",
-   "title": "Going Out Sad",
-   "disc": "Deep Blue $trips",
-   "track": 2
-  },
-  "01 admit it.m4a": {
-   "kind": "r",
-   "title": "Admit it",
-   "disc": "Wake Up Call",
-   "track": 1
-  },
-  "02 this is it.mp3": {
-   "kind": "r",
-   "title": "This Is It",
-   "disc": "Wake Up Call",
-   "track": 2
-  },
-  "03 celine.m4a": {
-   "kind": "r",
-   "title": "Celine",
-   "disc": "Wake Up Call",
-   "track": 3
-  },
-  "05 impatient.m4a": {
-   "kind": "r",
-   "title": "Impatient",
-   "disc": "Wake Up Call",
-   "track": 5
-  },
-  "06 pilot.m4a": {
-   "kind": "r",
-   "title": "Pilot",
-   "disc": "Wake Up Call",
-   "track": 6
-  },
-  "07 stay up.m4a": {
-   "kind": "r",
-   "title": "Stay Up",
-   "disc": "Wake Up Call",
-   "track": 7
-  },
-  "01 goat emoji.mp3": {
-   "kind": "r",
-   "title": "Goat Emoji",
-   "disc": "Different Creature",
-   "track": 1
-  },
-  "02 convertible.mp3": {
-   "kind": "r",
-   "title": "Convertible",
-   "disc": "Different Creature",
-   "track": 2
-  },
-  "04 can't think.mp3": {
-   "kind": "r",
-   "title": "Can't Think",
-   "disc": "Different Creature",
-   "track": 4
-  },
-  "07 how i eat.m4a": {
-   "kind": "r",
-   "title": "How I Eat",
-   "disc": "Different Creature",
-   "track": 7
-  },
-  "02 tonka.m4a": {
-   "kind": "r",
-   "title": "Tonka",
-   "disc": "Alivë",
-   "track": 2
-  },
-  "05 bäk 2 bed.m4a": {
-   "kind": "r",
-   "title": "Bäk 2 BED",
-   "disc": "Alivë",
-   "track": 5
-  },
-  "06 trëndy.m4a": {
-   "kind": "r",
-   "title": "Trëndy",
-   "disc": "Alivë",
-   "track": 6
-  },
-  "08 liftëd.m4a": {
-   "kind": "r",
-   "title": "Liftëd",
-   "disc": "Alivë",
-   "track": 8
-  },
-  "09 wavëy krazy.m4a": {
-   "kind": "r",
-   "title": "Wavëy Krazy",
-   "disc": "Alivë",
-   "track": 9
-  },
-  "13 swërve.m4a": {
-   "kind": "r",
-   "title": "Swërve",
-   "disc": "Alivë",
-   "track": 13
-  },
-  "17 2 up.m4a": {
-   "kind": "r",
-   "title": "2 Up",
-   "disc": "Alivë",
-   "track": 17
-  },
-  "18 last day.m4a": {
-   "kind": "r",
-   "title": "Last Day",
-   "disc": "Alivë",
-   "track": 18
-  },
-  "21 sleeptalking.m4a": {
-   "kind": "r",
-   "title": "Sleeptalking",
-   "disc": "Alivë",
-   "track": 21
-  },
-  "22 every sunday.m4a": {
-   "kind": "r",
-   "title": "Every Sunday",
-   "disc": "Alivë",
-   "track": 22
-  },
-  "12 supër test.m4a": {
-   "kind": "r",
-   "title": "Supër Test",
-   "disc": "Alivë",
-   "track": 12
-  },
-  "02 sorry bout that.m4a": {
-   "kind": "r",
-   "title": "Sorry Bout That",
-   "disc": "4L",
-   "track": 2
-  },
-  "05 goin back 2 ella.m4a": {
-   "kind": "r",
-   "title": "Goin Back 2 Ella",
-   "disc": "4L",
-   "track": 5
-  },
-  "06 wtf.m4a": {
-   "kind": "r",
-   "title": "WTF",
-   "disc": "4L",
-   "track": 6
-  },
-  "10 talk 2 god.m4a": {
-   "kind": "r",
-   "title": "Talk 2 God",
-   "disc": "4L",
-   "track": 10
-  },
-  "12 sidëwayz.m4a": {
-   "kind": "r",
-   "title": "Sidëwayz",
-   "disc": "4L",
-   "track": 12
-  },
-  "18 bëd side.m4a": {
-   "kind": "r",
-   "title": "Bëd Side",
-   "disc": "4L",
-   "track": 18
-  },
-  "19 livë hi.m4a": {
-   "kind": "r",
-   "title": "Livë Hi",
-   "disc": "4L",
-   "track": 19
-  },
-  "29 dub.m4a": {
-   "kind": "r",
-   "title": "Dub",
-   "disc": "2 Alivë (Geëk Pack)",
-   "track": 29
-  },
-  "01 poppin.mp3": {
-   "kind": "r",
-   "title": "Poppin",
-   "disc": "2 Alivë",
-   "track": 1
-  },
-  "16 kant dië.mp3": {
-   "kind": "r",
-   "title": "Kant dië",
-   "disc": "2 Alivë",
-   "track": 16
-  },
-  "06 can't stop it.m4a": {
-   "kind": "r",
-   "title": "Can't stop it",
-   "disc": "Lyfë",
-   "track": 6
-  },
-  "11 holy 1.m4a": {
-   "kind": "r",
-   "title": "Holy 1",
-   "disc": "Lyfë",
-   "track": 11
-  },
-  "12 killin ëm.m4a": {
-   "kind": "r",
-   "title": "Killin ëm",
-   "disc": "Lyfë",
-   "track": 12
-  },
-  "16 hëavyweight.m4a": {
-   "kind": "r",
-   "title": "Hëavyweight",
-   "disc": "AftërLyfe",
-   "track": 16
-  },
-  "01 psycho ceo.m4a": {
-   "kind": "r",
-   "title": "Psycho CEO",
-   "disc": "2093",
-   "track": 1
-  },
-  "02 power trip.m4a": {
-   "kind": "r",
-   "title": "Power Trip",
-   "disc": "2093",
-   "track": 2
-  },
-  "03 breathe.m4a": {
-   "kind": "r",
-   "title": "Breathe",
-   "disc": "2093",
-   "track": 3
-  },
-  "04 morë.m4a": {
-   "kind": "r",
-   "title": "Morë",
-   "disc": "2093",
-   "track": 4
-  },
-  "05 bought the earth.m4a": {
-   "kind": "r",
-   "title": "Bought The Earth",
-   "disc": "2093",
-   "track": 5
-  },
-  "06 nothing changë.m4a": {
-   "kind": "r",
-   "title": "Nothing Changë",
-   "disc": "2093",
-   "track": 6
-  },
-  "07 u should know.m4a": {
-   "kind": "r",
-   "title": "U Should Know",
-   "disc": "2093",
-   "track": 7
-  },
-  "08 lyfestylë.m4a": {
-   "kind": "r",
-   "title": "Lyfestylë",
-   "disc": "2093",
-   "track": 8
-  },
-  "09 iluv.m4a": {
-   "kind": "r",
-   "title": "ILUV",
-   "disc": "2093",
-   "track": 9
-  },
-  "10 tell më.m4a": {
-   "kind": "r",
-   "title": "Tell më",
-   "disc": "2093",
-   "track": 10
-  },
-  "11 shade.m4a": {
-   "kind": "r",
-   "title": "Shade",
-   "disc": "2093",
-   "track": 11
-  },
-  "12 keep pushin.m4a": {
-   "kind": "r",
-   "title": "Keep Pushin",
-   "disc": "2093",
-   "track": 12
-  },
-  "13 riot & set it off.m4a": {
-   "kind": "r",
-   "title": "Riot & Set it off",
-   "disc": "2093",
-   "track": 13
-  },
-  "14 team ceo.m4a": {
-   "kind": "r",
-   "title": "Team ceo",
-   "disc": "2093",
-   "track": 14
-  },
-  "15 2093.m4a": {
-   "kind": "r",
-   "title": "2093",
-   "disc": "2093",
-   "track": 15
-  },
-  "16 stand on it.m4a": {
-   "kind": "r",
-   "title": "Stand On It",
-   "disc": "2093",
-   "track": 16
-  },
-  "17 familia.m4a": {
-   "kind": "r",
-   "title": "Familia",
-   "disc": "2093",
-   "track": 17
-  },
-  "18 mr. inbetweenit.m4a": {
-   "kind": "r",
-   "title": "Mr. Inbetweenit",
-   "disc": "2093",
-   "track": 18
-  },
-  "19 psychocainë.m4a": {
-   "kind": "r",
-   "title": "Psychocainë",
-   "disc": "2093",
-   "track": 19
-  },
-  "20 run thëy mouth.m4a": {
-   "kind": "r",
-   "title": "Run Thëy Mouth",
-   "disc": "2093",
-   "track": 20
-  },
-  "21 if we being rëal.m4a": {
-   "kind": "r",
-   "title": "If We Being Rëal",
-   "disc": "2093",
-   "track": 21
-  },
-  "22 1093.m4a": {
-   "kind": "r",
-   "title": "1093",
-   "disc": "2093",
-   "track": 22
-  },
-  "13 never quit.m4a": {
-   "kind": "r",
-   "title": "Never quit",
-   "disc": "2093 (P2)",
-   "track": 24
-  },
-  "11 heliman.m4a": {
-   "kind": "r",
-   "title": "HeliMAn",
-   "disc": "Luh Leakyz Vol. 1",
-   "track": 11
-  },
-  "01 geek timë.m4a": {
-   "kind": "r",
-   "title": "GEEK TIMË",
-   "disc": "LYFESTYLE",
-   "track": 1
-  },
-  "02 stfu.m4a": {
-   "kind": "r",
-   "title": "STFU",
-   "disc": "LYFESTYLE",
-   "track": 2
-  },
-  "03 they tell më.m4a": {
-   "kind": "r",
-   "title": "THEY TELL MË",
-   "disc": "LYFESTYLE",
-   "track": 3
-  },
-  "04 heard of më.m4a": {
-   "kind": "r",
-   "title": "HEARD OF MË",
-   "disc": "LYFESTYLE",
-   "track": 4
-  },
-  "05 speedball.m4a": {
-   "kind": "r",
-   "title": "SPEEDBALL",
-   "disc": "LYFESTYLE",
-   "track": 5
-  },
-  "06 u dont know lyfe.m4a": {
-   "kind": "r",
-   "title": "U DONT KNOW LYFE",
-   "disc": "LYFESTYLE",
-   "track": 6
-  },
-  "07 orchestratë.m4a": {
-   "kind": "r",
-   "title": "ORCHESTRATË",
-   "disc": "LYFESTYLE",
-   "track": 7
-  },
-  "11 gone 4 a min.m4a": {
-   "kind": "r",
-   "title": "GONE 4 A MIN",
-   "disc": "LYFESTYLE",
-   "track": 11
-  },
-  "12 forever again.m4a": {
-   "kind": "r",
-   "title": "FOREVER AGAIN",
-   "disc": "LYFESTYLE",
-   "track": 12
-  },
-  "13 on 1.m4a": {
-   "kind": "r",
-   "title": "ON 1",
-   "disc": "LYFESTYLE",
-   "track": 13
-  },
-  "15 eliminatë.m4a": {
-   "kind": "r",
-   "title": "ELIMINATË",
-   "disc": "LYFESTYLE",
-   "track": 15
-  },
-  "16 lying 5 fun.m4a": {
-   "kind": "r",
-   "title": "LYING 5 FUN",
-   "disc": "LYFESTYLE",
-   "track": 16
-  },
-  "17 new high.m4a": {
-   "kind": "r",
-   "title": "NEW HIGH",
-   "disc": "LYFESTYLE",
-   "track": 17
-  },
-  "19 lyfestyle.m4a": {
-   "kind": "r",
-   "title": "LYFESTYLE",
-   "disc": "LYFESTYLE",
-   "track": 19
-  },
-  "20 god talkin shhh.m4a": {
-   "kind": "r",
-   "title": "GOD TALKIN SHHH",
-   "disc": "LYFESTYLE",
-   "track": 20
-  },
-  "26 5brazy remix.m4a": {
-   "kind": "r",
-   "title": "5BRAZY REMIX",
-   "disc": "LYFESTYLE",
-   "track": 226
-  },
-  "02 loco.m4a": {
-   "kind": "r",
-   "title": "LOCO",
-   "disc": "DANGEROUS SUMMER",
-   "track": 2
-  },
-  "03 loose leaf.m4a": {
-   "kind": "r",
-   "title": "LOOSE LEAF",
-   "disc": "DANGEROUS SUMMER",
-   "track": 3
-  },
-  "04 oh i did.m4a": {
-   "kind": "r",
-   "title": "OH I DID",
-   "disc": "DANGEROUS SUMMER",
-   "track": 4
-  },
-  "08 m.f.u.m4a": {
-   "kind": "r",
-   "title": "M.F.U.",
-   "disc": "DANGEROUS SUMMER",
-   "track": 8
-  },
-  "09 2tone.m4a": {
-   "kind": "r",
-   "title": "2TONE",
-   "disc": "DANGEROUS SUMMER",
-   "track": 9
-  },
-  "11 growing pains.m4a": {
-   "kind": "r",
-   "title": "GROWING PAINS",
-   "disc": "DANGEROUS SUMMER",
-   "track": 11
-  },
-  "01 purpose general.m4a": {
-   "kind": "r",
-   "title": "Purpose General",
-   "disc": "ADL",
-   "track": 1
-  },
-  "03 miss my dawg.m4a": {
-   "kind": "r",
-   "title": "MISS MY DAWG",
-   "disc": "COCOON",
-   "track": 3
-  },
-  "06 marching.m4a": {
-   "kind": "r",
-   "title": "MARCHING",
-   "disc": "Luh Leakyz Vol. 1",
-   "track": 6
-  },
-  "07 sklub.m4a": {
-   "kind": "r",
-   "title": "SKLUB",
-   "disc": "Luh Leakyz Vol. 1",
-   "track": 7
-  },
-  "12 countup.m4a": {
-   "kind": "r",
-   "title": "Countup",
-   "disc": "Luh Leakyz Vol. 1",
-   "track": 12
   }
  }
 }
