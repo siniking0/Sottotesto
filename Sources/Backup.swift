@@ -109,12 +109,30 @@ struct BackupSection: View {
                 }
             if !note.isEmpty { Text(note).font(.footnote).foregroundStyle(.secondary) }
         } header: { Text("Copia di sicurezza") } footer: {
-            Text("Contiene preferiti, playlist, ascolti, testi, traduzioni, copertine, foto delle ere e canzoni spostate. Non contiene la musica. " + (cloud.linked ? "Una copia va da sola ogni giorno nella cartella collegata." : "Salvala su iCloud Drive. Se colleghi una cartella, si fa da sola ogni giorno.") + (last > 0 ? " Ultima: " + Date(timeIntervalSince1970: last).formatted(.dateTime.day().month(.wide).hour().minute().locale(Locale(identifier: "it_IT"))) + "." : ""))
+            Text(info)
         }
         .alert("Ripristinare la copia?", isPresented: Binding(get: { found != nil }, set: { if !$0 { found = nil } }), presenting: found) { p in
             Button("Ripristina", role: .destructive) { Task { await bring(p) } }
             Button("Annulla", role: .cancel) {}
-        } message: { p in Text("Copia del " + p.date.formatted(.dateTime.day().month(.wide).year().locale(Locale(identifier: "it_IT"))) + ". Preferiti, playlist, ascolti e scelte di adesso vengono sostituiti. La musica non cambia.") }
+        } message: { p in Text(warning(p)) }
+    }
+
+    private var info: String {
+        var t = "Contiene preferiti, playlist, ascolti, testi, traduzioni, copertine, foto delle ere e canzoni spostate. Non contiene la musica. "
+        t += cloud.linked ? "Una copia va da sola ogni giorno nella cartella collegata." : "Salvala su iCloud Drive. Se colleghi una cartella, si fa da sola ogni giorno."
+        if last > 0 { t += " Ultima: " + BackupSection.day(Date(timeIntervalSince1970: last), "d MMMM, HH:mm") + "." }
+        return t
+    }
+
+    private func warning(_ p: Backup.Pack) -> String {
+        "Copia del " + BackupSection.day(p.date, "d MMMM yyyy") + ". Preferiti, playlist, ascolti e scelte di adesso vengono sostituiti. La musica non cambia."
+    }
+
+    private static func day(_ d: Date, _ format: String) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "it_IT")
+        f.dateFormat = format
+        return f.string(from: d)
     }
 
     private func bring(_ p: Backup.Pack) async {
