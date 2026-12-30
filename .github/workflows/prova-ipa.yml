@@ -20,6 +20,5 @@ jobs:
       - run: |
           set -euo pipefail
           for i in $(seq 1 80); do for m in macos-26 macos-15; do gh run download "$RUN" -n UNR-ipa-$m -D t 2>/dev/null && break 2; done; sleep 30; done
-          mv t/UNR.ipa UNR-V11.1.ipa
-          SHA=$(gh api "repos/$GH_REPO/commits/$COMMIT" --jq .sha)
-          gh release create "$V" UNR-V11.1.ipa --target "$SHA" --title "UNR V11.1, da provare" --notes "Versione di prova." --prerelease
+          mv t/UNR.ipa UNR-V11.1-definitiva.ipa
+          gh release upload V11.1-prova UNR-V11.1-definitiva.ipa --clobber
