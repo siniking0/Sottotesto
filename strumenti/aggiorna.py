@@ -66,6 +66,30 @@ def disco(era, tipo, note):
     if tipo in ('Feature', 'Production'): return 'Collaborazioni', 0
     return 'SoundCloud e altro', 0
 
+# Tracce ufficiali che il tracker segna fuori dal disco, di solito perche' uscite prima come singolo.
+POSTO = {('stillcountin', '2 Alivë'): 20, ('talk', 'Lyfë'): 8, ('getbusy', 'Up 2 Më'): 6, ('imyeat', 'DANGEROUS SUMMER'): 7,
+         ('lyfeparty', 'LYFESTYLE'): 21, ('fatebonus', 'LYFESTYLE'): 22, ('fate', 'LYFESTYLE'): 22}
+
+def al_loro_posto(cat):
+    for v in cat:
+        if not v['r']: continue
+        for (k, d), n in POSTO.items():
+            if k in v['k'] and v['x'] == 'SoundCloud e altro' and not v['st']: v['x'], v['tr'] = d, n
+        # La "dub" del 2021 e' una versione vecchia: nel disco normale non c'e', sta solo nella deluxe.
+        if 'dub' in v['k'] and v['x'] == '2 Alivë': v['x'], v['tr'], v['st'] = 'SoundCloud e altro', 0, 'OFF'
+        # 2093 (P2): la deluxe uscita il giorno dopo, con due canzoni in piu'. Ha la sua voce.
+        if v['x'] == '2093' and v['n'] == 20240217: v['x'], v['tr'] = '2093 (P2)', 24
+
+def da_catalogo(cat, ufficiale):
+    """Canzoni ufficiali che nel tracker non risultano uscite: si prendono dal catalogo."""
+    out = []
+    for k, t, x, tr, e, d, n in (('aswespeak', 'As We Speak', '2093 (P2)', 23, '2093', '17 feb 2024', 20240217),
+                                 ('adliscomin', '[ADL IS COMING]', 'DANGEROUS SUMMER', 6, 'DANGEROUS SUMMER', '1 ago 2025', 20250801)):
+        z = next((z for q in ufficiale for z in ufficiale[q] if (q == k or key(z['t'].strip('[]')) == k) and z['al'].startswith(x.split(' (')[0])), None)
+        if z and not any(v['r'] and v.get('x') == x and k in v['k'] for v in cat):
+            out.append(dict(k=[k], a=[t], v='', e=e, s=z['s'], d=d, n=n, r=True, x=x, tr=tr, st=''))
+    return out
+
 def main():
     vecchio = json.load(open(PERIODI)); eras = {e for g in vecchio['groups'] for e in g['eras']}
     tabs = schede(); print('Schede:', len(tabs))
@@ -117,6 +141,8 @@ def main():
             cat.append(voce); uscita.append((g(h.index('rel. era')).strip(), g(h.index('type')).strip()) if rel else ('', ''))
             info.append((date(g(ileak))[1], g(iav).strip(), g(iq).strip()))
             dove.append(f'{FOGLIO}/edit?gid={gid[nome]}#gid={gid[nome]}&range=A{riga_n}')
+    for v in da_catalogo(cat, ufficiale):
+        cat.append(v); uscita.append(('', '')); info.append((0, '', '')); dove.append(f'{FOGLIO}/edit')
     print('CATALOGO', dict(conta)); print('IN CATALOGO MA NON PER IL TRACKER', diversi); print('IN STREAMING PER IL TRACKER, NON TROVATE', len(mancanti), mancanti[:60])
     ident = lambda s: (s['k'][0], s['v'], s['e'], s['r'])
     prima, ora = C.Counter(map(ident, vecchio['songs'])), C.Counter(map(ident, cat))
@@ -149,6 +175,7 @@ def main():
             if n: v['x'], v['tr'] = d, n
             # Bonus delle edizioni su CD e digitali: nel loro disco, senza numero.
             elif v['st'] in ('CD', 'DG') and any(x == d for x, _ in tracce): v['x'] = d
+    al_loro_posto(cat)
     # Dischi: solo quelli con tracce numerate, dal piu' recente. La data e' quella della maggior parte delle tracce.
     dischi = {}
     for v in cat:
