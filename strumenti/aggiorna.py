@@ -154,7 +154,9 @@ def main():
             cat.append(voce); uscita.append((g(h.index('rel. era')).strip(), g(h.index('type')).strip()) if rel else ('', ''))
             info.append((date(g(ileak))[1], g(iav).strip(), g(iq).strip()))
             piu.append((appunti(g(h.index('notes'))) if 'notes' in h else '', '' if rel else post(' '.join([g(col('link')), g(col('notes'))])), '' if rel else date(g(col('first preview')))[0]))
-            dove.append(f'{FOGLIO}/edit?gid={gid[nome]}#gid={gid[nome]}&range=A{riga_n}')
+# Solo la riga di quella canzone: l'indirizzo normale su iPhone apre il foglio dall'inizio. La colonna dei link resta fuori.
+            fine = chr(64 + max(1, min(26, (h.index('link') if 'link' in h else len(h)))))
+            dove.append(f'{FOGLIO}/gviz/tq?tqx=out:html&gid={gid[nome]}&headers=0&range=A{riga_n}:{fine}{riga_n}')
     for v in da_catalogo(cat, ufficiale):
         cat.append(v); uscita.append(('', '')); info.append((0, '', '')); dove.append(f'{FOGLIO}/edit'); piu.append(('', '', ''))
     print('CATALOGO', dict(conta)); print('IN CATALOGO MA NON PER IL TRACKER', diversi); print('IN STREAMING PER IL TRACKER, NON TROVATE', len(mancanti), mancanti[:60])
