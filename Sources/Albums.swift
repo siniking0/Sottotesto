@@ -16,11 +16,21 @@ enum Covers {
         return c
     }()
 
-    /// Miniatura per gli elenchi: copertina scelta, poi quella della canzone, poi quella dell'album.
+    /// Una canzone uscita porta la copertina del suo disco: quella scelta da te, altrimenti l'ufficiale.
+    static func ofDisc(_ song: Song) -> UIImage? {
+        guard song.isReleased || song.isExtra, let d = song.disc else { return nil }
+        return custom(d) ?? OfficialCovers.image(d)
+    }
+
+    /// Sono arrivate le copertine ufficiali: quelle in memoria vanno rifatte.
+    static func forget() { cache.removeAllObjects(); thumbs.removeAllObjects() }
+
+    /// Miniatura per gli elenchi: copertina del disco, poi quella della canzone, poi quella dell'album.
     static func thumb(_ song: Song, album: () -> Album) async -> UIImage? {
-        let key = (song.id + "|" + song.group) as NSString
+        let key = (song.id + "|" + song.group + "|" + (song.isReleased || song.isExtra ? song.disc ?? "" : "")) as NSString
         if let hit = thumbs.object(forKey: key) { return hit }
-        var found = await TagReader.artwork(song.url)
+        var found = ofDisc(song)
+        if found == nil { found = await TagReader.artwork(song.url) }
         if Task.isCancelled { return nil }
         if found == nil { found = custom(song.group) }
         if found == nil, song.group != "Altre" { found = await load(album()) }
@@ -59,7 +69,7 @@ enum Covers {
     static func load(_ album: Album) async -> UIImage? {
         let key = album.name as NSString
         if let hit = cache.object(forKey: key) { return hit }
-        var found = custom(album.name)
+        var found = custom(album.name) ?? OfficialCovers.image(album.name)
         if found == nil {
             // Prima le canzoni dell'album principale, che hanno la copertina giusta.
             let main = album.songs.filter { $0.album == album.name }
@@ -196,7 +206,7 @@ struct AlbumsView: View {
         let by = Dictionary(grouping: library.songs.filter { $0.isReleased }, by: { $0.disc ?? "" })
         var out = library.periods.discs.map { d -> Tile in
             let songs = by[d.name] ?? []
-            let n = Set(songs.compactMap { $0.track }).count
+            let n = Set(songs.compactMap { $0.track }).intersection(d.tracks.map { $0.id }).count
             return Tile(id: "r" + d.name, album: Album(name: d.name, songs: songs), info: "\(d.date) · \(n) di \(d.tracks.count)", short: "\(n) di \(d.tracks.count)")
         }
         for g in ["Singoli", "Collaborazioni"] {

@@ -412,6 +412,11 @@ final class Library: ObservableObject {
 
     func coverChanged() { coverVersion += 1 }
 
+    /// Copertine ufficiali: se ne arriva una nuova si aggiornano album, elenchi e colori.
+    func updateCovers() async {
+        if await OfficialCovers.fetch() { Covers.forget(); coverChanged() }
+    }
+
     func album(_ name: String) -> Album { Album(name: name, songs: songs.filter { $0.group == name }) }
 
     /// Le canzoni di un disco pubblicato, in ordine di traccia.

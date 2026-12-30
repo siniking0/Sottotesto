@@ -28,6 +28,7 @@ struct SottotestoApp: App {
                     await news.refresh()
                     await freshPeriods()
                     await library.updateFixes()
+                    await library.updateCovers()
                 }
                 .onChange(of: theme.hex) { _ in player.nowPlaying() }
                 .onChange(of: phase) { p in
@@ -38,6 +39,7 @@ struct SottotestoApp: App {
                         await news.refresh()
                         await freshPeriods()
                         await library.updateFixes()
+                        await library.updateCovers()
                     }
                 }
         }

@@ -25,7 +25,7 @@ struct HomeView: View {
                 .padding(.bottom, player.current == nil ? 24 : 94)
             }
             .ignoresSafeArea(edges: .top)
-            .refreshable { await library.refresh(); await news.refresh(force: true); await library.updateFixes(force: true) }
+            .refreshable { await library.refresh(); await news.refresh(force: true); await library.updateFixes(force: true); await library.updateCovers() }
             .overlay(alignment: .topTrailing) {
                 NavigationLink { SongsView() } label: {
                     Image(systemName: "magnifyingglass").font(.title3.weight(.semibold)).foregroundStyle(.white)
@@ -55,7 +55,7 @@ struct HomeView: View {
         // Le deluxe restano dentro al loro album.
         for d in discs where !d.name.contains("(") && !eras.contains(where: { own($0.name, d.name) }) {
             let have = library.released(d.name)
-            let n = Set(have.compactMap { $0.track }.filter { $0 > 0 }).count
+            let n = Set(have.compactMap { $0.track }).intersection(d.tracks.map { $0.id }).count
             out.append(EraItem(album: Album(name: d.name, songs: have), years: String(d.order / 10000), count: "\(n) di \(d.tracks.count) canzoni", disc: true, order: d.order))
         }
         return out.sorted { $0.order < $1.order }
