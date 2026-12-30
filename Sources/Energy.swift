@@ -80,9 +80,9 @@ enum Mood: String, CaseIterable, Identifiable {
         let n = TextTools.key(name)
         func has(_ w: [String]) -> Bool { w.contains { n.contains($0) } }
         if has(["esagerat", "rage", "mosh", "massimo", "devast", "follia", "pazz", "cattiv"]) { return .wild }
-        if has(["palestra", "gym", "workout", "allenamento", "allena", "corsa", "correre", "running", "energia", "carica", "festa", "party", "hype", "spinta", "pesi", "boxe"]) { return .push }
-        if has(["macchina", "auto", "guida", "drive", "bassi", "bass", "cassa", "viaggio"]) { return .bass }
-        if has(["relax", "calma", "notte", "night", "sonno", "dormire", "chill", "studio", "studiare", "triste", "sad", "pioggia", "tranquill"]) { return .calm }
+        if has(["palestra", "gym", "sport", "partita", "calcio", "moto", "discoteca", "concerto", "doccia", "sveglia", "workout", "allenamento", "allena", "corsa", "correre", "running", "energia", "carica", "festa", "party", "hype", "spinta", "pesi", "boxe"]) { return .push }
+        if has(["bassi", "bass", "808", "cassa", "stereo", "subwoofer"]) { return .bass }
+        if has(["macchina", "auto", "guida", "drive", "viaggio", "mare", "tramonto", "alba", "casa", "leggere", "lavoro", "soft", "lente", "slow", "pianger", "malincon", "relax", "calma", "notte", "night", "sonno", "dormire", "chill", "studio", "studiare", "triste", "sad", "pioggia", "tranquill"]) { return .calm }
         return .alike
     }
 }
@@ -216,7 +216,8 @@ final class Energy: ObservableObject {
         rank(out.map { ($0.key, dot($0.value.row, b)) }, \.deep)
         // Quelle segnate da te non si discutono.
         for (k, l) in marks where out[k] != nil {
-            if l.contains("wild") { out[k]?.force = 1 } else if l.contains("push") { out[k]?.force = max(0.85, out[k]?.force ?? 0) } else if l.contains("calm") { out[k]?.force = 0 }
+            let now = out[k]?.force ?? 0
+            if l.contains("wild") { out[k]?.force = 1 } else if l.contains("push") { out[k]?.force = max(0.85, now) } else if l.contains("calm") { out[k]?.force = 0 }
             if l.contains("bass") { out[k]?.deep = 1 }
         }
         return out
