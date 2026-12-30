@@ -13,12 +13,12 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      RUN: '52738993788'
-      COMMIT: '2e8a7f6'
+      RUN: '52742214701'
+      COMMIT: '9453ad8'
       V: V11.1-prova2
     steps:
       - run: |
           set -euo pipefail
           for i in $(seq 1 80); do for m in macos-26 macos-15; do gh run download "$RUN" -n UNR-ipa-$m -D t 2>/dev/null && break 2; done; sleep 30; done
-          mv t/UNR.ipa UNR-V11.5.ipa
-          gh release upload V11.1-prova UNR-V11.5.ipa --clobber
+          mv t/UNR.ipa UNR-V11.5-definitiva.ipa
+          gh release upload V11.1-prova UNR-V11.5-definitiva.ipa --clobber
