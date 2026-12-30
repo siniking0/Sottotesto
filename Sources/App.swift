@@ -160,6 +160,7 @@ struct RootView: View {
         case "scheda": tab = 4; UserDefaults.standard.set(0, forKey: "sezioneNews")
         case "palestra":
             Energy.shared.sample(library.songs)
+            if let s = library.songs.last { Energy.shared.mark(.push, s) }
             Playlists.shared.list = []
             Playlists.shared.create("Palestra", Array(library.songs.prefix(2)))
             extra = "palestra"
@@ -172,7 +173,7 @@ struct RootView: View {
                 let p = try Backup.open(Backup.make())
                 library.favorites = []; Playlists.shared.list = []
                 try Backup.restore(p)
-                Playlists.shared.reload(); player.stats.reload(); await library.reloadAll()
+                Playlists.shared.reload(); Energy.shared.reloadMarks(); player.stats.reload(); await library.reloadAll()
                 extra = "copia: preferiti \(library.favorites.count), playlist \(id.map { Playlists.shared.songs($0, library).count } ?? -1), canzoni \(library.songs.count), file \(p.files.count)"
             } catch { extra = "copia: errore \(error)" }
         case "colore": tab = 3; theme.use(era: "LYFESTYLE", base: "B9521A")
@@ -193,7 +194,7 @@ struct RootView: View {
     private func page<V: View>(@ViewBuilder _ content: () -> V) -> some View {
         NavigationStack { content() }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if player.current != nil { MiniPlayer().onTapGesture { showPlayer = true } }
+                if player.current != nil { MiniPlayer().contextMenu { if let s = player.current { MarkMenu(song: s) } }.onTapGesture { showPlayer = true } }
             }
     }
 }
@@ -260,6 +261,7 @@ struct SongRow: View {
         .glassCard()
         .contextMenu {
             Button { player.enqueue(song) } label: { Label("Metti in coda", systemImage: "text.append") }
+            MarkMenu(song: song)
             Button { adding = true } label: { Label("Aggiungi a una playlist", systemImage: "text.badge.plus") }
             if song.disc != nil, song.kind != "r" { Button { library.setKind([song], "r") } label: { Label("È la versione Released", systemImage: "checkmark.seal") } }
             if let d = song.disc, song.kind != "x", library.periods.paid(d).contains(where: { t in !Set(Periods.keys(t.title)).isDisjoint(with: Periods.keys(song.title)) }) {

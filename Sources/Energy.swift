@@ -130,16 +130,91 @@ final class Energy: ObservableObject {
 
     private func save() { if let d = try? JSONEncoder().encode(Saved(feels: feels, bad: bad)) { try? d.write(to: Energy.file, options: .atomic) } }
 
+    // MARK: Quello che insegni tu
+
+    /// canzone -> "push", "calm", "bass"; "no-push" e simili quando un consiglio non c'entra.
+    @Published private(set) var marks: [String: [String]] = UserDefaults.standard.dictionary(forKey: "segni") as? [String: [String]] ?? [:] {
+        didSet { UserDefaults.standard.set(marks, forKey: "segni") }
+    }
+    func reloadMarks() { marks = UserDefaults.standard.dictionary(forKey: "segni") as? [String: [String]] ?? [:] }
+
+    func has(_ m: Mood, _ s: Song) -> Bool { marks[Library.moveKey(s)]?.contains(m.rawValue) ?? false }
+
+    /// Spinta e tranquilla si escludono; i bassi stanno con tutte e due.
+    func mark(_ m: Mood, _ s: Song) {
+        let k = Library.moveKey(s)
+        var l = marks[k] ?? []
+        if l.contains(m.rawValue) { l.removeAll { $0 == m.rawValue } } else {
+            if m != .bass { l.removeAll { $0 == Mood.push.rawValue || $0 == Mood.calm.rawValue } }
+            l.removeAll { $0 == "no-" + m.rawValue }
+            l.append(m.rawValue)
+        }
+        marks[k] = l.isEmpty ? nil : l
+    }
+
+    /// Un consiglio sbagliato: non torna piu' in quel tipo di playlist, e l'app ne tiene conto.
+    func refuse(_ m: Mood, _ s: Song) {
+        let k = Library.moveKey(s)
+        var l = marks[k] ?? []
+        l.removeAll { $0 == m.rawValue }
+        if !l.contains("no-" + m.rawValue) { l.append("no-" + m.rawValue) }
+        marks[k] = l
+    }
+
     /// Il posto di ogni canzone rispetto alle altre della tua raccolta, da 0 a 1.
-    private struct Place { var push = 0.0, bass = 0.0, loud = 0.0, bpm = 0.0; var force: Double { 0.4 * push + 0.3 * loud + 0.3 * bpm } }
+    private struct Place {
+        var push = 0.0, bass = 0.0, loud = 0.0, bpm = 0.0, bright = 0.0
+        /// Spinta e bassi dopo quello che hai insegnato tu.
+        var force = 0.0, deep = 0.0
+        var row: [Double] { [push - 0.5, bass - 0.5, loud - 0.5, bpm - 0.5, bright - 0.5, 0.5] }
+    }
+
     private func places() -> [String: Place] {
         var out: [String: Place] = [:]
-        func rank(_ v: (Feel) -> Double, _ to: WritableKeyPath<Place, Double>) {
-            let l = feels.sorted { v($0.value) < v($1.value) }
-            for (i, x) in l.enumerated() { out[x.key, default: Place()][keyPath: to] = Double(i) / Double(max(1, l.count - 1)) }
+        func rank(_ l: [(String, Double)], _ to: WritableKeyPath<Place, Double>) {
+            let l = l.sorted { $0.1 < $1.1 }
+            for (i, x) in l.enumerated() { out[x.0, default: Place()][keyPath: to] = Double(i) / Double(max(1, l.count - 1)) }
         }
-        rank({ $0.push }, \.push); rank({ $0.bass }, \.bass); rank({ $0.loud }, \.loud); rank({ $0.bpm }, \.bpm)
+        rank(feels.map { ($0.key, $0.value.push) }, \.push); rank(feels.map { ($0.key, $0.value.bass) }, \.bass)
+        rank(feels.map { ($0.key, $0.value.loud) }, \.loud); rank(feels.map { ($0.key, $0.value.bpm) }, \.bpm)
+        rank(feels.map { ($0.key, $0.value.bright) }, \.bright)
+        // Di partenza contano soprattutto volume e quanto graffia: i BPM da soli ingannano, la trap a 140 puo' suonare lenta.
+        var strong: [([Double], Double)] = [], low: [([Double], Double)] = []
+        for (k, l) in marks {
+            guard let r = out[k]?.row else { continue }
+            if l.contains("push") || l.contains("no-calm") { strong.append((r, 0.45)) }
+            if l.contains("calm") || l.contains("no-push") { strong.append((r, -0.45)) }
+            if l.contains("bass") { low.append((r, 0.45)) }
+            if l.contains("no-bass") { low.append((r, -0.45)) }
+        }
+        let a = Energy.learn([0.15, 0, 0.45, 0.15, 0.25, 0], strong), b = Energy.learn([0.1, 0.75, 0.15, 0, 0, 0], low)
+        func dot(_ x: [Double], _ y: [Double]) -> Double { zip(x, y).reduce(0) { $0 + $1.0 * $1.1 } }
+        rank(out.map { ($0.key, dot($0.value.row, a)) }, \.force)
+        rank(out.map { ($0.key, dot($0.value.row, b)) }, \.deep)
+        // Quelle segnate da te non si discutono.
+        for (k, l) in marks where out[k] != nil {
+            if l.contains("push") { out[k]?.force = 1 } else if l.contains("calm") { out[k]?.force = 0 }
+            if l.contains("bass") { out[k]?.deep = 1 }
+        }
         return out
+    }
+
+    /// Sposta i pesi di partenza quel che basta per dare ragione ai tuoi esempi.
+    private static func learn(_ start: [Double], _ seen: [([Double], Double)]) -> [Double] {
+        guard !seen.isEmpty else { return start }
+        let n = start.count
+        var m = (0..<n).map { r in (0..<n).map { $0 == r ? 0.6 : 0 } + [0.0] }
+        for (z, y) in seen {
+            let miss = y - zip(z, start).reduce(0) { $0 + $1.0 * $1.1 }
+            for r in 0..<n { for c in 0..<n { m[r][c] += z[r] * z[c] }; m[r][n] += miss * z[r] }
+        }
+        for p in 0..<n {
+            for r in 0..<n where r != p {
+                let q = m[r][p] / m[p][p]
+                for c in p...n { m[r][c] -= q * m[p][c] }
+            }
+        }
+        return (0..<n).map { start[$0] + m[$0][n] / m[$0][$0] }
     }
 
     /// Sotto questo numero un confronto non vuol dire niente.
@@ -156,7 +231,7 @@ final class Energy: ObservableObject {
         func score(_ x: Place) -> Double {
             switch mood {
             case .push: return x.force
-            case .bass: return 0.65 * x.bass + 0.35 * x.force
+            case .bass: return x.deep
             case .calm: return 1 - x.force
             case .alike: return 1 - (abs(x.push - m.push) + abs(x.bass - m.bass) + abs(x.loud - m.loud) + abs(x.bpm - m.bpm)) / 4
             }
@@ -165,7 +240,7 @@ final class Energy: ObservableObject {
         func fits(_ x: Place) -> Bool {
             switch mood {
             case .push: return forces.above(x.force)
-            case .bass: return x.bass > 0.7
+            case .bass: return x.deep > 0.7
             case .calm: return forces.below(x.force)
             case .alike: return true
             }
@@ -175,7 +250,8 @@ final class Energy: ObservableObject {
         let pool = max(count, min(40, p.count / 8))
         var seen = Set<String>(), best: [Song] = []
         let ranked = all.compactMap { s in p[Library.moveKey(s)].flatMap { fits($0) ? (s, score($0)) : nil } }.sorted { $0.1 > $1.1 }
-        for (s, _) in ranked where !ids.contains(s.id) {
+        let out = "no-" + mood.rawValue
+        for (s, _) in ranked where !ids.contains(s.id) && !(marks[Library.moveKey(s)]?.contains(out) ?? false) {
             let f = families[s.id] ?? s.id
             if taken.contains(f) || !seen.insert(f).inserted { continue }
             best.append(s)
@@ -198,7 +274,8 @@ final class Energy: ObservableObject {
         return Dictionary(songs.compactMap { s in
             let k = Library.moveKey(s)
             guard let f = feels[k], let x = p[k] else { return nil }
-            return (s.id, (f.bpm > 0 ? "\(Int(f.bpm)) BPM · " : "") + "spinta \(Int((x.force * 100).rounded()))")
+            let mine = has(.push, s) || has(.calm, s) || has(.bass, s)
+            return (s.id, "spinta \(Int((x.force * 100).rounded())) · bassi \(Int((x.deep * 100).rounded()))" + (mine ? " · segnata da te" : f.bpm > 0 ? " · \(Int(f.bpm)) BPM" : ""))
         }, uniquingKeysWith: { a, _ in a })
     }
 
@@ -237,12 +314,51 @@ final class Energy: ObservableObject {
                 slow = min(slow, a.compactMap { feels[Library.moveKey($0)]?.bpm }.min() ?? 0); fast = max(fast, b.compactMap { feels[Library.moveKey($0)]?.bpm }.max() ?? 999)
             }
         }
+        // Una raccolta dove la partenza sbaglia: tre esempi per tipo devono bastare a migliorare parecchio.
+        let old = marks
+        defer { marks = old }
+        marks = [:]
+        feels = [:]
+        var truth: [String: Bool] = [:]
+        for i in 0..<300 {
+            let a = Double((i * 7919) % 300) / 300, b = Double((i * 4513 + 77) % 300) / 300, c = Double((i * 2693 + 31) % 300) / 300
+            feels[Library.moveKey(all[i])] = Feel(loud: -20 + 12 * b, bass: c, push: 0.2 * a, bright: Double((i * 6151 + 5) % 300) / 300, bpm: 80 + 90 * c)
+            truth[all[i].id] = a > 0.5
+        }
+        func right() -> Int { var n = 0; for _ in 0..<20 { n += pick(.push, inside: [], from: all, families: [:]).filter { truth[$0.id] == true }.count }; return n }
+        let before = right()
+        for s in all.filter({ (feels[Library.moveKey($0)]?.push ?? 0) > 0.17 }).prefix(6) { mark(.push, s) }
+        for s in all.filter({ (feels[Library.moveKey($0)]?.push ?? 1) < 0.03 }).prefix(6) { mark(.calm, s) }
+        let after = right()
+        let one = all[0]
+        mark(.push, one); if !has(.push, one) { mark(.push, one) }
+        mark(.calm, one)
+        let turned = has(.calm, one) && !has(.push, one)
+        refuse(.bass, one)
+        var gone = true
+        for _ in 0..<20 where pick(.bass, inside: [], from: all, families: [:]).contains(where: { $0.id == one.id }) { gone = false }
+        if after < 85 || after <= before || !turned || !gone { return "energia: ERRORE, non impara \(before) \(after) \(turned) \(gone)" }
         if early != 0 || !ups.isDisjoint(with: downs) || slow <= fast { return "energia: ERRORE, palestra e chill uguali \(early) \(ups.intersection(downs).count) \(slow) \(fast)" }
-        return "palestra da \(Int(slow)) BPM in su, chill fino a \(Int(fast)), in comune 0\nenergia: " + (ok ? "ok" : "ERRORE") + " bpm \(Int(x.bpm)) \(Int(y.bpm)) \(Int(z.bpm))"
+        return "palestra da \(Int(slow)) BPM in su, chill fino a \(Int(fast)), in comune 0\nimpara: giuste \(before) su 100 prima, \(after) dopo\nenergia: " + (ok ? "ok" : "ERRORE") + " bpm \(Int(x.bpm)) \(Int(y.bpm)) \(Int(z.bpm))"
     }
     /// Valori finti per la schermata di prova.
     func sample(_ songs: [Song]) { for i in 0..<120 { feels["finta\(i)"] = Feel(loud: Double(-22 + i % 13), bass: Double(i % 9) / 9, push: Double(i % 11) / 50, bright: 0, bpm: Double(85 + i * 7 % 90)) }; for (i, s) in songs.enumerated() { feels[Library.moveKey(s)] = Feel(loud: Double(-20 + i % 9), bass: Double(i % 5) / 5, push: Double(i % 7) / 30, bright: 0, bpm: Double(110 + i * 4 % 50)) }; done = feels.count }
     #endif
+}
+
+/// Segna che tipo di canzone e'. Si trova tenendo premuta una canzone, ovunque, o la barra di quella che suona.
+struct MarkMenu: View {
+    @ObservedObject private var energy = Energy.shared
+    let song: Song
+    var body: some View {
+        Menu {
+            ForEach([Mood.push, .calm, .bass]) { m in
+                Button { UISelectionFeedbackGenerator().selectionChanged(); energy.mark(m, song) } label: {
+                    Label(m == .calm ? "Tranquilla" : m == .bass ? "Bassi forti" : "Spinta forte", systemImage: energy.has(m, song) ? "checkmark" : m.icon)
+                }
+            }
+        } label: { Label("Che tipo è", systemImage: "waveform") }
+    }
 }
 
 /// In fondo a una playlist: le canzoni che ci starebbero bene.
@@ -294,7 +410,7 @@ struct SuggestedSongs: View {
                         SongThumb(song: s)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(s.title).lineLimit(1)
-                            Text([s.disc ?? s.group, why[s.id] ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            Text([why[s.id] ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                         }
                         Spacer(minLength: 4)
                     }.contentShape(Rectangle())
@@ -303,10 +419,19 @@ struct SuggestedSongs: View {
                     .buttonStyle(.borderless).accessibilityLabel("Aggiungi " + s.title)
             }
             .glassCard()
+            .contextMenu {
+                MarkMenu(song: s)
+                if mood != .alike { Button(role: .destructive) { energy.refuse(mood, s); swap(s) } label: { Label("Qui non c'entra", systemImage: "hand.thumbsdown") } }
+            }
+        }
+        if !list.isEmpty {
+            Text(taught == 0 ? "Se un consiglio è sbagliato, tieni premuta la canzone e segna che tipo è: l'app impara." : taught == 1 ? "Sta imparando da 1 canzone segnata da te." : "Sta imparando da \(taught) canzoni segnate da te.")
+                .font(.caption).foregroundStyle(.secondary).listRowBackground(Color.clear).listRowSeparator(.hidden)
         }
         Color.clear.frame(height: 1).listRowBackground(Color.clear).listRowSeparator(.hidden)
             .onAppear { energy.start(library.songs); if list.isEmpty { again() } }
             // Man mano che ne misura altre si rifa' la scelta, fino alla fine.
+            .onChange(of: energy.marks) { _ in again() }
             .onChange(of: energy.done) { n in if list.isEmpty || n >= with * 2 || (!energy.working && n > with) { again() } }
     }
 
@@ -316,8 +441,14 @@ struct SuggestedSongs: View {
         why = energy.words(list)
     }
 
+    private var taught: Int { energy.marks.count }
+
     private func add(_ s: Song) {
         if !Playlists.shared.contains(s, in: playlist.id) { Playlists.shared.toggle(s, in: playlist.id) }
+        swap(s)
+    }
+
+    private func swap(_ s: Song) {
         list.removeAll { $0.id == s.id }
         // Al suo posto ne arriva un'altra.
         if let n = energy.pick(mood, inside: songs + [s] + list, from: library.songs, families: library.families.of, count: 1).first { list.append(n); why = energy.words(list) }
