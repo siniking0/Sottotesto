@@ -28,10 +28,11 @@ struct SottotestoApp: App {
                     await news.refresh()
                     await freshPeriods()
                     await library.updateFixes()
+                    await library.updateCovers()
+                    LyricsHunt.shared.auto(library)
                 }
                 .onChange(of: theme.hex) { _ in player.nowPlaying() }
                 .onChange(of: phase) { p in
-                    if p == .active, player.playing { Live.shared.switched() }
                     if p == .background { player.stats.save() }
                     guard p == .active, !library.songs.isEmpty else { return }
                     Task {
@@ -39,6 +40,8 @@ struct SottotestoApp: App {
                         await news.refresh()
                         await freshPeriods()
                         await library.updateFixes()
+                        await library.updateCovers()
+                        LyricsHunt.shared.auto(library)
                     }
                 }
         }
@@ -100,14 +103,16 @@ struct RootView: View {
             page { FavoritesView() }.tabItem { Label("Preferiti", systemImage: "heart") }.tag(2)
             page { ToolsView() }.tabItem { Label("Gestione", systemImage: "slider.horizontal.3") }.tag(3)
         }
-        .sheet(isPresented: $showPlayer) { PlayerView().tint(theme.color) }
+        .fullScreenCover(isPresented: $showPlayer) { PlayerView().tint(theme.color).preferredColorScheme(.dark) }
         .onAppear { player.shift = { [weak library = library] id in library?.fixes.songs[Fixes.key(id)]?.shift ?? 0 } }
         .onChange(of: library.fixes.v) { _ in player.reloadLyrics() }
         .onChange(of: player.current?.id) { _ in Task { await autoLyrics() } }
+        // La ricerca ha trovato il testo di quella che stai ascoltando: compare subito.
+        .onChange(of: library.songs.first { $0.id == player.current?.id }?.lyrics) { _ in player.reloadLyrics() }
         #if DEBUG
         .task { await preview() }
         .sheet(isPresented: Binding(get: { !extra.isEmpty }, set: { if !$0 { extra = "" } })) {
-            NavigationStack { if extra == "disco" { DiscView(name: "2 Alivë") } else if extra == "sigle" { AlbumView(name: "Altre") } else if extra == "blocco" { LivePreview() } else if extra == "ascolti" { StatsView() } else { KindView() } }
+            NavigationStack { if extra == "disco" { DiscView(name: "2 Alivë") } else if extra == "sigle" { AlbumView(name: "Altre") } else if extra == "blocco" { LivePreview() } else if extra == "ascolti" { StatsView() } else if extra == "testi" { MissingView() } else { KindView() } }
         }
         #endif
     }
@@ -120,7 +125,7 @@ struct RootView: View {
         for _ in 0..<60 where library.songs.isEmpty || library.busy { try? await Task.sleep(nanoseconds: 500_000_000) }
         if let s = library.songs.first(where: { $0.lyrics == 2 }) { player.play(s, in: library.songs); player.seek(13) }
         switch args[i + 1] {
-        case "player", "testo": showPlayer = true
+        case "player", "testo", "italiano": showPlayer = true
         case "album": tab = 1; UserDefaults.standard.set(false, forKey: "sezioneAlbum")
         case "released": tab = 1; UserDefaults.standard.set(true, forKey: "sezioneAlbum"); UserDefaults.standard.set("medium", forKey: "misuraAlbum")
         case "piccoli": tab = 1; UserDefaults.standard.set("small", forKey: "misuraAlbum")
@@ -135,7 +140,10 @@ struct RootView: View {
         case "sigle": tab = 1; UserDefaults.standard.set(true, forKey: "sezioneAlbum"); extra = "sigle"
         case "disco", "ascolti", "conferma": player.stats.fill(library.songs); extra = args[i + 1]
         case "ere":
+            await EraPhotos.shared.sample(["2093", "2 Alivë", "ADL", "LYFESTYLE"])
             if let s = library.songs.first(where: { $0.group == "2 Alivë" }) { library.toggleFavorite(s) }
+        case "ep": tab = 0
+        case "testi": extra = "testi"
         case "gestione": tab = 3
         default: tab = 0
         }
@@ -145,7 +153,7 @@ struct RootView: View {
     /// Se la canzone non ha testo lo cerca su LRCLIB una volta sola; se c'è resta salvato, anche offline.
     private func autoLyrics() async {
         guard let s = player.current, let now = library.songs.first(where: { $0.id == s.id }), now.lyrics == 0, tried.insert(s.id).inserted else { return }
-        guard let t = try? await OnlineLyrics.find(title: s.title, artist: s.artist, duration: s.duration, other: s.names ?? []) else { return }
+        guard let t = try? await OnlineLyrics.find(title: s.title, artist: s.artist, duration: s.duration, other: s.names ?? [], otherVersion: true) else { return }
         guard library.songs.first(where: { $0.id == s.id })?.lyrics == 0 else { return }
         try? library.setLyrics(t, for: s)
         if player.current?.id == s.id { player.reloadLyrics() }
@@ -215,6 +223,9 @@ struct SongRow: View {
         .glassCard()
         .contextMenu {
             if song.disc != nil, song.kind != "r" { Button { library.setKind([song], "r") } label: { Label("È la versione Released", systemImage: "checkmark.seal") } }
+            if let d = song.disc, song.kind != "x", library.periods.paid(d).contains(where: { t in !Set(Periods.keys(t.title)).isDisjoint(with: Periods.keys(song.title)) }) {
+                Button { library.setKind([song], "x") } label: { Label("È la versione CD o digitale", systemImage: "opticaldisc") }
+            }
             if song.disc != nil, song.kind != "u" { Button { library.setKind([song], "u") } label: { Label("È una versione Unreleased", systemImage: "lock") } }
             Button { moving = true } label: { Label("Sposta in un album", systemImage: "folder") }
             if let h = song.home {
@@ -309,7 +320,7 @@ struct ToolsView: View {
             ColorSection()
             LiveSection()
             Section {
-                NavigationLink("Senza testo (\(library.songs.filter { $0.lyrics == 0 }.count))") { MissingView() }
+                NavigationLink("Testi: ne mancano \(library.songs.filter { $0.lyrics == 0 }.count)") { MissingView() }
                 NavigationLink("Pulisci doppioni") { CopiesView() }
                 NavigationLink("Periodi e date") { PeriodsView() }
                 NavigationLink("Released o Unreleased (\(library.songs.filter { $0.kind == "?" }.count))") { KindView() }
@@ -359,42 +370,27 @@ struct ToolsView: View {
 
 struct MissingView: View {
     @EnvironmentObject var library: Library
-    @State private var running = false
-    @State private var note = ""
+    @State private var kind = 0
 
     var body: some View {
-        let list = library.songs.filter { $0.lyrics == 0 }
+        let none = library.songs.filter { $0.lyrics == 0 }, plain = library.songs.filter { $0.lyrics == 1 }
+        let list = kind == 0 ? none : plain
         List {
             Section {
-                Button(running ? "Cerco..." : "Cerca online per tutte") { Task { await search(list) } }.disabled(running || list.isEmpty)
-                if !note.isEmpty { Text(note).font(.footnote).foregroundStyle(.secondary) }
-            } footer: { Text("Per le altre: avvia la canzone, apri il player e tocca Cerca il testo.") }
-            ForEach(list) { SongRow(song: $0, list: list) }
+                LyricsHuntCard()
+            } footer: { Text("Cerca su LRCLIB i testi che mancano e quelli a tempo per chi ha solo il testo semplice. Puoi cambiare pagina e ascoltare musica: continua finché l'app resta aperta. Quelli scritti o salvati da te non cambiano.") }
+            .listRowBackground(Color.white.opacity(0.08))
+            Section {
+                Picker("Elenco", selection: $kind) { Text("Senza testo \(none.count)").tag(0); Text("Non a tempo \(plain.count)").tag(1) }.pickerStyle(.segmented)
+                    .listRowBackground(Color.clear).listRowSeparator(.hidden)
+                ForEach(list) { SongRow(song: $0, list: list) }
+            } footer: { Text("Per una sola canzone: aprila nel lettore e tocca Cerca il testo.") }
         }
         .glassPage()
-        .navigationTitle("Senza testo")
-    }
-
-    private func search(_ list: [Song]) async {
-        running = true
-        defer { running = false }
-        var found = 0
-        var fails = 0
-        for (i, s) in list.enumerated() {
-            if Task.isCancelled { return }
-            do {
-                if let t = try await OnlineLyrics.find(title: s.title, artist: s.artist, duration: s.duration, other: s.names ?? []) {
-                    try library.setLyrics(t, for: s)
-                    found += 1
-                }
-                fails = 0
-            } catch {
-                fails += 1
-                if fails >= 3 { note = "Connessione non riuscita. Trovati \(found) testi."; return }
-            }
-            note = "\(i + 1) di \(list.count), trovati \(found)"
-            try? await Task.sleep(nanoseconds: 600_000_000)
-        }
+        .navigationTitle("Testi")
+        #if DEBUG
+        .task { if ProcessInfo.processInfo.arguments.contains("testi") { await LyricsHunt.shared.check([("Talk", 173), ("Monëy so big", 160), ("Still countin", 170), ("Out thë way", 150), ("If We Being Rëal", 172), ("LOOSE LEAF", 170), ("Back Home", 194), ("Zzqx inesistente", 100)]) } }
+        #endif
     }
 }
 

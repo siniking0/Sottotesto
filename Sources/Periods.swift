@@ -187,8 +187,10 @@ struct Periods: Sendable {
         var seen = Set<Int>()
         for k in Periods.keys(title) + Periods.keys(file) { for i in index[k] ?? [] { seen.insert(i) } }
         return seen.sorted().map { entries[$0] }.filter { $0.r && $0.s > 0 && abs($0.s - s) <= 2.5 }.min { a, b in
-            func rank(_ x: Entry) -> (Int, Int, Int, Double) {
-                (version != nil && x.v != version ? 1 : 0, (x.st ?? "").isEmpty ? 0 : 1, (x.tr ?? 0) > 0 ? 0 : 1, abs(x.s - s))
+            func rank(_ x: Entry) -> (Int, Double, Int, Int, Double) {
+                // Versione, poi durata (un secondo di tolleranza), poi streaming prima di CD e digitale.
+                let gap = abs(x.s - s)
+                return (version != nil && x.v != version ? 1 : 0, gap <= 1 ? 0 : gap.rounded(), (x.st ?? "").isEmpty ? 0 : 1, (x.tr ?? 0) > 0 ? 0 : 1, gap)
             }
             return rank(a) < rank(b)
         }
@@ -198,6 +200,12 @@ struct Periods: Sendable {
     func trackNumber(_ disc: String, _ title: String) -> Int? {
         for k in Periods.keys(title) { for i in index[k] ?? [] where entries[i].r && entries[i].x == disc { if let n = entries[i].tr, n > 0 { return n } } }
         return nil
+    }
+
+    /// Canzoni uscite solo su CD, vinile o in digitale per questo disco.
+    func paid(_ disc: String) -> [Track] {
+        entries.enumerated().filter { $0.element.r && $0.element.x == disc && ["CD", "DG"].contains($0.element.st ?? "") }
+            .map { Track(id: $0.offset, title: $0.element.a.first ?? "", seconds: $0.element.s) }
     }
 
     /// Autori della versione uscita, per titolo: servono quando la versione inedita non li indica.

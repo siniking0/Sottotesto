@@ -7,15 +7,12 @@ import WidgetKit
 @MainActor
 final class Live {
     static let shared = Live()
-    static var lockOn: Bool { UserDefaults.standard.object(forKey: "testoBlocco") as? Bool ?? true }
-    static var barOn: Bool { UserDefaults.standard.bool(forKey: "rigaLettore") }
+    static var barOn: Bool { UserDefaults.standard.object(forKey: "rigaLettore") as? Bool ?? true }
 
     private var state = NowState()
     private var mini: Data?
     private var live = false
     private var last: Int? = -2
-    private var activityBox: Any?
-    private var clean = false
 
     /// Riga cantata adesso, per il lettore di sistema.
     private(set) var line = ""
@@ -41,6 +38,17 @@ final class Live {
         tick(time)
     }
 
+    /// Chiudendo l'app del tutto, e all'avvio: toglie i riquadri rimasti.
+    func clear() {
+        guard #available(iOS 18.0, *) else { return }
+        let done = DispatchSemaphore(value: 0)
+        Task.detached {
+            for a in Activity<LyricActivity>.activities { await a.end(nil, dismissalPolicy: .immediate) }
+            done.signal()
+        }
+        _ = done.wait(timeout: .now() + 2)
+    }
+
     /// Chiamato 5 volte al secondo: lavora solo quando cambia la riga. Dice se e' cambiata.
     @discardableResult
     func tick(_ time: Double) -> Bool {
@@ -49,7 +57,6 @@ final class Live {
         guard i != last else { return false }
         last = i
         line = i.map { state.lines[$0].s } ?? ""
-        push(i)
         return true
     }
 
@@ -57,11 +64,7 @@ final class Live {
         guard live else { return }
         live = false
         line = ""
-        end()
     }
-
-    /// L'interruttore in Gestione.
-    func switched() { if Live.lockOn { last = -2; tick(state.playing ? Date().timeIntervalSince(state.start) : state.time) } else { end() } }
 
     private func cover(_ image: UIImage?, _ id: String, _ s: inout NowState) {
         guard let image else { mini = nil; return }
@@ -79,33 +82,6 @@ final class Live {
         try? Covers.shrink(image, 200).jpegData(compressionQuality: 0.8)?.write(to: f, options: .atomic)
     }
 
-    private func push(_ i: Int?) {
-        guard Live.lockOn else { return }
-        guard #available(iOS 18.0, *) else { return }
-        let after = state.lines.dropFirst((i ?? -1) + 1).first { !$0.s.isEmpty }?.s ?? ""
-        let c = LyricActivity.ContentState(title: state.title, artist: state.artist, line: String(line.prefix(160)), next: String(after.prefix(120)),
-                                           hex: state.hex, playing: state.playing, cover: state.cover, mini: mini)
-        // Passata questa ora il riquadro si considera vecchio: succede solo se l'app viene chiusa.
-        let content = ActivityContent(state: c, staleDate: state.playing ? state.end.addingTimeInterval(20) : Date().addingTimeInterval(1800))
-        if let a = activityBox as? Activity<LyricActivity>, a.activityState == .active || a.activityState == .stale {
-            Task { await a.update(content) }
-            return
-        }
-        guard state.playing, ActivityAuthorizationInfo().areActivitiesEnabled, UIApplication.shared.applicationState != .background else { return }
-        if !clean {
-            clean = true
-            for a in Activity<LyricActivity>.activities { Task { await a.end(nil, dismissalPolicy: .immediate) } }
-        }
-        activityBox = try? Activity.request(attributes: LyricActivity(), content: content)
-    }
-
-    private func end() {
-        guard #available(iOS 18.0, *) else { return }
-        let a = activityBox as? Activity<LyricActivity>
-        activityBox = nil
-        Task { await a?.end(nil, dismissalPolicy: .immediate) }
-    }
-
     #if DEBUG
     var sample: (NowState, String, String) {
         let i = state.index(at: 13)
@@ -115,15 +91,13 @@ final class Live {
 }
 
 struct LiveSection: View {
-    @AppStorage("testoBlocco") private var lock = true
-    @AppStorage("rigaLettore") private var bar = false
+    @AppStorage("rigaLettore") private var bar = true
 
     var body: some View {
         Section {
-            if #available(iOS 18.0, *) { Toggle("Testo sulla schermata di blocco", isOn: $lock).onChange(of: lock) { _ in Live.shared.switched() } }
-            Toggle("Riga del testo nel lettore di sistema", isOn: $bar)
+            Toggle("Riga del testo nel lettore dell'iPhone", isOn: $bar)
         } header: { Text("Schermata di blocco e auto") } footer: {
-            Text("Il riquadro compare quando avvii una canzone dall'app. La seconda voce mette la riga al posto dell'artista: si vede anche sullo schermo dell'auto.")
+            Text("La riga cantata compare sotto al titolo, al posto dell'artista, anche sullo schermo dell'auto.")
         }
     }
 }

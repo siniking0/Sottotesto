@@ -28,7 +28,8 @@ struct MiniPlayer: View {
     }
 }
 
-/// Copertina, comandi, riquadro del testo e crediti. Il testo intero si apre a parte.
+/// A tutto schermo: copertina, titolo e comandi in basso. Sotto, scorrendo, testo e crediti.
+/// Si chiude trascinando giu' dall'alto.
 struct PlayerView: View {
     @EnvironmentObject var library: Library
     @EnvironmentObject var player: Player
@@ -36,65 +37,156 @@ struct PlayerView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var editing = false
     @State private var big = false
+    @State private var pull: CGFloat = 0
+    @State private var atTop = true
+    @State private var below = false
 
     var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(spacing: 16) {
-                hero
-                ControlsView().padding(16).glass(RoundedRectangle(cornerRadius: 28, style: .continuous))
-                LyricsBox(editing: $editing, big: $big)
-                if let s = player.current { CreditsView(song: library.songs.first { $0.id == s.id } ?? s) }
+        GeometryReader { g in
+            ScrollViewReader { proxy in
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 16) {
+                        first(g.size)
+                            .background { GeometryReader { x in Color.clear.preference(key: PlayerScroll.self, value: x.frame(in: .named("lettore")).minY) } }
+                        LyricsBox(editing: $editing, big: $big).padding(.horizontal, 16).id("testo")
+                        if let s = player.current { CreditsView(song: library.songs.first { $0.id == s.id } ?? s).padding(.horizontal, 16) }
+                    }
+                    .padding(.bottom, 24)
+                }
+                .coordinateSpace(name: "lettore")
+                // Scorrendo, il contenuto sfuma prima dell'orologio.
+                .mask { VStack(spacing: 0) { LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 16); Color.black }.ignoresSafeArea(edges: .bottom) }
+                .scrollDisabled(pull > 0)
+                .onPreferenceChange(PlayerScroll.self) { y in
+                    let t = y > -4, b = y < -g.size.height * 0.45
+                    if t != atTop { atTop = t }
+                    if b != below { withAnimation(.easeOut(duration: 0.2)) { below = b } }
+                }
+                #if DEBUG
+                .task {
+                    let args = ProcessInfo.processInfo.arguments
+                    guard args.contains("testo") || args.contains("italiano") else { return }
+                    try? await Task.sleep(nanoseconds: 1_500_000_000)
+                    if args.contains("italiano") {
+                        Italian.shared.sample(player.lyrics)
+                        UserDefaults.standard.set(true, forKey: "testoItaliano")
+                        proxy.scrollTo("testo", anchor: UnitPoint(x: 0.5, y: 0.25))
+                    } else { UserDefaults.standard.set(false, forKey: "testoItaliano"); big = true }
+                }
+                #endif
             }
-            .padding(20)
+            .safeAreaInset(edge: .top, spacing: 0) { grab }
+            .overlay(alignment: .top) { if below { head.padding(.top, 30).transition(.opacity) } }
         }
-        .background { Backdrop().ignoresSafeArea() }
+        .background { Backdrop().clipShape(RoundedRectangle(cornerRadius: pull > 0 ? 40 : 0, style: .continuous)).ignoresSafeArea() }
+        .offset(y: pull)
+        .clearCover()
         .sheet(isPresented: $editing) { if let s = player.current { LyricsEditor(song: s) } }
         .fullScreenCover(isPresented: $big) { BigLyrics().tint(theme.color).preferredColorScheme(.dark) }
-        .presentationDragIndicator(.visible)
         .onChange(of: player.current == nil) { gone in if gone { dismiss() } }
-        #if DEBUG
-        .task {
-            guard ProcessInfo.processInfo.arguments.contains("testo") else { return }
-            try? await Task.sleep(nanoseconds: 1_500_000_000)
-            big = true
+    }
+
+    /// La prima schermata: finisce dove comincia il riquadro del testo, cosi' i comandi restano in basso senza vuoti.
+    private func first(_ size: CGSize) -> some View {
+        let h = max(480, size.height - 74)
+        let side = min(size.width - 48, h * 0.52)
+        return VStack(spacing: 0) {
+            Spacer(minLength: 8)
+            cover(side).simultaneousGesture(closing(always: false))
+            Spacer(minLength: 16)
+            titles.padding(.bottom, 14)
+            ControlsView()
         }
-        #endif
+        .padding(.horizontal, 24)
+        .frame(height: h)
+    }
+
+    private var grab: some View {
+        Capsule().fill(.white.opacity(0.5)).frame(width: 40, height: 5)
+            .frame(maxWidth: .infinity).frame(height: 30)
+            .contentShape(Rectangle())
+            .gesture(closing(always: true))
+            .onTapGesture { dismiss() }
+            .accessibilityLabel("Chiudi il lettore").accessibilityAddTraits(.isButton)
+            .accessibilityAction { dismiss() }
+    }
+
+    private func closing(always: Bool) -> some Gesture {
+        DragGesture(minimumDistance: 8, coordinateSpace: .global)
+            .onChanged { v in
+                guard always || pull > 0 || (atTop && v.translation.height > abs(v.translation.width)) else { return }
+                pull = max(0, v.translation.height)
+            }
+            .onEnded { v in
+                guard pull > 0 else { return }
+                if pull > 130 || v.predictedEndTranslation.height > 420 { dismiss() } else { withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { pull = 0 } }
+            }
+    }
+
+    /// Mentre leggi il testo i comandi restano a portata.
+    private var head: some View {
+        HStack(spacing: 10) {
+            if let s = player.current { SongThumb(song: s, side: 44) }
+            Text(player.current?.title ?? "").font(.headline).lineLimit(1)
+            Spacer(minLength: 4)
+            Button { player.toggle() } label: { Image(systemName: player.playing ? "pause.fill" : "play.fill").font(.title2).frame(width: 44, height: 44) }
+                .accessibilityLabel(player.playing ? "Pausa" : "Riproduci")
+            Button { player.next() } label: { Image(systemName: "forward.fill").font(.title2).frame(width: 44, height: 44) }
+                .accessibilityLabel("Successiva")
+        }
+        .foregroundStyle(.white)
+        .padding(.leading, 10).padding(.trailing, 6).padding(.vertical, 6)
+        .glass(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .padding(.horizontal, 16)
     }
 
     private var place: String {
         guard let p = player.current else { return "" }
         let s = library.songs.first { $0.id == p.id } ?? p
-        let kind = s.kind == "r" ? "Released" : s.kind == "?" ? "Da confermare" : "Unreleased"
-        return [kind, s.kind == "r" ? (s.disc ?? s.group) : (s.era ?? s.group), s.badge.flatMap { Badge.meaning[$0] } ?? "", s.made ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+        let kind = s.isExtra ? "Extra" : s.kind == "r" ? "Released" : s.kind == "?" ? "Da confermare" : "Unreleased"
+        return [kind, s.isReleased || s.isExtra ? (s.disc ?? s.group) : (s.era ?? s.group), s.badge.flatMap { Badge.meaning[$0] } ?? "", s.made ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
-    private var hero: some View {
-        VStack(spacing: 18) {
-            Color.white.opacity(0.07).aspectRatio(1, contentMode: .fit).frame(maxWidth: 320)
-                .overlay {
-                    if let a = player.artwork { Image(uiImage: a).resizable().scaledToFill() } else {
-                        Image(systemName: "music.note").font(.system(size: 80, weight: .semibold)).foregroundStyle(.white.opacity(0.7))
-                    }
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .shadow(color: .black.opacity(0.4), radius: 24, y: 14)
-                .accessibilityHidden(true)
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(player.current?.title ?? "").font(.title2.bold()).lineLimit(2)
-                    if let a = player.current?.artist, a != "Yeat" { Text(a).font(.subheadline) }
-                    Text(place).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
-                    if let e = player.error { Text(e).font(.caption).foregroundStyle(.orange) }
-                }
-                Spacer(minLength: 4)
-                if let s = player.current {
-                    Button { library.toggleFavorite(s) } label: {
-                        Image(systemName: library.favorites.contains(s.id) ? "heart.fill" : "heart").font(.title2).frame(width: 44, height: 44)
-                    }.accessibilityLabel("Preferito")
+    private func cover(_ side: CGFloat) -> some View {
+        Color.white.opacity(0.07).frame(width: side, height: side)
+            .overlay {
+                if let a = player.artwork { Image(uiImage: a).resizable().scaledToFill() } else {
+                    Image(systemName: "music.note").font(.system(size: 80, weight: .semibold)).foregroundStyle(.white.opacity(0.7))
                 }
             }
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .shadow(color: .black.opacity(0.4), radius: 24, y: 14)
+            .contentShape(Rectangle())
+            .accessibilityHidden(true)
+    }
+
+    private var titles: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(player.current?.title ?? "").font(.title2.bold()).lineLimit(2)
+                if let a = player.current?.artist, a != "Yeat" { Text(a).font(.subheadline) }
+                Text(place).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                if let e = player.error { Text(e).font(.caption).foregroundStyle(.orange) }
+            }
+            Spacer(minLength: 4)
+            if let s = player.current {
+                Button { library.toggleFavorite(s) } label: {
+                    Image(systemName: library.favorites.contains(s.id) ? "heart.fill" : "heart").font(.title2).frame(width: 44, height: 44)
+                }.accessibilityLabel("Preferito")
+            }
         }
-        .padding(.top, 24)
+    }
+}
+
+private struct PlayerScroll: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+}
+
+extension View {
+    /// Trascinando giu' il lettore si vede l'app dietro, non il nero.
+    @ViewBuilder fileprivate func clearCover() -> some View {
+        if #available(iOS 16.4, *) { self.presentationBackground(.clear) } else { self }
     }
 }
 
@@ -239,6 +331,8 @@ struct ControlsView: View {
 struct LyricLines: View {
     @EnvironmentObject var theme: Theme
     @EnvironmentObject var player: Player
+    @ObservedObject private var italian = Italian.shared
+    @AppStorage("testoItaliano") private var inItalian = false
     let big: Bool
     @State private var active: Int?
     @State private var waitUntil = Date.distantPast
@@ -248,7 +342,7 @@ struct LyricLines: View {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: big ? 20 : 12) {
                     ForEach(player.lyrics.lines) { l in
-                        Text(l.text.isEmpty ? " " : l.text)
+                        Text(words(l))
                             .font(big ? (player.lyrics.isSynced ? .largeTitle.bold() : .title2) : .title3.bold())
                             .foregroundStyle(color(l.id))
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -273,6 +367,11 @@ struct LyricLines: View {
         }
     }
 
+    private func words(_ l: LyricLine) -> String {
+        if inItalian, let t = italian.lines[l.id] { return t }
+        return l.text.isEmpty ? " " : l.text
+    }
+
     private func go(_ i: Int?, _ proxy: ScrollViewProxy) {
         guard let i, Date() > waitUntil else { return }
         withAnimation(.easeInOut(duration: 0.3)) { proxy.scrollTo(i, anchor: .center) }
@@ -281,6 +380,31 @@ struct LyricLines: View {
     private func color(_ id: Int) -> Color {
         guard player.lyrics.isSynced else { return .primary }
         return id == active ? theme.color : Color.white.opacity(0.45)
+    }
+}
+
+/// Testo o italiano, con lo stato della traduzione.
+struct LanguageSwitch: View {
+    @EnvironmentObject var player: Player
+    @ObservedObject private var italian = Italian.shared
+    @AppStorage("testoItaliano") private var inItalian = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Picker("Lingua del testo", selection: $inItalian) { Text("Testo").tag(false); Text("Italiano").tag(true) }
+                .pickerStyle(.segmented).frame(width: 186)
+            if inItalian {
+                switch italian.state {
+                case .working: ProgressView().accessibilityLabel("Traduco")
+                case .failed: Button("Riprova") { italian.retry() }.font(.footnote).frame(minHeight: 44)
+                case .old: Text("Serve iOS 18").font(.footnote).foregroundStyle(.secondary)
+                case .idle: EmptyView()
+                }
+            }
+        }
+        .onAppear { if inItalian { italian.show(player.lyrics) } }
+        .onChange(of: inItalian) { on in if on { italian.show(player.lyrics) } }
+        .onChange(of: player.lyrics) { l in if inItalian { italian.show(l) } }
     }
 }
 
@@ -293,28 +417,32 @@ struct LyricsBox: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Testo").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                Spacer()
-                if !player.lyrics.isEmpty {
-                    Button("Modifica") { editing = true }.font(.footnote).frame(minHeight: 44)
-                    Button { big = true } label: { Image(systemName: "arrow.up.left.and.arrow.down.right").frame(width: 44, height: 44) }.accessibilityLabel("Ingrandisci il testo")
-                }
-            }
             if player.lyrics.isEmpty {
+                Text("Testo").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).frame(minHeight: 44)
                 Text("Nessun testo per questa canzone").foregroundStyle(.secondary)
                 Button { genius = true } label: { Label("Cerca il testo", systemImage: "magnifyingglass").frame(maxWidth: .infinity) }
                     .buttonStyle(.borderedProminent).controlSize(.large)
                 Button { editing = true } label: { Text("Scrivi o incolla").frame(maxWidth: .infinity) }.glassButton()
             } else {
-                LyricLines(big: false).frame(height: 230)
-                    .mask { LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.12), .init(color: .black, location: 0.85), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
+                HStack(spacing: 0) {
+                    LanguageSwitch()
+                    Spacer(minLength: 4)
+                    Button { editing = true } label: { Image(systemName: "pencil").frame(width: 40, height: 44) }.accessibilityLabel("Modifica il testo")
+                    Button { big = true } label: { Image(systemName: "arrow.up.left.and.arrow.down.right").frame(width: 40, height: 44) }.accessibilityLabel("Ingrandisci il testo")
+                }
+                if LyricsDoc.isOther(player.lyrics.raw) {
+                    Text("Preso da un'altra versione: qualche riga può cambiare").font(.caption).foregroundStyle(.secondary)
+                }
+                LyricLines(big: false).frame(height: 340)
+                    .mask { LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.1), .init(color: .black, location: 0.88), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
                     .contentShape(Rectangle())
                     .onTapGesture { big = true }
             }
         }
-        .padding(.horizontal, 20).padding(.vertical, 12)
+        .padding(.leading, 18).padding(.trailing, 10).padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .translatesLyrics()
         .sheet(isPresented: $genius) { if let s = player.current { GeniusView(song: s) } }
     }
 }
@@ -328,6 +456,7 @@ struct BigLyrics: View {
         LyricLines(big: true).padding(.horizontal, 24)
             .safeAreaInset(edge: .top) {
                 HStack {
+                    LanguageSwitch()
                     Spacer()
                     Button { dismiss() } label: { Image(systemName: "chevron.down").font(.title3.weight(.semibold)).frame(width: 44, height: 44) }.accessibilityLabel("Riduci il testo")
                 }.padding(.horizontal, 16)

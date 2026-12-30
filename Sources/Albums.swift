@@ -16,11 +16,21 @@ enum Covers {
         return c
     }()
 
-    /// Miniatura per gli elenchi: copertina scelta, poi quella della canzone, poi quella dell'album.
+    /// Una canzone uscita porta la copertina del suo disco: quella scelta da te, altrimenti l'ufficiale.
+    static func ofDisc(_ song: Song) -> UIImage? {
+        guard song.isReleased || song.isExtra, let d = song.disc else { return nil }
+        return custom(d) ?? OfficialCovers.image(d)
+    }
+
+    /// Sono arrivate le copertine ufficiali: quelle in memoria vanno rifatte.
+    static func forget() { cache.removeAllObjects(); thumbs.removeAllObjects() }
+
+    /// Miniatura per gli elenchi: copertina del disco, poi quella della canzone, poi quella dell'album.
     static func thumb(_ song: Song, album: () -> Album) async -> UIImage? {
-        let key = (song.id + "|" + song.group) as NSString
+        let key = (song.id + "|" + song.group + "|" + (song.isReleased || song.isExtra ? song.disc ?? "" : "")) as NSString
         if let hit = thumbs.object(forKey: key) { return hit }
-        var found = await TagReader.artwork(song.url)
+        var found = ofDisc(song)
+        if found == nil { found = await TagReader.artwork(song.url) }
         if Task.isCancelled { return nil }
         if found == nil { found = custom(song.group) }
         if found == nil, song.group != "Altre" { found = await load(album()) }
@@ -59,7 +69,7 @@ enum Covers {
     static func load(_ album: Album) async -> UIImage? {
         let key = album.name as NSString
         if let hit = cache.object(forKey: key) { return hit }
-        var found = custom(album.name)
+        var found = custom(album.name) ?? OfficialCovers.image(album.name)
         if found == nil {
             // Prima le canzoni dell'album principale, che hanno la copertina giusta.
             let main = album.songs.filter { $0.album == album.name }
@@ -122,6 +132,7 @@ struct AlbumsView: View {
     @EnvironmentObject var library: Library
     @EnvironmentObject var theme: Theme
     @AppStorage("sezioneAlbum") private var released = false
+    @AppStorage("sezioneEsclusive") private var exclusive = false
     @AppStorage("misuraAlbum") private var size = CoverSize.medium
 
     private struct Tile: Identifiable {
@@ -132,12 +143,14 @@ struct AlbumsView: View {
     }
 
     var body: some View {
-        let tiles = released ? discs : periods
+        let tiles = exclusive ? only : released ? discs : periods
         ScrollView {
             VStack(spacing: 14) {
-                Picker("Sezione", selection: $released) { Text("Unreleased").tag(false); Text("Released").tag(true) }.pickerStyle(.segmented)
+                Picker("Sezione", selection: Binding(get: { exclusive ? 2 : released ? 1 : 0 }, set: { exclusive = $0 == 2; released = $0 == 1 })) {
+                    Text("Unreleased").tag(0); Text("Released").tag(1); Text("Esclusive").tag(2)
+                }.pickerStyle(.segmented)
                 HStack(spacing: 4) {
-                    Text(released ? "Dal più recente" : "\(tiles.count) periodi").font(.subheadline).foregroundStyle(.secondary)
+                    Text(exclusive ? "Uscite fuori dallo streaming" : released ? "Dal più recente" : "\(tiles.count) periodi").font(.subheadline).foregroundStyle(.secondary)
                     Spacer()
                     ForEach(CoverSize.allCases) { z in
                         Button { withAnimation(.easeInOut(duration: 0.2)) { size = z } } label: {
@@ -149,7 +162,7 @@ struct AlbumsView: View {
                 }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: size == .small ? 10 : 16, alignment: .top), count: size.columns), spacing: size == .small ? 16 : 22) {
                     ForEach(tiles) { t in
-                        NavigationLink { if released { DiscView(name: t.album.name) } else { AlbumView(name: t.album.name) } } label: { tile(t) }.buttonStyle(.plain)
+                        NavigationLink { if exclusive { ExclusiveView(code: String(t.id.dropFirst())) } else if released { DiscView(name: t.album.name) } else { AlbumView(name: t.album.name) } } label: { tile(t) }.buttonStyle(.plain)
                     }
                 }
             }
@@ -171,6 +184,15 @@ struct AlbumsView: View {
         .contentShape(Rectangle())
     }
 
+    private var only: [Tile] {
+        ExclusiveView.names.compactMap { code, name in
+            let songs = library.songs.filter { $0.isExclusive && $0.badge == code }
+            guard !songs.isEmpty else { return nil }
+            let n = songs.count == 1 ? "1 canzone" : "\(songs.count) canzoni"
+            return Tile(id: "e" + code, album: Album(name: name, songs: songs), info: n, short: n)
+        }
+    }
+
     private var periods: [Tile] {
         library.unreleased.map { a in
             let n = a.songs.count == 1 ? "1 canzone" : "\(a.songs.count) canzoni"
@@ -184,7 +206,7 @@ struct AlbumsView: View {
         let by = Dictionary(grouping: library.songs.filter { $0.isReleased }, by: { $0.disc ?? "" })
         var out = library.periods.discs.map { d -> Tile in
             let songs = by[d.name] ?? []
-            let n = Set(songs.compactMap { $0.track }).count
+            let n = Set(songs.compactMap { $0.track }).intersection(d.tracks.map { $0.id }).count
             return Tile(id: "r" + d.name, album: Album(name: d.name, songs: songs), info: "\(d.date) · \(n) di \(d.tracks.count)", short: "\(n) di \(d.tracks.count)")
         }
         for g in ["Singoli", "Collaborazioni"] {
@@ -193,6 +215,26 @@ struct AlbumsView: View {
             out.append(Tile(id: "r" + g, album: Album(name: g, songs: songs), info: n, short: n))
         }
         return out
+    }
+}
+
+/// Canzoni uscite solo in un posto: SoundCloud, YouTube, o tolte dallo streaming. Divise per era.
+struct ExclusiveView: View {
+    @EnvironmentObject var library: Library
+    let code: String
+    static let names: [(String, String)] = [("SC", "Solo SoundCloud"), ("YT", "Solo YouTube"), ("OFF", "Tolte dallo streaming"), ("PERSA", "Sparite"), ("NV", "Da verificare")]
+
+    var body: some View {
+        let songs = library.songs.filter { $0.isExclusive && $0.badge == code }
+        let groups = Dictionary(grouping: songs, by: { $0.group }).sorted { (library.periods.position($0.key) ?? 999) > (library.periods.position($1.key) ?? 999) }
+        List {
+            ForEach(groups, id: \.key) { g in
+                Text(g.key).font(.title3.bold()).padding(.top, 8).listRowBackground(Color.clear).listRowSeparator(.hidden)
+                ForEach(g.value) { SongRow(song: $0, list: songs) }
+            }
+        }
+        .listStyle(.plain).glassPage()
+        .navigationTitle(ExclusiveView.names.first { $0.0 == code }?.1 ?? code).navigationBarTitleDisplayMode(.inline)
     }
 }
 

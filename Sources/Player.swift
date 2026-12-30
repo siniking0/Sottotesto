@@ -40,6 +40,10 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         super.init()
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
         remote()
+        Task { @MainActor in Live.shared.clear() }
+        NotificationCenter.default.addObserver(forName: UIApplication.willTerminateNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { Live.shared.clear() }
+        }
         Remote.act = { [weak self] c in await self?.command(c) }
         let nc = NotificationCenter.default
         nc.addObserver(self, selector: #selector(interrupted(_:)), name: AVAudioSession.interruptionNotification, object: nil)
@@ -121,7 +125,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         guard current?.id == song.id else { return }
         lyrics = doc.shifted(shift(song.id))
         nowPlaying()
-        var image = await TagReader.artwork(song.url)
+        var image = Covers.ofDisc(song)
+        if image == nil { image = await TagReader.artwork(song.url) }
         if image == nil { image = Covers.custom(song.group) }
         if image == nil, song.group != "Altre" {
             image = await Covers.load(Album(name: song.group, songs: original.filter { $0.group == song.group }))
