@@ -1,6 +1,6 @@
 # Novita' dal tracker
 
-Ultimo controllo: 2026-12-29. Elenco versione 11, 2943 voci.
+Ultimo controllo: 2026-12-30. Elenco versione 12, 2944 voci.
 
 ## Diventate ascoltabili negli ultimi 7 giorni
 
@@ -12,13 +12,13 @@ Ultimo controllo: 2026-12-29. Elenco versione 11, 2943 voci.
 - Psycho CEO [V3] (2093) · creata feb 2024 · 3:45 · OG File · Lossless
 - psychocaine [V2] (2093) · creata feb 2024 · 2:46 · OG File · Lossless
 - stand on it [V4] (2093) · creata feb 2024 · 3:00 · OG File · Lossless
-- ??? (Hold Ön) · Snippet · High Quality
-- idgaf [V1] (2 Alivë) · creata ott 2021 · 3:44 · OG File · CD Quality
-- idgaf [V2] (2 Alivë) · 3:30 · Full · CD Quality
-- HO TEL [V1] (ADL [V2]) · creata apr 2025 · 3:36 · Full · CD Quality
-- HO TEL [V2] (ADL [V2]) · 3:24 · Full · CD Quality
-- newkranky [V4] (ADL [V2]) · 2:32 · Snippet · Recording
-- Untitled [V2] (DANGEROUS SUMMER) · creata 16 giu 2025 · 2:30 · Full · CD Quality
-- Untitled [V1] (DANGEROUS SUMMER) · Snippet · High Quality
-- 4 and a 5 (ADL [V3]) · Conflicting Sources · CD Quality
-- Untitled (Remix) (ADL [V3]) · 1:43 · Tagged · CD Quality
+
+## Cambiamenti del 2026-12-30
+
+### Voci nuove: 1
+
+- Tank2 (Alivë) · uscita 24 gen 2023 · 1:58
+
+### Voci cambiate: 1
+
+- skam shit [V1] (Alivë) · creata dic 2020 · 2:24 · Confirmed · Not Available · prima: Snippet High Quality
