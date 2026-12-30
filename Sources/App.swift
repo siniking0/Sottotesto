@@ -112,7 +112,7 @@ struct RootView: View {
         #if DEBUG
         .task { await preview() }
         .sheet(isPresented: Binding(get: { !extra.isEmpty }, set: { if !$0 { extra = "" } })) {
-            NavigationStack { if extra == "disco" { DiscView(name: "2 Alivë") } else if extra == "sigle" { AlbumView(name: "Altre") } else if extra == "blocco" { LivePreview() } else if extra == "ascolti" { StatsView() } else if extra == "testi" { MissingView() } else { KindView() } }
+            NavigationStack { if extra == "disco" { DiscView(name: "2 Alivë") } else if extra == "sigle" { AlbumView(name: "Altre") } else if extra == "blocco" { LivePreview() } else if extra == "ascolti" { StatsView() } else if extra == "testi" { MissingView() } else if extra == "fuori" { OutsideView(code: "SC") } else { KindView() } }
         }
         #endif
     }
@@ -143,7 +143,7 @@ struct RootView: View {
             await EraPhotos.shared.sample(["2093", "2 Alivë", "ADL", "LYFESTYLE"])
             if let s = library.songs.first(where: { $0.group == "2 Alivë" }) { library.toggleFavorite(s) }
         case "ep": tab = 0
-        case "testi": extra = "testi"
+        case "testi", "fuori": extra = args[i + 1]
         case "gestione": tab = 3
         default: tab = 0
         }
@@ -328,11 +328,13 @@ struct ToolsView: View {
                 NavigationLink("Elimina canzoni") { DeleteView() }
             }
             FixesSection()
-            Section("Uscite, ma non in streaming ufficiale") {
+            Section {
                 ForEach(["SC", "YT", "CD", "DG", "OFF", "PERSA", "NV"], id: \.self) { c in
-                    HStack { Badge(code: c); Text(Badge.meaning[c] ?? ""); Spacer(); Text("\(library.songs.filter { $0.badge == c }.count)").foregroundStyle(.secondary) }
+                    NavigationLink { OutsideView(code: c) } label: {
+                        HStack { Badge(code: c); Text(Badge.meaning[c] ?? ""); Spacer(); Text("\(library.songs.filter { $0.badge == c }.count)").foregroundStyle(.secondary) }
+                    }
                 }
-            }
+            } header: { Text("Uscite, ma non in streaming ufficiale") } footer: { Text("Il numero è di quelle che hai. Tocca per vedere quali mancano.") }
             Section {
                 CloudCard()
                 if cloud.linked { Button("Scollega la cartella", role: .destructive) { cloud.unlink() } }
