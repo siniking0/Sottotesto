@@ -13,6 +13,10 @@ struct LyricsDoc: Equatable {
     var raw: String = ""
     var isEmpty: Bool { lines.isEmpty }
 
+    /// In testa ai testi presi da un'altra versione della stessa canzone. Non si vede tra le righe.
+    static let otherTag = "[re:altra versione]"
+    static func isOther(_ raw: String) -> Bool { raw.hasPrefix(otherTag) }
+
     private static let stamp = try! NSRegularExpression(pattern: "\\[(\\d{1,3}):(\\d{2})(?:[.:](\\d{1,3}))?\\]")
     private static let idTag = try! NSRegularExpression(pattern: "^\\[(ar|al|ti|au|by|offset|re|ve|length|la):.*\\]$", options: [.caseInsensitive])
 
@@ -169,42 +173,55 @@ enum OnlineLyrics {
     }
 
     /// LRCLIB: archivio libero. Prova anche i titoli alternativi del tracker.
-    static func find(title: String, artist: String, duration: Double, other: [String] = []) async throws -> String? {
+    /// Con "otherVersion", se non c'e' altro, prende il testo di una versione di durata diversa: senza tempi e segnalato.
+    static func find(title: String, artist: String, duration: Double, other: [String] = [], otherVersion: Bool = false) async throws -> String? {
         var titles: [String] = []
         for t in [title] + other {
-            let c = TextTools.cleanTitle(t)
-            if !c.isEmpty, !titles.contains(where: { TextTools.key($0) == TextTools.key(c) }) { titles.append(c) }
+            // "Kankan - Zaza": conta anche solo il titolo.
+            for v in [t] + (t.range(of: " - ", options: .backwards).map { [String(t[$0.upperBound...])] } ?? []) {
+                let c = TextTools.cleanTitle(v)
+                if !TextTools.key(c).isEmpty, !titles.contains(where: { TextTools.key($0) == TextTools.key(c) }) { titles.append(c) }
+            }
         }
         let want = Set(titles.map { TextTools.key($0) })
+        var best: (score: Double, text: String)?
         for t in titles.prefix(4) {
-            if let found = try await search(t, want: want, artist: artist, duration: duration) { return found }
+            for wide in [false, true] {
+                if let f = try await search(t, want: want, artist: artist, duration: duration, wide: wide, otherVersion: otherVersion), f.score > (best?.score ?? 0) { best = f }
+                if let b = best, b.score > 150 { return b.text }
+                // La seconda domanda serve solo se la prima non ha dato niente di buono.
+                if let b = best, b.score > 60 { break }
+            }
         }
-        return nil
+        return best?.text
     }
 
     /// Il testo a tempo si usa solo se la durata coincide.
-    private static func search(_ t: String, want: Set<String>, artist: String, duration: Double) async throws -> String? {
+    private static func search(_ t: String, want: Set<String>, artist: String, duration: Double, wide: Bool, otherVersion: Bool) async throws -> (score: Double, text: String)? {
         let a = artist.isEmpty ? "Yeat" : artist
+        let plainTitle = t.folding(options: .diacriticInsensitive, locale: nil)
         var c = URLComponents(string: "https://lrclib.net/api/search")!
-        c.queryItems = [URLQueryItem(name: "q", value: a + " " + t.folding(options: .diacriticInsensitive, locale: nil))]
+        c.queryItems = wide ? [URLQueryItem(name: "track_name", value: plainTitle), URLQueryItem(name: "artist_name", value: "Yeat")] : [URLQueryItem(name: "q", value: a + " " + plainTitle)]
         var r = URLRequest(url: c.url!)
         r.setValue("Sottotesto/1.0 (uso personale)", forHTTPHeaderField: "User-Agent")
         r.timeoutInterval = 20
-        let (data, _) = try await URLSession.shared.data(for: r)
+        let (data, answer) = try await URLSession.shared.data(for: r)
+        guard (answer as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
         let list = try JSONDecoder().decode([Record].self, from: data)
         let who = TextTools.key(a)
         var best: (score: Double, text: String)?
         for x in list {
             guard want.contains(TextTools.key(TextTools.cleanTitle(x.trackName ?? ""))) else { continue }
             let by = TextTools.key(x.artistName ?? "")
-            guard by.contains(who) || who.contains(by) else { continue }
+            guard !by.isEmpty, by.contains(who) || who.contains(by) || by.contains("yeat") else { continue }
             let d = abs((x.duration ?? 0) - duration)
             var score = 0.0
             var text = ""
             if let s = x.syncedLyrics, !s.isEmpty, d <= 2.5 { score = 200 - d; text = s }
             else if let p = x.plainLyrics, !p.isEmpty, d <= 12 { score = 100 - d; text = p }
+            else if otherVersion, duration >= 60, let p = x.plainLyrics, !p.isEmpty { score = max(1, 50 - d / 4); text = LyricsDoc.otherTag + "\n" + p }
             if score > (best?.score ?? 0) { best = (score, text) }
         }
-        return best?.text
+        return best
     }
 }

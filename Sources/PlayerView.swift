@@ -430,6 +430,9 @@ struct LyricsBox: View {
                     Button { editing = true } label: { Image(systemName: "pencil").frame(width: 40, height: 44) }.accessibilityLabel("Modifica il testo")
                     Button { big = true } label: { Image(systemName: "arrow.up.left.and.arrow.down.right").frame(width: 40, height: 44) }.accessibilityLabel("Ingrandisci il testo")
                 }
+                if LyricsDoc.isOther(player.lyrics.raw) {
+                    Text("Preso da un'altra versione: qualche riga può cambiare").font(.caption).foregroundStyle(.secondary)
+                }
                 LyricLines(big: false).frame(height: 340)
                     .mask { LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.1), .init(color: .black, location: 0.88), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
                     .contentShape(Rectangle())
