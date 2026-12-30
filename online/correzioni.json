@@ -1,5 +1,5 @@
 {
- "v": 4,
+ "v": 5,
  "date": "30 dicembre 2026",
  "note": "Conteggi degli album.",
  "songs": {
@@ -2493,5 +2493,71 @@
    "disc": "Luh Leakyz Vol. 1",
    "track": 8
   }
+ },
+ "aria": {
+  "wild": [
+   "SPEEDBALL",
+   "THEY TELL MË",
+   "THE COSTËS",
+   "BE QUIET",
+   "Slamm",
+   "Rav3 p4rty",
+   "Bad bënd / DëMON",
+   "Bad bënd",
+   "ORCHESTRATË",
+   "mr. inbetweenit"
+  ],
+  "push": [
+   "STFU",
+   "Split",
+   "Breathe",
+   "Stand on it",
+   "Psychocainë",
+   "Riot & Set it off",
+   "Power trip",
+   "Team ceo",
+   "Nothing changë",
+   "Run thëy mouth",
+   "Rackz got më",
+   "Poppin",
+   "Sorry bout that",
+   "Gët busy",
+   "Talk",
+   "Big tonka",
+   "Purpose General",
+   "Griddlë",
+   "IDGAF",
+   "Rich Minion",
+   "HEARD OF MË",
+   "Nun id change",
+   "Nvr again"
+  ],
+  "calm": [
+   "Myself",
+   "Back homë",
+   "Bëttr 0ff",
+   "Now",
+   "Bought the earth",
+   "1093",
+   "U should know",
+   "Familia",
+   "Tell më",
+   "FLY NITË",
+   "COMË N GO",
+   "Went wrong",
+   "GONE 4 A MIN",
+   "What I want"
+  ],
+  "bass": [
+   "Breathe",
+   "Shade",
+   "STFU",
+   "THEY TELL MË",
+   "HEARD OF MË",
+   "THE COSTËS",
+   "GEEK TIMË",
+   "Monëy so big",
+   "IDGAF"
+  ]
  }
 }

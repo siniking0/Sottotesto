@@ -25,6 +25,8 @@ jobs:
         if: github.event_name != 'schedule' || github.event.schedule == '53 4 * * *'
         continue-on-error: true
       - run: python3 strumenti/aggiorna.py
+        env:
+          SUONI: ${{ github.event_name == 'push' && '1' || '' }}
       - run: python3 strumenti/notizie.py
         if: always()
       - name: Salva

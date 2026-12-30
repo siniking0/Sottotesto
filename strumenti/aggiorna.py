@@ -54,6 +54,9 @@ def produttori(cell):
 
 # Solo post pubblici (video, storie, social): mai i siti dove stanno i file.
 SOCIAL = re.compile(r'https?://(?:www\.|m\.|mobile\.)?(?:youtube\.com|youtu\.be|instagram\.com|twitter\.com|x\.com|tiktok\.com|vm\.tiktok\.com|streamable\.com|twitch\.tv)/[^\s"\'<>)\]]+', re.I)
+SUONO = {'calmo': r'\b(slow(?:er)?|melodic|mellow|chill|calm|acoustic|guitar|ambient|soft|sad|r&b|rnb|ballad|emotional|dreamy|relaxed|laid.?back|sing(?:s|ing))\b',
+         'forte': r'\b(rage|aggressive|distorted|hard(?:er|est)?|heavy|scream\w*|yell\w*|energetic|high.energy|hyper|chaotic|industrial|crazy|insane|loud|metal|dubstep)\b',
+         'bassi': r'\b(bass|808s?|sub)\b'}
 def post(t):
     m = SOCIAL.search(t or '')
     return re.sub(r'^http:', 'https:', m[0].rstrip('.,;')) if m else ''
@@ -110,7 +113,7 @@ def main():
     ufficiale, conta, diversi, mancanti = {}, C.Counter(), [], []
     for z in (json.load(open('tracker/catalogo.json')) if os.path.exists('tracker/catalogo.json') else []): ufficiale.setdefault(z['k'], []).append(z)
     cat, info, dove, ignoti, trovate = [], [], [], C.Counter(), set()
-    piu = []
+    piu, suoni = [], []
     lette, gid = [], dict(tabs)
     for nome in ('Unreleased', 'Released'):
         if nome not in gid: sys.exit(f'Scheda {nome} non trovata: elenco non aggiornato.')
@@ -153,6 +156,10 @@ def main():
                 if dove_sta == 'Yes' and not nel_catalogo: mancanti.append((voce['a'][0], voce['x'], voce['s'], [z['s'] for z in uguali][:3]))
             cat.append(voce); uscita.append((g(h.index('rel. era')).strip(), g(h.index('type')).strip()) if rel else ('', ''))
             info.append((date(g(ileak))[1], g(iav).strip(), g(iq).strip()))
+            if 'notes' in h:
+                for tipo, parole in SUONO.items():
+                    m = re.search(parole, g(h.index('notes')), re.I)
+                    if m: suoni.append(f"SUONO {tipo} | {n[0]} | {v} | {e} | ...{g(h.index('notes'))[max(0, m.start() - 45):m.end() + 45]!r}")
             piu.append((appunti(g(h.index('notes'))) if 'notes' in h else '', '' if rel else post(' '.join([g(col('link')), g(col('notes'))])), '' if rel else date(g(col('first preview')))[0]))
 # Solo la riga di quella canzone: l'indirizzo normale su iPhone apre il foglio dall'inizio. La colonna dei link resta fuori.
             fine = chr(64 + max(1, min(26, (h.index('link') if 'link' in h else len(h)))))
@@ -191,6 +198,7 @@ def main():
             if n: v['x'], v['tr'] = d, n
             # Bonus delle edizioni su CD e digitali: nel loro disco, senza numero.
             elif v['st'] in ('CD', 'DG') and any(x == d for x, _ in tracce): v['x'] = d
+    if os.environ.get('SUONI'): print('\n'.join(suoni))
     al_loro_posto(cat)
     # Dischi: solo quelli con tracce numerate, dal piu' recente. La data e' quella della maggior parte delle tracce.
     dischi = {}
