@@ -145,6 +145,7 @@ struct RootView: View {
         case "ep": tab = 0
         case "testi", "fuori": extra = args[i + 1]
         case "gestione": tab = 3
+        case "colore": tab = 3; theme.use(era: "LYFESTYLE", base: "B9521A")
         default: tab = 0
         }
     }

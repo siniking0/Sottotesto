@@ -228,7 +228,7 @@ struct EraPage: View {
     @State private var tone: Color?
 
     /// Colori scelti da Sinisa. Per le altre ere vale la copertina. "dark": scritta scura su fondo chiaro.
-    private static let themes: [String: (hex: String, dark: Bool)] = [
+    static let themes: [String: (hex: String, dark: Bool)] = [
         "Alivë": ("1F7A3D", false), "4L": ("7F9AA6", false), "AftërLyfe": ("34373C", false), "2093": ("0E3B29", false),
         "LYFESTYLE": ("B9521A", false), "ADL": ("A3181F", false), "COCOON e nuove": ("F1F1F3", true)
     ]
