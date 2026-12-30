@@ -1,0 +1,271 @@
+import AVFoundation
+import SwiftUI
+
+/// Com'e' fatta una canzone, misurata dall'audio sul telefono: niente internet.
+struct Feel: Codable, Sendable {
+    var loud = 0.0    // volume medio, in dB
+    var bass = 0.0    // quanta parte sta nei bassi
+    var push = 0.0    // forza dei colpi
+    var bright = 0.0  // quanto graffia in alto
+    var bpm = 0.0     // 0 se non si capisce
+
+    /// Ascolta 40 secondi dal centro della canzone.
+    static func read(_ url: URL) -> Feel? {
+        guard let f = try? AVAudioFile(forReading: url) else { return nil }
+        let rate = f.processingFormat.sampleRate, want = min(f.length, AVAudioFramePosition(rate * 40))
+        guard rate > 7000, want > AVAudioFramePosition(rate * 8) else { return nil }
+        f.framePosition = max(0, (f.length - want) / 3)
+        guard let b = AVAudioPCMBuffer(pcmFormat: f.processingFormat, frameCapacity: 32768) else { return nil }
+        let hop = max(64, Int(rate / 86)), two = f.processingFormat.channelCount > 1
+        let k = Float(1 - exp(-2 * Double.pi * 150 / rate))
+        var low: Float = 0, last: Float = 0, n = 0, left = want
+        var e: Float = 0, l: Float = 0, h: Float = 0
+        var full: [Double] = [], bassy: [Double] = [], high: [Double] = []
+        while left > 0 {
+            do { try f.read(into: b, frameCount: AVAudioFrameCount(min(left, 32768))) } catch { break }
+            guard b.frameLength > 0, let c = b.floatChannelData else { break }
+            left -= AVAudioFramePosition(b.frameLength)
+            for i in 0..<Int(b.frameLength) {
+                let x = two ? (c[0][i] + c[1][i]) * 0.5 : c[0][i]
+                low += k * (x - low)
+                let d = x - last
+                last = x
+                e += x * x; l += low * low; h += d * d
+                n += 1
+                if n == hop {
+                    let q = Float(hop)
+                    full.append(Double(e / q)); bassy.append(Double(l / q)); high.append(Double(h / q))
+                    e = 0; l = 0; h = 0; n = 0
+                }
+            }
+        }
+        guard full.count > 500 else { return nil }
+        func rise(_ v: [Double], _ i: Int) -> Double { max(0, log10(v[i] + 1e-6) - log10(v[i - 1] + 1e-6)) }
+        let hits = (1..<full.count).map { rise(bassy, $0) + 0.7 * rise(full, $0) + 0.3 * rise(high, $0) }
+        let mean = full.reduce(0, +) / Double(full.count)
+        guard mean > 1e-8 else { return nil }
+        let push = hits.reduce(0, +) / Double(hits.count)
+        return Feel(loud: 10 * log10(mean), bass: bassy.reduce(0, +) / Double(full.count) / mean, push: push,
+                    bright: high.reduce(0, +) / Double(full.count) / mean, bpm: push < 0.02 ? 0 : tempo(hits.map { $0 - push }, rate / Double(hop)))
+    }
+
+    /// Il ritmo che si ripete meglio, tra 70 e 185 battiti.
+    private static func tempo(_ o: [Double], _ fps: Double) -> Double {
+        var best = -Double.infinity, out = 0.0
+        for bpm in stride(from: 70.0, through: 185.0, by: 1) {
+            var s = 0.0
+            for (m, w) in [(1.0, 1.0), (2.0, 0.6), (4.0, 0.4)] {
+                let lag = 60 / bpm * fps * m, i = Int(lag), t = lag - Double(i), end = o.count - i - 1
+                guard end > 100 else { continue }
+                var a = 0.0, b = 0.0
+                for j in 0..<end { a += o[j] * o[j + i]; b += o[j] * o[j + i + 1] }
+                s += w * ((1 - t) * a + t * b) / Double(end)
+            }
+            let far = log2(bpm / 135) / 0.55
+            s *= exp(-0.5 * far * far)
+            if s > best { best = s; out = bpm }
+        }
+        return out
+    }
+}
+
+/// Che aria deve avere una playlist. Si capisce dal nome, oppure si sceglie.
+enum Mood: String, CaseIterable, Identifiable {
+    case push, bass, calm, alike
+    var id: String { rawValue }
+    var label: String { self == .push ? "Spinta forte" : self == .bass ? "Bassi" : self == .calm ? "Tranquille" : "Simili a queste" }
+    var icon: String { self == .push ? "bolt.fill" : self == .bass ? "speaker.wave.3.fill" : self == .calm ? "moon.fill" : "square.on.square" }
+
+    static func of(_ name: String) -> Mood {
+        let n = TextTools.key(name)
+        func has(_ w: [String]) -> Bool { w.contains { n.contains($0) } }
+        if has(["palestra", "gym", "workout", "allenamento", "allena", "corsa", "correre", "running", "energia", "carica", "festa", "party", "rage", "hype", "spinta", "pesi", "boxe"]) { return .push }
+        if has(["macchina", "auto", "guida", "drive", "bassi", "bass", "cassa", "viaggio"]) { return .bass }
+        if has(["relax", "calma", "notte", "night", "sonno", "dormire", "chill", "studio", "studiare", "triste", "sad", "pioggia", "tranquill"]) { return .calm }
+        return .alike
+    }
+}
+
+@MainActor
+final class Energy: ObservableObject {
+    static let shared = Energy()
+    @Published private(set) var done = 0
+    @Published private(set) var total = 0
+    private(set) var feels: [String: Feel] = [:]
+    private var bad: Set<String> = []
+    private var task: Task<Void, Never>?
+    private struct Saved: Codable { var feels: [String: Feel]; var bad: Set<String> }
+    private static let file = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("energia.json")
+
+    init() {
+        if let d = try? Data(contentsOf: Energy.file), let s = try? JSONDecoder().decode(Saved.self, from: d) { feels = s.feels; bad = s.bad }
+        done = feels.count
+    }
+
+    var working: Bool { task != nil }
+
+    /// Misura quelle che mancano, una alla volta, senza disturbare la musica. Resta tutto salvato.
+    func start(_ songs: [Song]) {
+        guard task == nil else { return }
+        // In ordine sparso: i consigli hanno senso anche prima di aver finito.
+        let todo = songs.filter { $0.duration > 40 && feels[Library.moveKey($0)] == nil && !bad.contains(Library.moveKey($0)) }.shuffled()
+        total = feels.count + todo.count
+        done = feels.count
+        guard !todo.isEmpty else { return }
+        task = Task { [weak self] in
+            for (n, s) in todo.enumerated() {
+                let url = s.url
+                let f = await Task.detached(priority: .utility) { Feel.read(url) }.value
+                guard let self else { return }
+                if let f { self.feels[Library.moveKey(s)] = f } else { self.bad.insert(Library.moveKey(s)) }
+                if n % 20 == 19 { self.done = self.feels.count }
+                if n % 200 == 199 { self.save() }
+            }
+            guard let self else { return }
+            self.task = nil
+            self.done = self.feels.count
+            self.save()
+        }
+    }
+
+    private func save() { if let d = try? JSONEncoder().encode(Saved(feels: feels, bad: bad)) { try? d.write(to: Energy.file, options: .atomic) } }
+
+    /// Il posto di ogni canzone rispetto alle altre della tua raccolta, da 0 a 1.
+    private struct Place { var push = 0.0, bass = 0.0, loud = 0.0, bpm = 0.0; var force: Double { 0.45 * push + 0.35 * loud + 0.2 * bpm } }
+    private func places() -> [String: Place] {
+        var out: [String: Place] = [:]
+        func rank(_ v: (Feel) -> Double, _ to: WritableKeyPath<Place, Double>) {
+            let l = feels.sorted { v($0.value) < v($1.value) }
+            for (i, x) in l.enumerated() { out[x.key, default: Place()][keyPath: to] = Double(i) / Double(max(1, l.count - 1)) }
+        }
+        rank({ $0.push }, \.push); rank({ $0.bass }, \.bass); rank({ $0.loud }, \.loud); rank({ $0.bpm }, \.bpm)
+        return out
+    }
+
+    /// Le piu' adatte tra quelle che non ci sono gia', con un po' di cambio a ogni richiesta.
+    func pick(_ mood: Mood, inside: [Song], from all: [Song], families: [String: String], count: Int = 5) -> [Song] {
+        let p = places(), taken = Set(inside.compactMap { families[$0.id] }), ids = Set(inside.map { $0.id })
+        let mine = inside.compactMap { p[Library.moveKey($0)] }
+        guard mood != .alike || !mine.isEmpty else { return [] }
+        func mean(_ k: KeyPath<Place, Double>) -> Double { mine.map { $0[keyPath: k] }.reduce(0, +) / Double(max(1, mine.count)) }
+        let m = Place(push: mean(\.push), bass: mean(\.bass), loud: mean(\.loud), bpm: mean(\.bpm))
+        func score(_ x: Place) -> Double {
+            switch mood {
+            case .push: return x.force
+            case .bass: return 0.65 * x.bass + 0.35 * x.force
+            case .calm: return 1 - x.force
+            case .alike: return 1 - (abs(x.push - m.push) + abs(x.bass - m.bass) + abs(x.loud - m.loud) + abs(x.bpm - m.bpm)) / 4
+            }
+        }
+        var seen = Set<String>(), best: [Song] = []
+        let ranked = all.compactMap { s in p[Library.moveKey(s)].map { (s, score($0)) } }.sorted { $0.1 > $1.1 }
+        for (s, _) in ranked where !ids.contains(s.id) {
+            let f = families[s.id] ?? s.id
+            if taken.contains(f) || !seen.insert(f).inserted { continue }
+            best.append(s)
+            if best.count == count * 6 { break }
+        }
+        let chosen = Set(best.shuffled().prefix(count).map { $0.id })
+        return best.filter { chosen.contains($0.id) }
+    }
+
+    func words(_ s: Song) -> String {
+        guard let f = feels[Library.moveKey(s)] else { return "" }
+        return f.bpm > 0 ? "circa \(Int(f.bpm)) BPM" : ""
+    }
+
+    #if DEBUG
+    /// Prova vera: tre canzoni fatte al momento, una forte, una media e una calma.
+    func selfTest() async -> String {
+        func make(_ bpm: Double, _ amp: Double, _ n: String) -> URL? {
+            let rate = 44100.0, u = FileManager.default.temporaryDirectory.appendingPathComponent(n + ".caf")
+            guard let fmt = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1), let b = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: 44100 * 45), let c = b.floatChannelData else { return nil }
+            b.frameLength = 44100 * 45
+            for i in 0..<Int(b.frameLength) {
+                let t = Double(i) / rate, at = bpm > 0 ? t.truncatingRemainder(dividingBy: 60 / bpm) : 9
+                c[0][i] = Float(0.05 * sin(2 * .pi * 220 * t) + (at < 0.25 ? amp * sin(2 * .pi * 55 * at) * exp(-at * 14) : 0))
+            }
+            guard let f = try? AVAudioFile(forWriting: u, settings: fmt.settings), (try? f.write(from: b)) != nil else { return nil }
+            return u
+        }
+        guard let a = make(150, 0.8, "forte"), let b = make(96, 0.35, "media"), let c = make(0, 0, "calma"),
+              let x = Feel.read(a), let y = Feel.read(b), let z = Feel.read(c) else { return "energia: ERRORE, audio non letto" }
+        let ok = abs(x.bpm - 150) <= 2 && abs(y.bpm - 96) <= 2 && z.bpm == 0 && x.push > y.push && y.push > z.push && x.loud > y.loud
+            && Mood.of("Palestra") == .push && Mood.of("Notte") == .calm && Mood.of("Boh") == .alike
+        return "energia: " + (ok ? "ok" : "ERRORE") + " bpm \(Int(x.bpm)) \(Int(y.bpm)) \(Int(z.bpm))"
+    }
+    /// Valori finti per la schermata di prova.
+    func sample(_ songs: [Song]) { for (i, s) in songs.enumerated() { feels[Library.moveKey(s)] = Feel(loud: Double(-20 + i % 9), bass: Double(i % 5) / 5, push: Double(i % 7) / 30, bright: 0, bpm: Double(110 + i * 4 % 50)) }; done = feels.count }
+    #endif
+}
+
+/// In fondo a una playlist: le canzoni che ci starebbero bene.
+struct SuggestedSongs: View {
+    @EnvironmentObject var library: Library
+    @EnvironmentObject var player: Player
+    @ObservedObject private var energy = Energy.shared
+    let playlist: Playlists.Item
+    let songs: [Song]
+    @AppStorage private var chosen: String
+    @State private var list: [Song] = []
+
+    init(playlist: Playlists.Item, songs: [Song]) {
+        self.playlist = playlist
+        self.songs = songs
+        _chosen = AppStorage(wrappedValue: "", "aria-" + playlist.id)
+    }
+
+    private var mood: Mood { Mood(rawValue: chosen) ?? Mood.of(playlist.name) }
+
+    var body: some View {
+        Group {
+            HStack(spacing: 10) {
+                Text("Ci starebbero bene").font(.title3.bold())
+                Spacer(minLength: 4)
+                Menu {
+                    Picker("Che canzoni", selection: Binding(get: { mood }, set: { chosen = $0.rawValue; again() })) {
+                        ForEach(Mood.allCases) { m in Label(m.label, systemImage: m.icon).tag(m) }
+                    }
+                } label: { Label(mood.label, systemImage: mood.icon).font(.subheadline.weight(.semibold)) }
+                Button { again() } label: { Image(systemName: "arrow.clockwise").frame(width: 44, height: 44) }.buttonStyle(.borderless).accessibilityLabel("Altre canzoni")
+            }
+            .padding(.top, 14)
+            if energy.working {
+                Text("Sto misurando la spinta delle canzoni: \(energy.done) di \(energy.total). Si fa una volta sola.").font(.caption).foregroundStyle(.secondary)
+            }
+            if list.isEmpty && !energy.working {
+                Text(mood == .alike ? "Aggiungi qualche canzone, oppure scegli che aria deve avere." : "Nessuna canzone da consigliare.").font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+        .listRowBackground(Color.clear).listRowSeparator(.hidden)
+        ForEach(list) { s in
+            HStack(spacing: 8) {
+                Button { player.play(s, in: list) } label: {
+                    HStack(spacing: 12) {
+                        SongThumb(song: s)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(s.title).lineLimit(1)
+                            Text([s.disc ?? s.group, energy.words(s)].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                        Spacer(minLength: 4)
+                    }.contentShape(Rectangle())
+                }.buttonStyle(.plain)
+                Button { add(s) } label: { Image(systemName: "plus.circle.fill").font(.title2).frame(width: 44, height: 44) }
+                    .buttonStyle(.borderless).accessibilityLabel("Aggiungi " + s.title)
+            }
+            .glassCard()
+        }
+        Color.clear.frame(height: 1).listRowBackground(Color.clear).listRowSeparator(.hidden)
+            .onAppear { energy.start(library.songs); if list.isEmpty { again() } }
+            .onChange(of: energy.done) { n in if list.isEmpty, n >= min(60, energy.total) { again() } }
+    }
+
+    private func again() { list = energy.pick(mood, inside: songs, from: library.songs, families: library.families.of) }
+
+    private func add(_ s: Song) {
+        if !Playlists.shared.contains(s, in: playlist.id) { Playlists.shared.toggle(s, in: playlist.id) }
+        list.removeAll { $0.id == s.id }
+        // Al suo posto ne arriva un'altra.
+        if let n = energy.pick(mood, inside: songs + [s] + list, from: library.songs, families: library.families.of, count: 1).first { list.append(n) }
+    }
+}

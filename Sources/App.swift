@@ -114,7 +114,7 @@ struct RootView: View {
         #if DEBUG
         .task { await preview() }
         .sheet(isPresented: Binding(get: { !extra.isEmpty }, set: { if !$0 { extra = "" } })) {
-            NavigationStack { if extra == "disco" { DiscView(name: "2 Alivë") } else if extra == "sigle" { AlbumView(name: "Altre") } else if extra == "blocco" { LivePreview() } else if extra == "ascolti" { StatsView() } else if extra == "testi" { MissingView() } else if extra == "fuori" { OutsideView(code: "SC") } else if extra.hasPrefix("copia") { Text(extra).padding() } else if extra == "versioni", let s = library.songs.first(where: { library.versionCount($0) > 1 }) { VersionsView(song: s) } else { KindView() } }
+            NavigationStack { if extra == "disco" { DiscView(name: "2 Alivë") } else if extra == "sigle" { AlbumView(name: "Altre") } else if extra == "blocco" { LivePreview() } else if extra == "ascolti" { StatsView() } else if extra == "testi" { MissingView() } else if extra == "fuori" { OutsideView(code: "SC") } else if extra.hasPrefix("copia") { Text(extra).padding() } else if extra == "palestra", let p = Playlists.shared.list.first { PlaylistView(id: p.id) } else if extra == "versioni", let s = library.songs.first(where: { library.versionCount($0) > 1 }) { VersionsView(song: s) } else { KindView() } }
         }
         #endif
     }
@@ -128,7 +128,7 @@ struct RootView: View {
         if let s = library.songs.first(where: { $0.lyrics == 2 }) { player.play(s, in: library.songs); player.seek(13) }
         switch args[i + 1] {
         case "player", "testo", "italiano", "coda": showPlayer = true
-        case "provacoda": extra = "copia: " + (await player.selfTest(library.songs))
+        case "provacoda": extra = "copia: " + (await player.selfTest(library.songs)) + "\n" + (await Energy.shared.selfTest())
         case "casuale": player.toggleShuffle(); extra = "disco"
         case "album": tab = 1; UserDefaults.standard.set(false, forKey: "sezioneAlbum")
         case "released": tab = 1; UserDefaults.standard.set(true, forKey: "sezioneAlbum"); UserDefaults.standard.set("medium", forKey: "misuraAlbum")
@@ -155,6 +155,12 @@ struct RootView: View {
             tab = 2
             if let i = Playlists.shared.create("Macchina", Array(library.songs.prefix(3))) { Playlists.shared.toggle(library.songs[4], in: i) }
             if let s = library.songs.first { library.toggleFavorite(s) }
+        case "scheda": tab = 4; UserDefaults.standard.set(0, forKey: "sezioneNews")
+        case "palestra":
+            Energy.shared.sample(library.songs)
+            Playlists.shared.list = []
+            Playlists.shared.create("Palestra", Array(library.songs.prefix(2)))
+            extra = "palestra"
         case "versioni": extra = "versioni"
         case "copia":
             // Prova vera: salva, cambia, ripristina e controlla che torni tutto.

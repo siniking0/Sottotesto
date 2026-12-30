@@ -119,6 +119,7 @@ struct PlaylistView: View {
                     k.remove(atOffsets: at)
                     set(k, songs)
                 }
+            if mode != .active, let p = lists.list.first(where: { $0.id == id }) { SuggestedSongs(playlist: p, songs: songs) }
         }
         .listStyle(.plain).glassPage()
         .environment(\.editMode, $mode)

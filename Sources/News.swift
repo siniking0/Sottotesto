@@ -6,6 +6,8 @@ final class NewsStore: ObservableObject {
     struct Fresh: Codable, Identifiable, Sendable {
         let t: String, v: String, e: String, s: Double, d: String, p: String
         let l: Int, av: String, q: String, k: [String], u: String
+        // Aggiunti dopo: altri nomi, appunti, prima anteprima e post pubblico dello snippet.
+        var n: [String]? = nil, o: String? = nil, a: String? = nil, w: String? = nil
         var id: String { u + t + v }
         var title: String { t + (v.isEmpty ? "" : " [\(v)]") }
         var full: Bool { ["og file", "full", "tagged"].contains(av.lowercased()) }
@@ -85,6 +87,7 @@ struct NewsView: View {
     @EnvironmentObject var library: Library
     @AppStorage("sezioneNews") private var tab = 0
     @State private var link: Link?
+    @State private var card: NewsStore.Fresh?
 
     var body: some View {
         List {
@@ -100,6 +103,10 @@ struct NewsView: View {
         .navigationTitle("News")
         .refreshable { await news.refresh(force: true); await news.compare(library.songs) }
         .task(id: library.songs.count) { await news.refresh(); await news.compare(library.songs) }
+        .sheet(item: $card) { FreshCard(x: $0) }
+        #if DEBUG
+        .task { if ProcessInfo.processInfo.arguments.contains("scheda") { for _ in 0..<20 where news.fresh.isEmpty { try? await Task.sleep(nanoseconds: 500_000_000) }; card = news.fresh.first { !$0.full } } }
+        #endif
         .sheet(item: $link) { SafariPage(url: $0.url).ignoresSafeArea() }
     }
 
@@ -109,7 +116,7 @@ struct NewsView: View {
         if full.isEmpty && part.isEmpty { Text("Hai già tutte le canzoni uscite nell'ultimo mese.").foregroundStyle(.secondary).listRowBackground(Color.clear) }
         if !full.isEmpty { head("Intere, non le hai ancora"); ForEach(full) { row($0) } }
         if !part.isEmpty { head("Parziali e snippet"); ForEach(part) { row($0) } }
-        if news.updated != nil { Text("Dal tracker, ultimi 30 giorni. Tocca Fonte per controllare.").font(.caption).foregroundStyle(.secondary).listRowBackground(Color.clear).listRowSeparator(.hidden) }
+        if news.updated != nil { Text("Dal tracker, ultimi 30 giorni. Tocca una canzone per la sua scheda.").font(.caption).foregroundStyle(.secondary).listRowBackground(Color.clear).listRowSeparator(.hidden) }
     }
 
     @ViewBuilder private var posts: some View {
@@ -135,7 +142,7 @@ struct NewsView: View {
     }
 
     private func row(_ x: NewsStore.Fresh) -> some View {
-        HStack(spacing: 12) {
+        Button { card = x } label: { HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(x.title).lineLimit(1)
                 Text([x.e, x.s > 0 ? TextTools.time(x.s) : "", x.d.isEmpty ? "" : "creata " + x.d, x.q].filter { !$0.isEmpty }.joined(separator: " · "))
@@ -143,11 +150,68 @@ struct NewsView: View {
                 if !x.p.isEmpty { Text("prod. " + x.p).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
             }
             Spacer(minLength: 4)
-            Button { open(x.u) } label: { Label("Fonte", systemImage: "arrow.up.right").labelStyle(.titleAndIcon).font(.footnote) }
-                .glassButton().accessibilityLabel("Fonte di " + x.title)
-        }
-        .glassCard()
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+        }.contentShape(Rectangle()) }
+        .buttonStyle(.plain).glassCard()
     }
 
     private func open(_ s: String) { if let u = URL(string: s), u.scheme == "https" { link = Link(url: u) } }
+}
+
+/// Tutto quello che si sa di una canzone nuova, senza aprire siti.
+struct FreshCard: View {
+    @Environment(\.dismiss) private var dismiss
+    let x: NewsStore.Fresh
+    @State private var link: Link?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Group {
+                    if let n = x.n, !n.isEmpty { line("Altri nomi", n.joined(separator: ", ")) }
+                    line("Era", x.e)
+                    if x.s > 0 { line("Durata", TextTools.time(x.s)) }
+                    line("Creata", x.d)
+                    line("Si è sentita la prima volta", x.a ?? "")
+                    line("Uscita fuori", day)
+                    line("Cosa c'è", [x.full ? "Intera" : "Solo una parte (\(x.av))", x.q].filter { !$0.isEmpty }.joined(separator: " · "))
+                    line("Prodotta da", x.p)
+                    if let o = x.o, !o.isEmpty { line("Appunti del tracker", o) }
+                    if let w = x.w, let u = URL(string: w), u.scheme == "https" {
+                        Button { link = Link(url: u) } label: { Label("Senti lo snippet, " + site(u), systemImage: "play.circle.fill").frame(minHeight: 44) }
+                    }
+                    if let u = URL(string: x.u), u.scheme == "https" {
+                        Button { link = Link(url: u) } label: { Label("La sua riga nel tracker", systemImage: "tablecells").frame(minHeight: 44) }
+                    }
+                }
+                .listRowBackground(Color.white.opacity(0.08))
+            }
+            .glassPage()
+            .navigationTitle(x.title).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Chiudi") { dismiss() } } }
+            .sheet(item: $link) { SafariPage(url: $0.url).ignoresSafeArea() }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private var day: String {
+        let c = DateComponents(calendar: Calendar(identifier: .gregorian), year: x.l / 10000, month: x.l / 100 % 100, day: x.l % 100)
+        return c.date.map { $0.formatted(.dateTime.day().month(.wide).year().locale(Locale(identifier: "it_IT"))) } ?? ""
+    }
+
+    private func site(_ u: URL) -> String {
+        let h = u.host?.lowercased() ?? ""
+        for (k, n) in [("youtu", "YouTube"), ("instagram", "Instagram"), ("tiktok", "TikTok"), ("twitch", "Twitch"), ("streamable", "Streamable"), ("twitter", "X"), ("x.com", "X")] where h.contains(k) { return n }
+        return h
+    }
+
+    @ViewBuilder private func line(_ t: String, _ v: String) -> some View {
+        if !v.isEmpty {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(t).font(.caption).foregroundStyle(.secondary)
+                Text(v).textSelection(.enabled)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
 }
