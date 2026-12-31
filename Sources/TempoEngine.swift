@@ -135,6 +135,10 @@ final class TempoEngine {
             let x = p.remove(at: at + 1)
             p[at] += x
         }
+        // "I", "I'm", "I'll": la rete le scrive maiuscole, in un pezzo solo.
+        if word == "i" || word.hasPrefix("i'"), p.count > 1, p[0] == "\u{2581}", p[1] == "i", ids["\u{2581}I"] != nil {
+            p.replaceSubrange(0...1, with: ["\u{2581}I"])
+        }
         let r = p.compactMap { ids[$0] }
         memo[word] = r
         return r
