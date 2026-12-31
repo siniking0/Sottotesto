@@ -61,6 +61,28 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     /// Vero durante il viaggio nel tempo: ricorda dove sei arrivato.
     private var journey = false
+    /// Timer di spegnimento: a un'ora precisa, oppure alla fine della canzone.
+    @Published private(set) var sleepAt: Date?
+    @Published private(set) var sleepAtEnd = false
+
+    func sleep(minutes: Int?) {
+        sleepAtEnd = false
+        sleepAt = minutes.map { Date().addingTimeInterval(Double($0) * 60) }
+        audio?.volume = 1
+    }
+
+    func sleepAfterSong() { sleep(minutes: nil); sleepAtEnd = true }
+
+    /// Negli ultimi 10 secondi il volume scende, poi pausa.
+    private func checkSleep(_ a: AVAudioPlayer) {
+        guard let end = sleepAt else { return }
+        let left = end.timeIntervalSinceNow
+        if left <= 0 { sleepAt = nil; pause(); a.volume = 1 } else if left < 10 { a.volume = Float(left / 10) }
+    }
+
+    /// Scaduto mentre era in pausa: non deve fermare la musica appena riparte.
+    private func dropOldSleep() { if !playing, let e = sleepAt, e <= Date() { sleepAt = nil } }
+
     /// Pronta ma mai partita: conta tra gli ultimi ascolti solo quando premi play.
     private var untouched = false
     private var savedAt = 0.0
@@ -181,6 +203,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private func start(skipBroken: Int, paused: Bool = false, at: Double = 0) {
         guard queue.indices.contains(index) else { return }
         let song = guest ?? queue[index]
+        dropOldSleep()
         stats.close()
         audio?.stop()
         audio = nil
@@ -280,7 +303,9 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     func resume() {
         guard let a = audio else { return }
+        dropOldSleep()
         try? AVAudioSession.sharedInstance().setActive(true)
+        a.volume = 1
         a.play()
         playing = true
         if untouched, let s = current { begun(s) }
@@ -305,6 +330,13 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     func next(auto: Bool = false) {
         guard !queue.isEmpty else { return }
+        if auto, sleepAtEnd {
+            // La prossima e' pronta, ferma.
+            sleepAtEnd = false
+            if !step() { guest = nil; index = 0 }
+            start(skipBroken: 0, paused: true)
+            return
+        }
         if auto && repeatMode == .one { start(skipBroken: 0); return }
         if !step() {
             if repeatMode == .off && auto { seek(0); pause(); return }
@@ -347,6 +379,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
                 self.clock.time = a.currentTime
                 self.stats.tick(a.currentTime)
                 if abs(a.currentTime - self.savedAt) > 15 { self.savePoint() }
+                self.checkSleep(a)
                 if Live.shared.tick(a.currentTime), Live.barOn { self.systemPlayer() }
             }
         }

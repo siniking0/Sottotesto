@@ -130,6 +130,7 @@ struct PlayerView: View {
                 .padding(.trailing, 16)
                 .accessibilityLabel(player.waiting.isEmpty ? "Coda" : "Coda, \(player.waiting.count) canzoni")
             }
+            .overlay(alignment: .topLeading) { SleepButton().padding(.leading, 16) }
     }
 
     private func closing(always: Bool) -> some Gesture {
@@ -206,6 +207,28 @@ struct PlayerView: View {
                 }.accessibilityLabel("Preferito")
             }
         }
+    }
+}
+
+/// Timer di spegnimento, in alto a sinistra nel lettore.
+struct SleepButton: View {
+    @EnvironmentObject var player: Player
+
+    var body: some View {
+        let on = player.sleepAt != nil || player.sleepAtEnd
+        Menu {
+            ForEach([15, 30, 45, 60], id: \.self) { m in Button("\(m) minuti") { player.sleep(minutes: m) } }
+            Button("A fine canzone") { player.sleepAfterSong() }
+            if on { Button("Annulla il timer", role: .destructive) { player.sleep(minutes: nil) } }
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: on ? "moon.fill" : "moon").font(.title3)
+                if let d = player.sleepAt { Text(d, style: .timer).font(.subheadline.monospacedDigit()).frame(maxWidth: 64, alignment: .leading) }
+            }
+            .foregroundStyle(.white).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+        }
+        .accessibilityLabel("Timer di spegnimento")
+        .accessibilityValue(player.sleepAtEnd ? "A fine canzone" : on ? "Acceso" : "Spento")
     }
 }
 
