@@ -31,20 +31,20 @@ Ramo `idee-claude-code`, copiato da `v11.5` (commit `0a9680c`) il 31 dicembre 20
 - **Cosa:** playlist, cuori, segni, testi e scelte seguono la canzone se il file cambia.
 - **Perché:** oggi, dopo "Pulisci doppioni" o importando un file più grande della stessa canzone, quella canzone sparisce dalle playlist.
 - **Come:** quando il file viene sostituito, spostato o tolto, si aggiorna anche il suo nome dentro playlist e scelte.
-- **Offline:** sì. **Rischio:** medio, tocca l'importazione. **Commit:** `c59d971`, `7cc8c66`, `9ccf25d`
+- **Offline:** sì. **Rischio:** medio, tocca l'importazione. **Commit:** `c59d971`, `7cc8c66`, `9ccf25d`, `c1003f3`
 - **Anche:** i minuti ascoltati seguono la canzone, e un testo scritto da te non viene sostituito dalla ricerca online.
 
 ### 4. Copia di sicurezza più completa
 - **Cosa:** entrano anche il tipo scelto per ogni playlist, la riga del testo nel lettore, Ripeti, gli esiti dei testi a tempo e il ritocco dei tempi. La copia automatica parte anche se l'app resta aperta per giorni.
 - **Perché:** oggi queste scelte si perdono, e la copia di ogni giorno parte solo quando l'app si avvia da zero.
 - **Come:** più voci nella copia. Le copie vecchie si aprono ancora.
-- **Offline:** sì. **Rischio:** basso. **Commit:** `c9c311f`, `6f563f1`, `90bef11`
+- **Offline:** sì. **Rischio:** basso. **Commit:** `c9c311f`, `6f563f1`, `90bef11`, `c1003f3`
 
 ### 5. Riprendi da dove eri
 - **Cosa:** riaprendo l'app trovi l'ultima canzone in pausa, dal minuto in cui eri, con tutto il suo elenco e le canzoni messe in coda.
 - **Perché:** oggi, se iOS chiude l'app, la barra in basso è vuota e la coda è persa.
 - **Come:** l'app ricorda il minuto. All'apertura non fa partire niente.
-- **Offline:** sì. **Rischio:** medio, tocca il punto da cui parte ogni canzone. **Commit:** `4890a92`, `278c26e`, `cdf76fd`
+- **Offline:** sì. **Rischio:** medio, tocca il punto da cui parte ogni canzone. **Commit:** `4890a92`, `278c26e`, `d596a80`, `cdf76fd`
 - **Da provare:** aprire l'app mentre suona un'altra app, che deve continuare; il play del widget ad app chiusa.
 
 ### 6. Sillabe divise come le ha imparate la rete
@@ -59,7 +59,7 @@ Ramo `idee-claude-code`, copiato da `v11.5` (commit `0a9680c`) il 31 dicembre 20
 - **Cosa:** un errore tecnico, un testo cambiato durante l'ascolto o l'app chiusa in pausa non segnano più la canzone.
 - **Perché:** oggi finiscono in "Da rivedere" o in "voce coperta" anche canzoni sane.
 - **Come:** quelle non ascoltate fino in fondo restano da fare. Una canzone rovinata va in fondo e non blocca le altre. Se le prime tre danno tutte errore, il giro si ferma e lo dice.
-- **Offline:** sì. **Rischio:** basso. **Commit:** `48b8529`, `b35f78b`, `6adf841`
+- **Offline:** sì. **Rischio:** basso. **Commit:** `48b8529`, `b35f78b`, `6adf841`, `1e9f8dc`
 
 ### 8. Nessuna riga sparisce mettendo a tempo
 - **Cosa:** restano anche le righe in altri alfabeti. Quelle che non si sentono si accendono tra le vicine.
