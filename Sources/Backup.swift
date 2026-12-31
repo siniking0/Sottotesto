@@ -8,12 +8,16 @@ enum Backup {
 
     private static let keys = ["preferiti", "spostamenti", "versioneScelta", "testiMiei", "testiCorretti", "testiCercati", "colore", "coloreMio", "coloreEra", "coloreEraBase",
                                "fotoEre", "playlist", "ultimiAscolti", "ordineAlbum", "misuraAlbum", "tieniVersioni", "raggruppaVersioni", "testoItaliano", "viaggioDa", "viaggioSolo", "viaggioOrdine", "segni"]
+    /// Aggiunte dopo: una copia vecchia non le contiene, e ripristinandola non si devono perdere.
+    private static let later: Set<String> = ["rigaLettore", "ripeti"]
+    /// Il tipo scelto a mano per ogni playlist.
+    private static func isLater(_ k: String) -> Bool { later.contains(k) || k.hasPrefix("aria-") }
     private static let folders = ["Testi", "Copertine", "Foto ere", "Italiano"]
     static let fileName = "UNR copia di sicurezza.unr"
     private static var base: URL { FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0] }
 
     static func make() throws -> Data {
-        let all = UserDefaults.standard.dictionaryRepresentation().filter { keys.contains($0.key) }
+        let all = UserDefaults.standard.dictionaryRepresentation().filter { keys.contains($0.key) || isLater($0.key) }
         var files: [String: Data] = [:]
         for f in folders {
             for n in (try? FileManager.default.contentsOfDirectory(atPath: base.appendingPathComponent(f).path)) ?? [] {
@@ -36,6 +40,7 @@ enum Backup {
         guard let all = try PropertyListSerialization.propertyList(from: p.defaults, format: nil) as? [String: Any] else { throw Problem.wrong }
         try make().write(to: base.appendingPathComponent("Prima del ripristino.unr"), options: .atomic)
         for k in keys { if let v = all[k] { UserDefaults.standard.set(v, forKey: k) } else { UserDefaults.standard.removeObject(forKey: k) } }
+        for (k, v) in all where isLater(k) { UserDefaults.standard.set(v, forKey: k) }
         for (n, d) in p.files {
             let parts = n.split(separator: "/").map(String.init)
             // Solo le cartelle previste: un file rovinato non puo' scrivere altrove.
