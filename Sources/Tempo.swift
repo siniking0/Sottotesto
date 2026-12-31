@@ -71,6 +71,9 @@ final class TempoHunt: ObservableObject {
     private var single = true
     /// Chieste da te una per una: non aspettano il Risparmio energetico.
     private var asked: Set<String> = []
+    /// Non riuscite per un errore, da quando l'app e' aperta: vanno in fondo, e il giro da solo le salta.
+    private var broken: Set<String> = []
+    private var why = ""
     private static let last = "tempoInCorso"
 
     private init() {
@@ -108,7 +111,7 @@ final class TempoHunt: ObservableObject {
 
     func start(_ library: Library, _ songs: [Song], deep: Bool = false) {
         guard !running, !songs.isEmpty else { return }
-        line = songs.map { ($0, deep) }
+        line = (songs.filter { !broken.contains($0.id) } + songs.filter { broken.contains($0.id) }).map { ($0, deep) }
         UserDefaults.standard.set(!deep, forKey: "tempoGiro")
         begin(library, single: false)
     }
@@ -129,16 +132,18 @@ final class TempoHunt: ObservableObject {
     /// Riprende da sola solo il giro veloce, se l'avevi avviato tu e non l'hai fermato.
     func auto(_ library: Library) {
         guard UserDefaults.standard.bool(forKey: "tempoGiro"), !ProcessInfo.processInfo.isLowPowerModeEnabled, TempoFiles.ready, !library.busy else { return }
-        start(library, pending(library, check: false) + (UserDefaults.standard.bool(forKey: "tempoTutte") ? pending(library, check: true) : []))
+        let all = pending(library, check: false) + (UserDefaults.standard.bool(forKey: "tempoTutte") ? pending(library, check: true) : [])
+        start(library, all.filter { !broken.contains($0.id) })
     }
 
     func stop() { UserDefaults.standard.set(false, forKey: "tempoGiro"); gate.stopped = true; task?.cancel() }
 
     /// Si ferma senza dimenticare il giro, e aspetta che il lavoro in corso sia finito.
-    func pause() async {
+    func pause() async -> Bool {
         gate.stopped = true
         task?.cancel()
         for _ in 0..<120 where running { try? await Task.sleep(nanoseconds: 250_000_000) }
+        return !running
     }
 
     func reload() { results = UserDefaults.standard.dictionary(forKey: "testiTempo") as? [String: String] ?? [:] }
@@ -186,7 +191,7 @@ final class TempoHunt: ObservableObject {
             }
         }
         defer { watch.cancel(); g.stopped = true }
-        var bad = 0
+        var bad = 0, good = 0
         while !line.isEmpty {
             while g.waiting, !Task.isCancelled { try? await Task.sleep(nanoseconds: 1_000_000_000) }
             if Task.isCancelled { note = "Fermata. Riprende da qui."; return }
@@ -197,27 +202,32 @@ final class TempoHunt: ObservableObject {
             UserDefaults.standard.set(s.id, forKey: TempoHunt.last)
             let t = Date()
             var r: Result?
+            why = ""
             do { r = try await fit(s, library, deep: deep); bad = 0 } catch {
                 if Task.isCancelled { note = "Fermata. Riprende da qui."; return }
                 bad += 1
+                broken.insert(s.id)
+                why = "Non sono riuscito ad ascoltarla. Il testo non è cambiato: riprova."
             }
             UserDefaults.standard.removeObject(forKey: TempoHunt.last)
             busyID = nil
             asked.remove(s.id)
             if let r {
+                broken.remove(s.id)
+                good += 1
                 results[s.id] = r.rawValue
                 tally[r, default: 0] += 1
                 save()
             }
             done += 1
-            if bad >= 3 { note = "Non riesco ad ascoltare le canzoni. Chiudi e riapri l'app, poi riprova."; return }
+            if bad >= 3, good == 0 { note = "Non riesco ad ascoltare queste canzoni: riprovo con le altre la prossima volta che apri l'app."; return }
             // Respiro tra una e l'altra: il telefono resta tiepido.
             if !line.isEmpty, !line[0].deep { try? await Task.sleep(nanoseconds: UInt64(min(8, Date().timeIntervalSince(t) * 0.4) * 1e9)) }
-            if done == total, single { note = r.map { sentence($0) } ?? "Non sono riuscito ad ascoltarla. Il testo non è cambiato: riprova." }
+            if done == total, single { note = r.map { sentence($0) } ?? why }
         }
         title = ""
         if !single {
-            note = "Finita: \(tally[.done] ?? 0) messe a tempo, \(tally[.fine] ?? 0) già giuste, \(tally[.hard] ?? 0) con la voce coperta, \(tally[.wrong] ?? 0) da rivedere."
+            note = "Finita: \(tally[.done] ?? 0) messe a tempo, \(tally[.fine] ?? 0) già giuste, \(tally[.hard] ?? 0) con la voce coperta, \(tally[.wrong] ?? 0) da rivedere." + (total > good ? " Non riuscite: \(total - good)." : "")
             UserDefaults.standard.set(false, forKey: "tempoGiro")
         }
     }
@@ -236,6 +246,8 @@ final class TempoHunt: ObservableObject {
         guard let e = engine else { return nil }
         let doc = await LyricsStore.load(id: s.id, url: s.url)
         let old = player?.timed(doc, s.id) ?? doc
+        // Righe senza tempo in un testo a tempo: riscrivendolo si perderebbero. Prima vanno sistemate.
+        guard doc.loose == 0 else { why = "Qualche riga non ha il tempo: sistemala con la matita, poi riprova."; return nil }
         // Restano anche le righe che la rete non sa leggere, per esempio in un altro alfabeto. I titoletti tra quadre no.
         func sings(_ t: String) -> Bool {
             !TempoEngine.words(t).isEmpty || t.replacingOccurrences(of: "\\[[^\\]]*\\]", with: "", options: .regularExpression).contains(where: { $0.isLetter })
@@ -248,11 +260,19 @@ final class TempoHunt: ObservableObject {
         }.value
         try Task.checkCancellation()
         guard out.good >= TempoEngine.enough else { return deep ? .wrong : .hard }
-        let rows = TempoHunt.times(out.rows)
-        if old.isSynced, TempoHunt.close(lines.map { $0.time ?? 0 }, rows) { return .fine }
+        var rows = TempoHunt.times(out.rows)
+        if old.isSynced {
+            // Si giudica solo sulle righe sentite; le altre tengono il tempo che avevano, se sta tra le vicine.
+            let was = lines.map { $0.time ?? 0 }, heard = rows.indices.filter { out.rows[$0] != nil }
+            if TempoHunt.close(heard.map { was[$0] }, heard.map { rows[$0] }) { return .fine }
+            for i in rows.indices where out.rows[i] == nil {
+                let low = i > 0 ? rows[i - 1] + 0.05 : 0, high = i + 1 < rows.count ? rows[i + 1] - 0.05 : Double.infinity
+                if was[i] >= low, was[i] <= high { rows[i] = was[i] }
+            }
+        }
         // I tempi che c'erano si cambiano solo se si e' sentito bene.
         if old.isSynced, out.good < 0.55 { return .fine }
-        guard let now = library.songs.first(where: { $0.id == s.id }), await LyricsStore.load(id: s.id, url: s.url).raw == doc.raw else { return nil }
+        guard let now = library.songs.first(where: { $0.id == s.id }), await LyricsStore.load(id: s.id, url: s.url).raw == doc.raw else { why = "Il testo è cambiato mentre ascoltavo: riprova."; return nil }
         LyricsStore.keep(doc.raw, for: s.id)
         try library.setLyrics(TempoHunt.write(texts, rows, out.rows), for: now)
         if player?.current?.id == s.id { player?.reloadLyrics() }

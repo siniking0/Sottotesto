@@ -7,9 +7,9 @@ enum Backup {
     enum Problem: Error { case wrong }
 
     private static let keys = ["preferiti", "spostamenti", "versioneScelta", "testiMiei", "testiCorretti", "testiCercati", "colore", "coloreMio", "coloreEra", "coloreEraBase",
-                               "fotoEre", "playlist", "ultimiAscolti", "ordineAlbum", "misuraAlbum", "tieniVersioni", "raggruppaVersioni", "testoItaliano", "viaggioDa", "viaggioSolo", "viaggioOrdine", "segni", "testiTempo", "tempoMio"]
+                               "fotoEre", "playlist", "ultimiAscolti", "ordineAlbum", "misuraAlbum", "tieniVersioni", "raggruppaVersioni", "testoItaliano", "viaggioDa", "viaggioSolo", "viaggioOrdine", "segni", "testiTempo"]
     /// Aggiunte dopo: una copia vecchia non le contiene, e ripristinandola non si devono perdere.
-    private static let later: Set<String> = ["rigaLettore", "ripeti"]
+    private static let later: Set<String> = ["rigaLettore", "ripeti", "tempoMio"]
     /// Il tipo scelto a mano per ogni playlist.
     private static func isLater(_ k: String) -> Bool { later.contains(k) || k.hasPrefix("aria-") }
     private static let folders = ["Testi", "Copertine", "Foto ere", "Italiano"]
@@ -144,7 +144,7 @@ struct BackupSection: View {
         working = true
         defer { working = false }
         LyricsHunt.shared.pause()
-        await TempoHunt.shared.pause()
+        guard await TempoHunt.shared.pause() else { note = "Sto ancora mettendo a tempo un testo: riprova tra poco."; return }
         do {
             player.stats.close(now: true)
             try Backup.restore(p)
