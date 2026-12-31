@@ -21,6 +21,8 @@ jobs:
       # Il programma gia' pronto (pochi secondi) al posto di Homebrew, che sui Mac piu' vecchi ci mette 5-9 minuti.
       - name: Prepara il progetto
         run: |
+          # ONNX Runtime di Microsoft (licenza MIT): fa girare le reti che mettono a tempo i testi.
+          curl -sSfL -o /tmp/o.zip https://download.onnxruntime.ai/pod-archive-onnxruntime-c-1.20.0.zip && shasum -a 256 /tmp/o.zip && unzip -q /tmp/o.zip -d /tmp/ort && mkdir -p Librerie && cp -R /tmp/ort/onnxruntime.xcframework Librerie/ && find Librerie -maxdepth 4 | head -30
           curl -sSfL -o /tmp/x.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.42.0/xcodegen.zip && unzip -q /tmp/x.zip -d /tmp && chmod +x /tmp/xcodegen/bin/xcodegen && /tmp/xcodegen/bin/xcodegen generate \
             || { brew install xcodegen && xcodegen generate; }
       - name: Compila

@@ -1,6 +1,5 @@
 import Accelerate
 import AVFoundation
-import OnnxRuntimeBindings
 
 /// Mette a tempo un testo ascoltando la canzone: tutto sul telefono, niente viene inviato.
 /// Una rete riconosce le sillabe cantate; il testo scritto si aggancia riga per riga a quello che si sente.
@@ -13,8 +12,7 @@ final class TempoEngine {
     /// Quota di righe sentite bene. Misurata su canzoni vere: testo giusto da 0,49 in su, testo di un'altra canzone fino a 0,17.
     static let enough = 0.45
 
-    private let env: ORTEnv
-    private let ears: ORTSession
+    private let ears: Net
     private let voicePath: String
     private var splitter: Splitter?
     private var ids: [String: Int] = [:]
@@ -23,11 +21,7 @@ final class TempoEngine {
     private var blank = 1024
 
     init(syllables: String, voice: String) throws {
-        env = try ORTEnv(loggingLevel: .error)
-        let o = try ORTSessionOptions()
-        try o.setIntraOpNumThreads(2)
-        try o.setGraphOptimizationLevel(.all)
-        ears = try ORTSession(env: env, modelPath: syllables, sessionOptions: o)
+        ears = try Net(syllables, threads: 2)
         voicePath = voice
         guard let u = Bundle.main.url(forResource: "sillabe", withExtension: "txt"), let s = try? String(contentsOf: u, encoding: .utf8) else { throw Failure(text: "Manca l'elenco delle sillabe") }
         var same: [String: [Int]] = [:]
@@ -50,7 +44,7 @@ final class TempoEngine {
         var best = Outcome(rows: first, good: TempoEngine.quality(first), separated: false)
         guard force || best.good < 0.55, song[0].count < 44100 * 480 else { return best }
         stage(true)
-        if splitter == nil { splitter = try Splitter(env: env, path: voicePath) }
+        if splitter == nil { splitter = try Splitter(voicePath) }
         let voice = try splitter!.voice(song, stop: stop)
         let second = try place(lines, in: hear(Sound.mono16(voice), stop: stop))
         let q = TempoEngine.quality(second)
@@ -79,16 +73,11 @@ final class TempoEngine {
                 let a = max(0, i - side), b = min(n, i + piece + side), t = b - a
                 var chunk = [Float](repeating: 0, count: 80 * t)
                 for k in 0..<t { for m in 0..<80 { chunk[m * t + k] = f[(a + k) * 80 + m] } }
-                var len = Int64(t)
-                let v = try ORTValue(tensorData: NSMutableData(bytes: &chunk, length: chunk.count * 4), elementType: .float, shape: [1, 80, NSNumber(value: t)])
-                let l = try ORTValue(tensorData: NSMutableData(bytes: &len, length: 8), elementType: .int64, shape: [1])
-                let r = try ears.run(withInputs: ["audio_signal": v, "length": l], outputNames: ["logprobs"], runOptions: nil)
-                guard let o = r["logprobs"] else { throw Failure(text: "Ascolto non riuscito") }
-                let d = try o.tensorData() as Data
-                let w = out.width, rows = d.count / 4 / w
+                let d = try ears.run("audio_signal", chunk, [1, 80, Int64(t)], length: ("length", Int64(t)), output: "logprobs")
+                let w = out.width, rows = d.count / w
                 let from = (i - a) / 8, want = (min(n, i + piece) - i + 7) / 8, to = min(rows, from + want)
                 guard to > from else { return }
-                d.withUnsafeBytes { p in out.p.append(contentsOf: p.bindMemory(to: Float.self)[(from * w)..<(to * w)]) }
+                out.p.append(contentsOf: d[(from * w)..<(to * w)])
                 out.frames += to - from
             }
             i += piece
@@ -332,48 +321,38 @@ final class Spectrum {
 /// Toglie la base e lascia la voce.
 final class Splitter {
     private let N = 6144, hop = 1024, F = 3072, T = 256
-    private let cpu: ORTSession
-    private var fast: ORTSession?
+    private let cpu: Net
+    private var fast: Net?
     private(set) var note = "processore"
     private let fft: Spectrum, win: [Float]
     private var checked = false
 
-    init(env: ORTEnv, path: String) throws {
-        let o = try ORTSessionOptions()
-        try o.setIntraOpNumThreads(Int32(min(4, max(2, ProcessInfo.processInfo.activeProcessorCount - 2))))
-        try o.setGraphOptimizationLevel(.all)
-        cpu = try ORTSession(env: env, modelPath: path, sessionOptions: o)
+    init(_ path: String) throws {
+        cpu = try Net(path, threads: min(4, max(2, ProcessInfo.processInfo.activeProcessorCount - 2)))
         guard let f = Spectrum(6144) else { throw TempoEngine.Failure(text: "Memoria insufficiente") }
         fft = f
         win = (0..<6144).map { Float(0.5 - 0.5 * cos(2 * Double.pi * Double($0) / 6144)) }
         #if !targetEnvironment(simulator)
         // Il chip dedicato e' piu' veloce. Se una volta l'app si e' chiusa provandolo, non si riprova.
         let d = UserDefaults.standard
-        if ORTIsCoreMLExecutionProviderAvailable(), !d.bool(forKey: "chipNo"), !d.bool(forKey: "chipInProva") {
+        if !d.bool(forKey: "chipNo"), !d.bool(forKey: "chipInProva") {
             d.set(true, forKey: "chipInProva")
-            if let q = try? ORTSessionOptions(), (try? q.appendCoreMLExecutionProvider(with: ORTCoreMLExecutionProviderOptions())) != nil {
-                fast = try? ORTSession(env: env, modelPath: path, sessionOptions: q)
-            }
+            fast = try? Net(path, threads: 2, chip: true)
             if fast == nil { d.set(false, forKey: "chipInProva"); d.set(true, forKey: "chipNo") }
         } else if d.bool(forKey: "chipInProva") { d.set(true, forKey: "chipNo"); d.set(false, forKey: "chipInProva") }
         #endif
     }
 
-    private func run(_ s: ORTSession, _ x: inout [Float]) throws -> [Float] {
-        let v = try ORTValue(tensorData: NSMutableData(bytes: &x, length: x.count * 4), elementType: .float, shape: [1, 4, 3072, 256])
-        guard let o = try s.run(withInputs: ["input": v], outputNames: ["output"], runOptions: nil)["output"] else { throw TempoEngine.Failure(text: "Separazione non riuscita") }
-        let d = try o.tensorData() as Data
-        return d.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
-    }
+    private func run(_ s: Net, _ x: [Float]) throws -> [Float] { try s.run("input", x, [1, 4, 3072, 256], output: "output") }
 
     /// Il primo pezzo si fa in tutti e due i modi: il chip resta solo se da' lo stesso risultato in meno tempo.
-    private func net(_ x: inout [Float]) throws -> [Float] {
-        guard let f = fast else { return try run(cpu, &x) }
-        if checked { return try run(f, &x) }
+    private func net(_ x: [Float]) throws -> [Float] {
+        guard let f = fast else { return try run(cpu, x) }
+        if checked { return try run(f, x) }
         checked = true
-        let a = Date(), slow = try run(cpu, &x), b = Date()
-        _ = try? run(f, &x)
-        let c = Date(), quick = try? run(f, &x), e = Date()
+        let a = Date(), slow = try run(cpu, x), b = Date()
+        _ = try? run(f, x)
+        let c = Date(), quick = try? run(f, x), e = Date()
         UserDefaults.standard.set(false, forKey: "chipInProva")
         var diff = 0.0, all = 1e-9
         if let q = quick, q.count == slow.count { for i in stride(from: 0, to: q.count, by: 7) { diff += Double(abs(q[i] - slow[i])); all += Double(abs(slow[i])) } } else { diff = 1; all = 1 }
@@ -405,7 +384,7 @@ final class Splitter {
                         for k in 3..<F { inp[(2 * c * F + k) * T + t] = re[k]; inp[((2 * c + 1) * F + k) * T + t] = im[k] }
                     }
                 }
-                let r = try net(&inp)
+                let r = try net(inp)
                 guard r.count == inp.count else { throw TempoEngine.Failure(text: "Separazione non riuscita") }
                 for c in 0..<2 {
                     var y = [Float](repeating: 0, count: size + N), w = y
@@ -422,5 +401,25 @@ final class Splitter {
         }
         for c in 0..<2 { out[c].removeLast(max(0, out[c].count - L)) }
         return out
+    }
+}
+
+/// Una rete aperta. Il lavoro vero lo fa ONNX Runtime.
+final class Net {
+    private let r: OpaquePointer
+    init(_ path: String, threads: Int, chip: Bool = false) throws {
+        var why = [CChar](repeating: 0, count: 400)
+        guard let r = rete_apri(path, Int32(threads), chip ? 1 : 0, &why, 400) else { throw TempoEngine.Failure(text: "Rete: " + String(cString: why)) }
+        self.r = r
+    }
+    deinit { rete_chiudi(r) }
+
+    func run(_ input: String, _ x: [Float], _ shape: [Int64], length: (String, Int64)? = nil, output: String) throws -> [Float] {
+        var why = [CChar](repeating: 0, count: 400), n = 0
+        let p: UnsafeMutablePointer<Float>?
+        if let l = length { p = rete_usa(r, input, x, shape, shape.count, l.0, l.1, output, &n, &why, 400) } else { p = rete_usa(r, input, x, shape, shape.count, nil, -1, output, &n, &why, 400) }
+        guard let q = p else { throw TempoEngine.Failure(text: "Rete: " + String(cString: why)) }
+        defer { free(q) }
+        return Array(UnsafeBufferPointer(start: q, count: n))
     }
 }
