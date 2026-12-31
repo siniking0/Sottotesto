@@ -69,7 +69,7 @@ extension Library {
     func versions(_ s: Song) -> [Song] {
         guard let k = families.of[s.id], let ids = families.members[k], ids.count > 1 else { return [s] }
         let set = Set(ids)
-        return songs.filter { set.contains($0.id) }.sorted { $0.versionRank < $1.versionRank }
+        return songs.filter { set.contains($0.id) }.sorted { rank($0) < rank($1) }
     }
 
     func versionCount(_ s: Song) -> Int { families.of[s.id].flatMap { families.members[$0]?.count } ?? 1 }
@@ -80,7 +80,7 @@ extension Library {
         var best: [String: Song] = [:]
         for s in list {
             let k = families.of[s.id] ?? s.id
-            if let b = best[k], b.versionRank <= s.versionRank { continue }
+            if let b = best[k], rank(b) <= rank(s) { continue }
             best[k] = s
         }
         return list.filter { s in s.isReleased || best[families.of[s.id] ?? s.id]?.id == s.id }

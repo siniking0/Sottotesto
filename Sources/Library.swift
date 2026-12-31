@@ -57,8 +57,28 @@ struct SongGroup: Identifiable {
 
 @MainActor
 final class Library: ObservableObject {
-    @Published private(set) var songs: [Song] = [] { didSet { kin = nil } }
+    @Published private(set) var songs: [Song] = [] { didSet { kin = nil; ranks = [:]; heads = nil } }
     private var kin: Families?
+    private var ranks: [String: (Int, Int, Int)] = [:]
+    private var heads: [Song]?
+
+    /// Posto della canzone tra le sue versioni: le espressioni regolari si fanno una volta sola.
+    func rank(_ s: Song) -> (Int, Int, Int) {
+        if let r = ranks[s.id] { return r }
+        let r = s.versionRank
+        ranks[s.id] = r
+        return r
+    }
+
+    /// Tutta la raccolta, una riga per canzone.
+    var headSongs: [Song] {
+        guard UserDefaults.standard.object(forKey: "raggruppaVersioni") as? Bool ?? true else { return songs }
+        if let h = heads { return h }
+        let h = grouped(versionsOf: songs)
+        heads = h
+        return h
+    }
+
     /// Versioni della stessa canzone: si ricalcola solo quando cambia la raccolta.
     var families: Families {
         if let k = kin { return k }

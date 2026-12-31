@@ -322,7 +322,7 @@ struct SongsView: View {
     @State private var index: [SearchRow] = []
 
     private var shown: [Song] {
-        guard !TextTools.key(query).isEmpty else { return library.grouped(versionsOf: library.songs) }
+        guard !TextTools.key(query).isEmpty else { return library.headSongs }
         let by = Dictionary(library.songs.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         return Finder.find(query, index).compactMap { by[$0] }
     }
