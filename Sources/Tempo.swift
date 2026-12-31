@@ -163,6 +163,7 @@ final class TempoHunt: ObservableObject {
             }
         }
         defer { watch.cancel(); g.stopped = true }
+        var bad = 0
         while !line.isEmpty {
             while g.waiting, !Task.isCancelled { try? await Task.sleep(nanoseconds: 1_000_000_000) }
             if Task.isCancelled { note = "Fermata. Riprende da qui."; return }
@@ -172,19 +173,23 @@ final class TempoHunt: ObservableObject {
             title = s.title; stage = "Ascolto"; busyID = s.id
             UserDefaults.standard.set(s.id, forKey: TempoHunt.last)
             let t = Date()
-            var r = Result.wrong
-            do { r = try await fit(s, library, deep: deep) } catch {
+            var r: Result?
+            do { r = try await fit(s, library, deep: deep); bad = 0 } catch {
                 if Task.isCancelled { note = "Fermata. Riprende da qui."; return }
+                bad += 1
             }
             UserDefaults.standard.removeObject(forKey: TempoHunt.last)
             busyID = nil
-            results[s.id] = r.rawValue
-            tally[r, default: 0] += 1
-            save()
+            if let r {
+                results[s.id] = r.rawValue
+                tally[r, default: 0] += 1
+                save()
+            }
             done += 1
+            if bad >= 3 { note = "Non riesco ad ascoltare le canzoni. Chiudi e riapri l'app, poi riprova."; return }
             // Respiro tra una e l'altra: il telefono resta tiepido.
             if !line.isEmpty, !line[0].deep { try? await Task.sleep(nanoseconds: UInt64(min(8, Date().timeIntervalSince(t) * 0.4) * 1e9)) }
-            if done == total, single { note = sentence(r) }
+            if done == total, single { note = r.map { sentence($0) } ?? "Non sono riuscito ad ascoltarla. Il testo non è cambiato: riprova." }
         }
         title = ""
         if !single {
@@ -202,8 +207,9 @@ final class TempoHunt: ObservableObject {
         }
     }
 
-    private func fit(_ s: Song, _ library: Library, deep: Bool) async throws -> Result {
-        guard let e = engine else { return .wrong }
+    /// "nil": non e' stata ascoltata fino in fondo, o intanto il testo e' cambiato. Non si segna niente e si riprova.
+    private func fit(_ s: Song, _ library: Library, deep: Bool) async throws -> Result? {
+        guard let e = engine else { return nil }
         let doc = await LyricsStore.load(id: s.id, url: s.url)
         let old = doc.raw.hasPrefix(TempoHunt.tag) ? doc : doc.shifted(player?.shift(s.id) ?? 0)
         let lines = old.lines.filter { !TempoEngine.words($0.text).isEmpty }
@@ -218,7 +224,7 @@ final class TempoHunt: ObservableObject {
         if old.isSynced, TempoHunt.close(lines.map { $0.time ?? 0 }, rows) { return .fine }
         // I tempi che c'erano si cambiano solo se si e' sentito bene.
         if old.isSynced, out.good < 0.55 { return .fine }
-        guard let now = library.songs.first(where: { $0.id == s.id }), await LyricsStore.load(id: s.id, url: s.url).raw == doc.raw else { return .wrong }
+        guard let now = library.songs.first(where: { $0.id == s.id }), await LyricsStore.load(id: s.id, url: s.url).raw == doc.raw else { return nil }
         LyricsStore.keep(doc.raw, for: s.id)
         try library.setLyrics(TempoHunt.write(texts, rows, out.rows), for: now)
         if player?.current?.id == s.id { player?.reloadLyrics() }
