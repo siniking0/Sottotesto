@@ -152,6 +152,9 @@ final class TempoHunt: ObservableObject {
                 if let self {
                     let w = self.mustWait
                     if let w { if !g.waiting { before = self.stage }; self.stage = w } else if g.waiting { self.stage = before }
+                    // In attesa la canzone non ha colpe: se l'app si chiude adesso non diventa "voce coperta".
+                    if w != nil, !g.waiting { UserDefaults.standard.removeObject(forKey: TempoHunt.last) }
+                    if w == nil, g.waiting, let id = self.busyID { UserDefaults.standard.set(id, forKey: TempoHunt.last) }
                     g.waiting = w != nil
                 }
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
@@ -172,12 +175,13 @@ final class TempoHunt: ObservableObject {
                 if Task.isCancelled { note = "Fermata. Riprende da qui."; return }
             }
             UserDefaults.standard.removeObject(forKey: TempoHunt.last)
+            busyID = nil
             results[s.id] = r.rawValue
             tally[r, default: 0] += 1
             save()
             done += 1
             // Respiro tra una e l'altra: il telefono resta tiepido.
-            if !line.isEmpty, !line[0].deep { busyID = nil; try? await Task.sleep(nanoseconds: UInt64(min(8, Date().timeIntervalSince(t) * 0.4) * 1e9)) }
+            if !line.isEmpty, !line[0].deep { try? await Task.sleep(nanoseconds: UInt64(min(8, Date().timeIntervalSince(t) * 0.4) * 1e9)) }
             if done == total, single { note = sentence(r) }
         }
         title = ""
