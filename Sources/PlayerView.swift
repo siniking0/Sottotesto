@@ -529,7 +529,9 @@ struct LyricsEditor: View {
     @EnvironmentObject var library: Library
     @EnvironmentObject var player: Player
     @Environment(\.dismiss) private var dismiss
-    let song: Song
+    /// Fissata all'apertura: se intanto la musica va avanti, si resta sulla canzone giusta.
+    @State private var song: Song
+    init(song: Song) { _song = State(initialValue: song) }
     @State private var text = ""
     @State private var note = ""
     @State private var searching = false

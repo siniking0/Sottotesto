@@ -104,7 +104,9 @@ struct VersionsView: View {
     @EnvironmentObject var player: Player
     @EnvironmentObject var theme: Theme
     @Environment(\.dismiss) private var dismiss
-    let song: Song
+    /// Fissata all'apertura: se intanto la musica va avanti, si resta sulla canzone giusta.
+    @State private var song: Song
+    init(song: Song) { _song = State(initialValue: song) }
 
     var body: some View {
         let list = library.versions(song)

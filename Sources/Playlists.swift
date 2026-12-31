@@ -194,7 +194,9 @@ struct PlaylistPicker: View {
 struct AddToPlaylist: View {
     @ObservedObject private var lists = Playlists.shared
     @Environment(\.dismiss) private var dismiss
-    let song: Song
+    /// Fissata all'apertura: se intanto la musica va avanti, si resta sulla canzone giusta.
+    @State private var song: Song
+    init(song: Song) { _song = State(initialValue: song) }
     @State private var name = ""
 
     var body: some View {
