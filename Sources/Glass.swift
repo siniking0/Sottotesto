@@ -49,7 +49,7 @@ struct Backdrop: View {
         ZStack {
             Color.black
             if theme.byEra {
-                LinearGradient(colors: [Color(hex: theme.eraHex), Color(hex: theme.eraHex).opacity(0.35)], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [Theme.ground(theme.eraHex), Theme.ground(theme.eraHex).opacity(0.35)], startPoint: .top, endPoint: .bottom)
             } else if let b = player.backdrop {
                 Color.clear.overlay { Image(uiImage: b).resizable().interpolation(.high).scaledToFill().blur(radius: 50) }
                     .clipped().opacity(0.6)

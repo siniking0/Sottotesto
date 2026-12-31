@@ -24,6 +24,15 @@ final class Theme: ObservableObject {
     @Published private(set) var eraHex = UserDefaults.standard.string(forKey: "coloreEraBase") ?? ""
     var byEra: Bool { !era.isEmpty }
 
+    /// Lo sfondo delle pagine: il colore dell'era, scurito finche' le scritte bianche si leggono.
+    static func ground(_ hex: String) -> Color {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        UIColor(Color(hex: hex)).getRed(&r, green: &g, blue: &b, alpha: &a)
+        func lin(_ x: CGFloat) -> CGFloat { x <= 0.04045 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4) }
+        while 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b) > 0.12 { r *= 0.95; g *= 0.95; b *= 0.95 }
+        return Color(red: Double(r), green: Double(g), blue: Double(b))
+    }
+
     init() { hex = UserDefaults.standard.string(forKey: "colore") ?? "30D158" }
 
     /// Tutta l'app con i colori di un'era. Il colore scelto prima si ritrova tornando alla canzone.
