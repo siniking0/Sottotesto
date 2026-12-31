@@ -41,7 +41,7 @@ jobs:
           exit 1
       - name: Errori
         if: failure()
-        run: grep -E "error:" build.log | sort -u || true
+        run: grep -E "error:" build.log | sort -u | head -9 | sed "s|$PWD/||; s/^/::error::/" || true
       - name: Impacchetta
         run: |
           mkdir Payload

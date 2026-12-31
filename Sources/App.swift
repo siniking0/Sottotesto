@@ -10,6 +10,10 @@ struct SottotestoApp: App {
     @StateObject private var cloud = CloudFolder()
     @Environment(\.scenePhase) private var phase
 
+    #if DEBUG
+    init() { if ProcessInfo.processInfo.arguments.contains("-senzarete") { URLProtocol.registerClass(NoNetwork.self) } }
+    #endif
+
     var body: some Scene {
         WindowGroup {
             ZStack { RootView(); Splash() }
@@ -50,6 +54,16 @@ struct SottotestoApp: App {
         }
     }
 }
+
+#if DEBUG
+/// Solo per le schermate di prova: ogni richiesta fallisce come in modalita' aereo.
+final class NoNetwork: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { ["http", "https"].contains(request.url?.scheme?.lowercased() ?? "") }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() { client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet)) }
+    override func stopLoading() {}
+}
+#endif
 
 extension SottotestoApp {
     /// L'elenco dei periodi si aggiorna da solo, al massimo ogni 6 ore.

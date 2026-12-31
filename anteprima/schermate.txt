@@ -1,0 +1,14 @@
+# Prima riga utile: la cartella dentro resoconto/. Poi le schermate da fare, una per riga (i casi sono in App.swift, preview()).
+cartella prima
+ep
+album
+viaggio
+preferiti
+gestione
+player
+testo
+coda
+ascolti
+palestra
+disco
+testi
