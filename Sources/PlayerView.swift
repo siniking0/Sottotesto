@@ -536,6 +536,15 @@ struct LyricsEditor: View {
     @State private var note = ""
     @State private var searching = false
     @State private var genius = false
+    /// Il testo com'era all'apertura, per sapere se c'e' qualcosa da perdere.
+    @State private var start = ""
+    @State private var ready = false
+    /// Quello che c'era prima di Incolla o Cerca online.
+    @State private var before: String?
+    @State private var leaving = false
+    @State private var emptying = false
+
+    private var changed: Bool { ready && text != start }
 
     var body: some View {
         NavigationStack {
@@ -547,29 +556,60 @@ struct LyricsEditor: View {
                     Spacer()
                     PasteButton(payloadType: String.self) { s in
                         let joined = s.joined(separator: "\n")
-                        Task { @MainActor in text = joined }
+                        Task { @MainActor in replace(joined) }
                     }
                 }.buttonStyle(.bordered)
                 if !note.isEmpty { Text(note).font(.footnote).foregroundStyle(.secondary) }
+                if let b = before { Button("Torna al testo di prima") { text = b; before = nil; note = "" }.font(.footnote).frame(minHeight: 44) }
                 TextEditor(text: $text).autocorrectionDisabled().scrollContentBackground(.hidden)
                     .padding(8).background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
             }
             .padding()
             .navigationTitle(song.title).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Annulla") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Salva") { save() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Annulla") { if changed { leaving = true } else { dismiss() } } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Salva") { if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !start.isEmpty { emptying = true } else { save() } }.disabled(!ready)
+                }
             }
-            .task { text = await LyricsStore.load(id: song.id, url: song.url).raw }
-            .sheet(isPresented: $genius, onDismiss: { Task { text = await LyricsStore.load(id: song.id, url: song.url).raw } }) { GeniusView(song: song) }
+            .interactiveDismissDisabled(changed)
+            .alert("Buttare le modifiche?", isPresented: $leaving) {
+                Button("Butta", role: .destructive) { dismiss() }
+                Button("Continua a scrivere", role: .cancel) {}
+            }
+            .alert("Togliere il testo?", isPresented: $emptying) {
+                Button("Togli", role: .destructive) { save() }
+                Button("Annulla", role: .cancel) {}
+            } message: { Text("La canzone resta senza testo.") }
+            .task {
+                guard !ready else { return }
+                let t = await LyricsStore.load(id: song.id, url: song.url).raw
+                text = t; start = t; ready = true
+            }
+            .sheet(isPresented: $genius, onDismiss: { Task { await afterSites() } }) { GeniusView(song: song) }
         }
+    }
+
+    /// Mette un testo nuovo e tiene da parte quello di prima.
+    private func replace(_ t: String) {
+        guard t != text else { return }
+        before = text.isEmpty ? nil : text
+        text = t
+    }
+
+    /// Tornando dai siti si rilegge solo se li' hai salvato qualcosa: quello che stavi scrivendo resta.
+    private func afterSites() async {
+        let t = await LyricsStore.load(id: song.id, url: song.url).raw
+        guard t != start else { return }
+        replace(t)
+        start = t
     }
 
     private func search() async {
         searching = true
         defer { searching = false }
         do {
-            if let t = try await OnlineLyrics.find(title: song.title, artist: song.artist, duration: song.duration, other: song.names ?? []) { text = t; note = "Trovato. Controlla e salva." }
+            if let t = try await OnlineLyrics.find(title: song.title, artist: song.artist, duration: song.duration, other: song.names ?? []) { replace(t); note = "Trovato. Controlla e salva." }
             else { note = "Non trovato: prova con i siti." }
         } catch { note = "Connessione non riuscita." }
     }
