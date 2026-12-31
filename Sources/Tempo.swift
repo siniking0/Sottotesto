@@ -71,8 +71,10 @@ final class TempoHunt: ObservableObject {
     private var single = true
     /// Chieste da te una per una: non aspettano il Risparmio energetico.
     private var asked: Set<String> = []
-    /// Non riuscite per un errore, da quando l'app e' aperta: vanno in fondo, e il giro da solo le salta.
-    private var broken: Set<String> = []
+    /// Non riuscite per un errore: vanno in fondo, e il giro da solo le salta. Si riprovano se cambia il file o il testo.
+    private var broken = Set(UserDefaults.standard.stringArray(forKey: "tempoRotte") ?? []) {
+        didSet { if broken != oldValue { UserDefaults.standard.set(Array(broken), forKey: "tempoRotte") } }
+    }
     private var why = ""
     private static let last = "tempoInCorso"
 
@@ -90,7 +92,8 @@ final class TempoHunt: ObservableObject {
     weak var player: Player?
 
     func result(_ s: Song) -> Result? { results[s.id].flatMap { Result(rawValue: $0) } }
-    func reset(_ id: String) { if results.removeValue(forKey: id) != nil { save() } }
+    func retry(_ id: String) { broken.remove(id) }
+    func reset(_ id: String) { retry(id); if results.removeValue(forKey: id) != nil { save() } }
     private func save() { UserDefaults.standard.set(results, forKey: "testiTempo") }
 
     /// Prima quelle senza tempi, poi il controllo di quelle che i tempi li hanno gia'.
@@ -103,10 +106,11 @@ final class TempoHunt: ObservableObject {
 
     /// Una canzone sola: passa davanti a tutte, e non fa ripartire il giro da sola alla prossima apertura.
     func one(_ library: Library, _ s: Song) {
+        let queued = waits(s.id)
         line.removeAll { $0.song.id == s.id }
         asked.insert(s.id)
         line.insert((s, true), at: 0)
-        if running { total += 1; note = "" } else { begin(library, single: true) }
+        if running { if !queued { total += 1 }; note = "" } else { begin(library, single: true) }
     }
 
     func start(_ library: Library, _ songs: [Song], deep: Bool = false) {
@@ -191,7 +195,7 @@ final class TempoHunt: ObservableObject {
             }
         }
         defer { watch.cancel(); g.stopped = true }
-        var bad = 0, good = 0
+        var bad: [String] = [], good = 0, missed = 0
         while !line.isEmpty {
             while g.waiting, !Task.isCancelled { try? await Task.sleep(nanoseconds: 1_000_000_000) }
             if Task.isCancelled { note = "Fermata. Riprende da qui."; return }
@@ -203,9 +207,9 @@ final class TempoHunt: ObservableObject {
             let t = Date()
             var r: Result?
             why = ""
-            do { r = try await fit(s, library, deep: deep); bad = 0 } catch {
+            do { r = try await fit(s, library, deep: deep); bad = [] } catch {
                 if Task.isCancelled { note = "Fermata. Riprende da qui."; return }
-                bad += 1
+                bad.append(s.id)
                 broken.insert(s.id)
                 why = "Non sono riuscito ad ascoltarla. Il testo non è cambiato: riprova."
             }
@@ -218,16 +222,19 @@ final class TempoHunt: ObservableObject {
                 results[s.id] = r.rawValue
                 tally[r, default: 0] += 1
                 save()
-            }
+            } else { missed += 1 }
             done += 1
-            if bad >= 3, good == 0 { note = "Non riesco ad ascoltare queste canzoni: riprovo con le altre la prossima volta che apri l'app."; return }
+            // Tre rovinate in testa: la prossima volta si va avanti con le altre.
+            if !single, bad.count >= 3, good == 0 { note = "Non riesco ad ascoltare queste canzoni: la prossima volta che apri l'app vado avanti con le altre."; return }
+            // Prima andava e poi dieci errori di fila: non e' colpa delle canzoni.
+            if !single, bad.count >= 10 { broken.subtract(bad); note = "Qualcosa non va: mi fermo qui e riprendo la prossima volta che apri l'app."; return }
             // Respiro tra una e l'altra: il telefono resta tiepido.
             if !line.isEmpty, !line[0].deep { try? await Task.sleep(nanoseconds: UInt64(min(8, Date().timeIntervalSince(t) * 0.4) * 1e9)) }
             if done == total, single { note = r.map { sentence($0) } ?? why }
         }
         title = ""
         if !single {
-            note = "Finita: \(tally[.done] ?? 0) messe a tempo, \(tally[.fine] ?? 0) già giuste, \(tally[.hard] ?? 0) con la voce coperta, \(tally[.wrong] ?? 0) da rivedere." + (total > good ? " Non riuscite: \(total - good)." : "")
+            note = "Finita: \(tally[.done] ?? 0) messe a tempo, \(tally[.fine] ?? 0) già giuste, \(tally[.hard] ?? 0) con la voce coperta, \(tally[.wrong] ?? 0) da rivedere." + (missed > 0 ? " Non riuscite: \(missed)." : "")
             UserDefaults.standard.set(false, forKey: "tempoGiro")
         }
     }
@@ -266,8 +273,11 @@ final class TempoHunt: ObservableObject {
             let was = lines.map { $0.time ?? 0 }, heard = rows.indices.filter { out.rows[$0] != nil }
             if TempoHunt.close(heard.map { was[$0] }, heard.map { rows[$0] }) { return .fine }
             for i in rows.indices where out.rows[i] == nil {
-                let low = i > 0 ? rows[i - 1] + 0.05 : 0, high = i + 1 < rows.count ? rows[i + 1] - 0.05 : Double.infinity
-                if was[i] >= low, was[i] <= high { rows[i] = was[i] }
+                let low: Double = i > 0 ? rows[i - 1] + 0.05 : 0
+                var high = Double.infinity
+                if let next = heard.first(where: { $0 > i }) { high = rows[next] - 0.05 * Double(next - i) }
+                guard low <= high else { continue }
+                rows[i] = was[i] >= low && was[i] <= high ? was[i] : min(high, max(low, rows[i]))
             }
         }
         // I tempi che c'erano si cambiano solo se si e' sentito bene.
