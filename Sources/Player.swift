@@ -201,6 +201,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         nowPlaying()
         var image = Covers.ofDisc(song)
         if image == nil { image = await TagReader.artwork(song.url) }
+        if image == nil { image = SongCovers.image(song) }
         if image == nil { image = Covers.custom(song.group) }
         if image == nil, song.group != "Altre" {
             image = await Covers.load(Album(name: song.group, songs: original.filter { $0.group == song.group }))

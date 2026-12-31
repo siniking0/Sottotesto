@@ -31,6 +31,7 @@ enum Covers {
         if let hit = thumbs.object(forKey: key) { return hit }
         var found = ofDisc(song)
         if found == nil { found = await TagReader.artwork(song.url) }
+        if found == nil { found = SongCovers.image(song) }
         if Task.isCancelled { return nil }
         if found == nil { found = custom(song.group) }
         if found == nil, song.group != "Altre" { found = await load(album()) }

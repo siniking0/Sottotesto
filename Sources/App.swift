@@ -112,6 +112,8 @@ struct RootView: View {
         .onChange(of: library.fixes.v) { _ in player.reloadLyrics() }
         // Misura la spinta delle canzoni gia' dall'apertura, con calma, cosi' le playlist sono pronte.
         .task(id: library.songs.count) { try? await Task.sleep(nanoseconds: 8_000_000_000); if !Task.isCancelled, !library.busy, !library.songs.isEmpty { Energy.shared.start(library.songs) } }
+        // Le copertine che mancano, una alla volta.
+        .task(id: library.songs.count) { try? await Task.sleep(nanoseconds: 12_000_000_000); if !Task.isCancelled, !library.songs.isEmpty { await SongCovers.shared.start(library) } }
         .onChange(of: player.current?.id) { _ in Task { await autoLyrics() } }
         // La ricerca ha trovato il testo di quella che stai ascoltando: compare subito.
         .onChange(of: library.songs.first { $0.id == player.current?.id }?.lyrics) { _ in player.reloadLyrics() }
@@ -133,6 +135,7 @@ struct RootView: View {
         switch args[i + 1] {
         case "player", "testo", "italiano", "coda": showPlayer = true
         case "provacoda": extra = "copia: " + (await player.selfTest(library.songs)) + "\n" + (await Energy.shared.selfTest())
+        case "copertine": showPlayer = false; extra = "sigle"; for _ in 0..<60 where SongCovers.shared.log.isEmpty { try? await Task.sleep(nanoseconds: 1_000_000_000) }; extra = "copia: copertine " + SongCovers.shared.log
         case "provaalbum": showPlayer = true
         case "tempo": extra = "copia: " + (await TempoHunt.shared.selfTest(library))
         case "casuale": player.toggleShuffle(); extra = "disco"

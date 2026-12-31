@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Le due reti che servono: si scaricano una volta e restano sul telefono.
 enum TempoFiles {
-    static let list = [("sillabe-1.onnx", 131_652_171), ("voce-2.onnx", 66_762_774)]
+    static let list = [("sillabe-1.onnx", 131_652_171), ("voce-2.onnx", 66_762_773)]
     static var folder: URL {
         var d = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Reti", isDirectory: true)
         try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
