@@ -61,6 +61,9 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         nc.addObserver(self, selector: #selector(routeChanged(_:)), name: AVAudioSession.routeChangeNotification, object: nil)
     }
 
+    /// Dopo il ripristino di una copia.
+    func reloadRepeat() { if let r = (UserDefaults.standard.object(forKey: "ripeti") as? Int).flatMap({ Repeat(rawValue: $0) }) { repeatMode = r } }
+
     /// Vero durante il viaggio nel tempo: ricorda dove sei arrivato.
     private var journey = false
     /// Timer di spegnimento: a un'ora precisa, oppure alla fine della canzone.
@@ -93,7 +96,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     func savePoint() {
         guard let s = current, let a = audio else { return }
         savedAt = a.currentTime
-        UserDefaults.standard.set(["id": s.id, "t": a.currentTime, "viaggio": journey] as [String: Any], forKey: "ultimoPunto")
+        UserDefaults.standard.set(["id": s.id, "t": a.currentTime, "viaggio": journey && guest == nil] as [String: Any], forKey: "ultimoPunto")
     }
 
     private func begun(_ s: Song) {

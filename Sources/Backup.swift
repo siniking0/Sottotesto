@@ -148,6 +148,7 @@ struct BackupSection: View {
             player.stats.close(now: true)
             try Backup.restore(p)
             player.stats.reload()
+            player.reloadRepeat()
             Playlists.shared.reload(); Energy.shared.reloadMarks()
             EraPhotos.shared.reload()
             theme.reload()
