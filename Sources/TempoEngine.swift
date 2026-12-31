@@ -17,7 +17,6 @@ final class TempoEngine {
     private let voicePath: String
     private var ids: [String: Int] = [:]
     private var twins: [Int: [Int]] = [:]
-    private var longest = 1
     private var blank = 1024
 
     init(syllables: String, voice: String) throws {
@@ -31,7 +30,6 @@ final class TempoEngine {
             let t = String(p[0])
             ids[t] = n
             blank = max(blank, n)
-            longest = max(longest, t.count)
             same[t.lowercased(), default: []].append(n)
         }
         for g in same.values { for n in g { twins[n] = g } }
@@ -124,17 +122,21 @@ final class TempoEngine {
         return out
     }
 
+    private var memo: [String: [Int]] = [:]
+
+    /// Divisione BPE, la stessa con cui la rete ha imparato: si unisce sempre la coppia con il numero piu' basso.
     private func pieces(_ word: String) -> [Int] {
-        let t = Array("\u{2581}" + word)
-        var r: [Int] = [], i = 0
-        while i < t.count {
-            var n = min(longest, t.count - i), hit = false
-            while n > 0 {
-                if let k = ids[String(t[i..<(i + n)])] { r.append(k); i += n; hit = true; break }
-                n -= 1
-            }
-            if !hit { i += 1 }
+        if let r = memo[word] { return r }
+        var p = ("\u{2581}" + word).map { String($0) }.filter { ids[$0] != nil }
+        while p.count > 1 {
+            var best = Int.max, at = -1
+            for i in 0..<(p.count - 1) { if let k = ids[p[i] + p[i + 1]], k < best { best = k; at = i } }
+            if at < 0 { break }
+            let x = p.remove(at: at + 1)
+            p[at] += x
         }
+        let r = p.compactMap { ids[$0] }
+        memo[word] = r
         return r
     }
 

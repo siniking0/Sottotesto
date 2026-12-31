@@ -48,13 +48,13 @@ class Sillabe:
             k=(i-a)//s.sub;n=(min(len(F),i+W)-i+s.sub-1)//s.sub;out.append(y[k:k+n]);i+=W
         return np.concatenate(out)
     def words(s,w):
-        # tutti i modi di spezzare: basta il piu' lungo a sinistra, con ripiego lettera per lettera
-        t='▁'+w;r=[]
-        while t:
-            for n in range(min(s.max,len(t)),0,-1):
-                if t[:n] in s.tok: r.append(s.tok[t[:n]]);t=t[n:];break
-            else: t=t[1:]
-        return r
+        # BPE come nell'app: si unisce sempre la coppia con il numero piu' basso
+        p=[c for c in '▁'+w if c in s.tok]
+        while len(p)>1:
+            c=[(s.tok[p[i]+p[i+1]],i) for i in range(len(p)-1) if p[i]+p[i+1] in s.tok]
+            if not c: break
+            i=min(c)[1];p[i:i+2]=[p[i]+p[i+1]]
+        return [s.tok[x] for x in p]
 NUM={'0':'zero','1':'one','2':'two','3':'three','4':'four','5':'five','6':'six','7':'seven','8':'eight','9':'nine'}
 def norm(l):
     l=re.sub(r'\[[^\]]*\]',' ',l);l=unicodedata.normalize('NFD',l.lower());l=''.join(c for c in l if not unicodedata.combining(c)).replace('’',"'")

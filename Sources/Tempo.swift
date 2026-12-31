@@ -75,6 +75,12 @@ final class TempoHunt: ObservableObject {
         // L'app si era chiusa a meta' di una canzone: non la riprende da sola.
         let d = UserDefaults.standard
         if let id = d.string(forKey: TempoHunt.last) { results[id] = Result.hard.rawValue; d.removeObject(forKey: TempoHunt.last); save() }
+        // Sillabe divise meglio: quelle non riuscite si riprovano una volta.
+        if d.integer(forKey: "tempoMetodo") < 2 {
+            results = results.filter { $0.value != Result.hard.rawValue && $0.value != Result.wrong.rawValue }
+            d.set(2, forKey: "tempoMetodo")
+            save()
+        }
     }
     weak var player: Player?
 
