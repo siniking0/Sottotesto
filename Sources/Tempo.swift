@@ -219,14 +219,18 @@ final class TempoHunt: ObservableObject {
 
     #if DEBUG
     /// Prova vera sul simulatore: parlato libero con sopra una base finta.
-    func selfTest() async -> String {
-        let text = ["God, as a direct consequence of the sin which man thus punished", "had given her a lovely child", "whose place was on that same dishonored bosom", "to connect her parent for ever with the race and descent of mortals", "and to be finally a blessed soul in heaven", "After early nightfall the yellow lamps would light up", "here and there the squalid quarter of the brothels", "God, as a direct consequence of the sin which man thus punished", "had given her a lovely child"]
+    func selfTest(_ library: Library) async -> String {
+        let text: [String] = ["God, as a direct consequence of the sin which man thus punished", "had given her a lovely child", "whose place was on that same dishonored bosom", "to connect her parent for ever with the race and descent of mortals", "and to be finally a blessed soul in heaven", "After early nightfall the yellow lamps would light up", "here and there the squalid quarter of the brothels", "God, as a direct consequence of the sin which man thus punished", "had given her a lovely child"]
         let want = [4.4, 8.32, 10.32, 13.2, 17.6, 27.2, 30.08, 36.72, 40.64]
         let u = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("tempo.m4a")
+        let log = u.deletingLastPathComponent().appendingPathComponent("esito.txt")
+        var told = ""
+        func tell(_ x: String) { told += x + "\n"; try? told.write(to: log, atomically: true, encoding: .utf8) }
         do {
             try await TempoFiles.download { _ in }
+            tell("scaricate")
             let a = TempoFiles.url(TempoFiles.list[0].0).path, b = TempoFiles.url(TempoFiles.list[1].0).path
-            return try await Task.detached { () throws -> String in
+            tell(try await Task.detached { () throws -> String in
                 let e = try TempoEngine(syllables: a, voice: b)
                 func gap(_ r: [TempoEngine.Row?]) -> String { String(format: "%.2f", zip(r, want).map { abs(($0?.start ?? 99) - $1) }.max() ?? 99) }
                 let t0 = Date(), x = try e.align(u, lines: text), t1 = Date()
@@ -234,8 +238,22 @@ final class TempoHunt: ObservableObject {
                 let bad = try e.align(u, lines: ["I just pulled up in a brand new car", "all my money coming in today", "she told me that she never wanna leave", "we been running through the city every night", "hundred thousand on my wrist and it is cold"])
                 let d = LyricsDoc.parse(TempoHunt.write(text, TempoHunt.times(x.rows), x.rows))
                 return String(format: "diretto: buone %.2f scarto ", x.good) + gap(x.rows) + String(format: " in %.0fs\nseparata: buone %.2f scarto ", t1.timeIntervalSince(t0), y.good) + gap(y.rows) + String(format: " in %.0fs\ntesto sbagliato: buone %.2f", t2.timeIntervalSince(t1), bad.good) + "\nrighe \(d.lines.count) a tempo \(d.isSynced) vuote \(d.lines.filter { $0.text.isEmpty }.count)"
-            }.value
-        } catch { return "errore: \(error)" }
+            }.value)
+            // Tutto il giro, come dal pulsante.
+            if let s = library.songs.first(where: { $0.id.hasSuffix("tempo.m4a") }) {
+                try library.setLyrics(text.joined(separator: "\n"), for: s)
+                func go() async { start(library, library.songs.filter { $0.id == s.id }); while running { try? await Task.sleep(nanoseconds: 300_000_000) } }
+                await go()
+                let d = await LyricsStore.load(id: s.id, url: s.url)
+                tell("giro: \(note) stato \(library.songs.first { $0.id == s.id }?.lyrics ?? -1) prima riga \(d.lines.first?.time ?? -1)")
+                reset(s.id); await go(); tell("di nuovo: \(note)")
+                try library.setLyrics(d.raw.replacingOccurrences(of: TempoHunt.tag + "\n", with: "").replacingOccurrences(of: "[00:", with: "[01:"), for: s)
+                await go(); let k = await LyricsStore.load(id: s.id, url: s.url)
+                tell("tempi sbagliati: \(note) prima riga \(k.lines.first?.time ?? -1)")
+            }
+        } catch { tell("errore: \(error)") }
+        tell("FINE")
+        return told
     }
     #endif
 }

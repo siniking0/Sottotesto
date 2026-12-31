@@ -31,7 +31,7 @@ jobs:
           set -o pipefail
           X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -rV | head -1); [ -n "$X" ] && sudo xcode-select -s "$X"; xcodebuild -version
           xcodebuild -project Sottotesto.xcodeproj -scheme Sottotesto -configuration Debug -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | grep -E "error:|BUILD"
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO SWIFT_OPTIMIZATION_LEVEL=-O build | grep -E "error:|BUILD"
       - name: Fotografa
         run: |
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; l=[(k,x) for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone') and 'Pro' in x['name']]; print(l[-1][1]['udid'])")
@@ -41,9 +41,9 @@ jobs:
           D=$(xcrun simctl get_app_container "$ID" it.sottotesto.player data)/Documents
           mkdir -p "$D"; python3 anteprima/dati.py "$D"; cp anteprima/tempo.m4a "$D/"
           xcrun simctl status_bar "$ID" override --time "9:41" --batteryState charged --batteryLevel 100 || true
-          for s in testi testo tempo; do
+          for s in tempo; do
             xcrun simctl launch --terminate-running-process "$ID" it.sottotesto.player -anteprima $s
-            if [ $s = tempo ]; then sleep 300; else sleep 24; fi
+            if [ $s = tempo ]; then for k in $(seq 1 60); do sleep 15; grep -q FINE "$D/esito.txt" 2>/dev/null && break; done; sed 's/^/ESITO /' "$D/esito.txt"; else sleep 24; fi
             if [ $s = isola ]; then xcrun simctl launch "$ID" com.apple.Preferences; sleep 5; fi
             xcrun simctl io "$ID" screenshot $s.png
             sips -Z 1100 -s format jpeg -s formatOptions 60 $s.png --out $s.jpg >/dev/null

@@ -133,7 +133,7 @@ struct RootView: View {
         switch args[i + 1] {
         case "player", "testo", "italiano", "coda": showPlayer = true
         case "provacoda": extra = "copia: " + (await player.selfTest(library.songs)) + "\n" + (await Energy.shared.selfTest())
-        case "tempo": extra = "copia: " + (await TempoHunt.shared.selfTest())
+        case "tempo": extra = "copia: " + (await TempoHunt.shared.selfTest(library))
         case "casuale": player.toggleShuffle(); extra = "disco"
         case "album": tab = 1; UserDefaults.standard.set(false, forKey: "sezioneAlbum")
         case "released": tab = 1; UserDefaults.standard.set(true, forKey: "sezioneAlbum"); UserDefaults.standard.set("medium", forKey: "misuraAlbum")
