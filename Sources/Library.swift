@@ -623,6 +623,9 @@ final class Library: ObservableObject {
         let old = key(c.from, c.fromSize), new = key(c.to, c.toSize)
         if c.from != c.to {
             if favorites.contains(c.from) { favorites.insert(c.to); favorites.remove(c.from) }
+            // Un testo scritto da te resta tuo: la ricerca online non lo tocca.
+            if HandMade.ids.contains(Fixes.key(c.from)) { HandMade.add(c.to) }
+            Player.shared.stats.follow(c.from, c.to)
             if let t = LyricsStore.saved(c.from), LyricsStore.saved(c.to) == nil, (try? LyricsStore.save(t, for: c.to)) != nil {
                 if let k = LyricsStore.kept(c.from) { LyricsStore.keep(k, for: c.to) }
                 TempoHunt.shared.follow(c.from, c.to)

@@ -50,6 +50,19 @@ final class Stats: ObservableObject {
         objectWillChange.send()
     }
 
+    /// Il file ha cambiato posto: i minuti seguono la canzone.
+    func follow(_ a: String, _ b: String) {
+        guard a != b, data.info[a] != nil || data.days.values.contains(where: { $0[a] != nil }) else { return }
+        for day in Array(data.days.keys) {
+            guard let c = data.days[day]?.removeValue(forKey: a) else { continue }
+            data.days[day]?[b, default: Count()].seconds += c.seconds
+            data.days[day]?[b, default: Count()].plays += c.plays
+        }
+        if let i = data.info.removeValue(forKey: a), data.info[b] == nil { data.info[b] = i }
+        unsaved = max(unsaved, 0.01)
+        save()
+    }
+
     func open(_ s: Song) {
         song = s
         last = 0
