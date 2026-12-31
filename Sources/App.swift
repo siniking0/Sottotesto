@@ -48,7 +48,8 @@ struct SottotestoApp: App {
                         await library.updateFixes()
                         await library.updateCovers()
                         LyricsHunt.shared.auto(library)
-                    TempoHunt.shared.auto(library)
+                        TempoHunt.shared.auto(library)
+                        await cloud.autoBackup()
                     }
                 }
         }
