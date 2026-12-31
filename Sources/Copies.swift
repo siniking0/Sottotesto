@@ -119,6 +119,7 @@ extension Library {
                 } catch { continue }
                 if favorites.contains(r.id) { favorites.insert(p.keep.id); favorites.remove(r.id) }
                 Playlists.shared.replace(Library.moveKey(r), with: Library.moveKey(p.keep))
+                Energy.shared.replace(Library.moveKey(r), with: Library.moveKey(p.keep))
                 if let t = LyricsStore.saved(r.id), LyricsStore.saved(p.keep.id) == nil, p.keep.lyrics < 2 { try? setLyrics(t, for: p.keep) }
                 ids.append(r.id)
             }
