@@ -119,7 +119,8 @@ enum WordCover {
             let room: CGFloat = next.isEmpty ? side - pad * 2 : side - pad * 2 - 120
             var size: CGFloat = 92
             // La parola piu' lunga deve stare in una riga, il resto va a capo.
-            let long = line.split(separator: " ").max { $0.count < $1.count }.map(String.init) ?? line
+            let parts: [String] = line.components(separatedBy: " ")
+            let long: String = parts.max(by: { $0.count < $1.count }) ?? line
             while size > 34, height(text(line, size, .bold, .white)) > room || text(long, size, .bold, .white).size().width > side - pad * 2 { size -= 4 }
             let big = text(line, size, .bold, .white), h = min(room, height(big))
             big.draw(with: CGRect(x: pad, y: pad + max(0, (room - h) / 2), width: side - pad * 2, height: h), options: [.usesLineFragmentOrigin, .usesFontLeading, .truncatesLastVisibleLine], context: nil)
