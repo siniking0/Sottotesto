@@ -58,11 +58,29 @@ struct JourneyView: View {
         }
     }
 
+    private func wanted(_ s: Song) -> Bool {
+        if byRelease { return s.isReleased || s.isExtra || s.isExclusive }
+        return only == 0 ? true : only == 1 ? s.isReleased : s.isUnreleased
+    }
+
+    private func road(_ pool: [Song], _ day: [String: Int]) -> [Song] {
+        let dated = pool.filter { day[$0.id] != nil }.sorted { (a: Song, b: Song) -> Bool in
+            let x = day[a.id] ?? 0, y = day[b.id] ?? 0
+            return x == y ? a.title < b.title : x < y
+        }
+        return library.grouped(versionsOf: dated)
+    }
+
+    private func years(_ road: [Song], _ day: [String: Int]) -> [(key: Int, value: [Song])] {
+        let g: [Int: [Song]] = Dictionary(grouping: road) { s in (day[s.id] ?? 0) / 10000 }
+        return g.sorted { $0.key < $1.key }
+    }
+
     @ViewBuilder private func trip(_ d: SongDates) -> some View {
         let day = byRelease ? d.out : d.born
-        let pool = library.songs.filter { byRelease ? $0.isReleased || $0.isExtra || $0.isExclusive : only == 0 || only == 1 && $0.isReleased || only == 2 && $0.isUnreleased }
-        let road = library.grouped(versionsOf: pool.filter { day[$0.id] != nil }.sorted { (day[$0.id]!, $0.title) < (day[$1.id]!, $1.title) })
-        let years = Dictionary(grouping: road, by: { day[$0.id]! / 10000 }).sorted { $0.key < $1.key }
+        let pool = library.songs.filter(wanted)
+        let road = self.road(pool, day)
+        let years = self.years(road, day)
         if let f = road.first {
             if let i = road.firstIndex(where: { $0.id == last }), i > 0 {
                 Button { player.playInOrder(road[i], in: road, journey: true) } label: {
@@ -108,19 +126,34 @@ struct JourneyView: View {
 
 /// Un anno del viaggio: le sue canzoni, mese per mese. Da qualsiasi canzone si va avanti negli anni dopo.
 struct JourneyYear: View {
+    private struct Month: Identifiable { let id: Int; let songs: [Song] }
     @EnvironmentObject var player: Player
     let year: Int
     let songs: [Song]
     let road: [Song]
     let day: [String: Int]
 
+    /// Chi non ha il mese va in fondo.
+    private var months: [Month] {
+        var m: [Int: [Song]] = [:]
+        for s in songs {
+            let k: Int = (day[s.id] ?? 0) / 100 % 100
+            m[k == 0 ? 99 : k, default: []].append(s)
+        }
+        return m.keys.sorted().map { k in Month(id: k, songs: m[k] ?? []) }
+    }
+
+    private func go() {
+        guard let f = months.first?.songs.first else { return }
+        player.playInOrder(f, in: road, journey: true)
+    }
+
     var body: some View {
-        let months = Dictionary(grouping: songs, by: { (day[$0.id] ?? 0) / 100 % 100 }).sorted { ($0.key == 0 ? 99 : $0.key) < ($1.key == 0 ? 99 : $1.key) }
         List {
-            Button { if let f = months.first?.value.first { player.playInOrder(f, in: road, journey: true) } } label: { Label("Parti da qui", systemImage: "play.fill").frame(maxWidth: .infinity) }
+            Button(action: go) { Label("Parti da qui", systemImage: "play.fill").frame(maxWidth: .infinity) }
                 .buttonStyle(.borderedProminent).controlSize(.large).listRowBackground(Color.clear).listRowSeparator(.hidden)
-            ForEach(months, id: \.key) { m in
-                Section { ForEach(m.value) { SongRow(song: $0, list: road) } } header: { Text(SongDates.month(m.key * 100)) }
+            ForEach(months) { m in
+                Section { ForEach(m.songs) { s in SongRow(song: s, list: road) } } header: { Text(SongDates.month(m.id * 100)) }
             }
         }
         .glassPage()
