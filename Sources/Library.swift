@@ -626,11 +626,14 @@ final class Library: ObservableObject {
             // Un testo scritto da te resta tuo: la ricerca online non lo tocca.
             if HandMade.ids.contains(Fixes.key(c.from)) { HandMade.add(c.to) }
             Player.shared.stats.follow(c.from, c.to)
-            if let t = LyricsStore.saved(c.from), LyricsStore.saved(c.to) == nil, (try? LyricsStore.save(t, for: c.to)) != nil {
-                if let k = LyricsStore.kept(c.from) { LyricsStore.keep(k, for: c.to) }
+            if LyricsStore.saved(c.to) == nil {
+                if let t = LyricsStore.saved(c.from), (try? LyricsStore.save(t, for: c.to)) != nil {
+                    if let k = LyricsStore.kept(c.from) { LyricsStore.keep(k, for: c.to) }
+                    LyricsStore.remove(c.from)
+                }
+                // Anche quando il testo sta dentro la canzone.
                 TempoHunt.shared.follow(c.from, c.to)
                 Nudge.set(c.to, Nudge.of(c.from)); Nudge.set(c.from, 0)
-                LyricsStore.remove(c.from)
             }
         }
         guard old != new else { return }

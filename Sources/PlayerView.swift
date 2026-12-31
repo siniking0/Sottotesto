@@ -650,7 +650,9 @@ struct LyricsEditor: View {
     }
 
     private func save() {
-        do { try library.setLyrics(text, for: song); HandMade.add(song.id); player.reloadLyrics(); dismiss() }
+        // Hai corretto solo le parole: il ritocco dei tempi resta.
+        let nudge = Nudge.of(song.id), same = LyricsDoc.parse(text).lines.map { $0.time } == LyricsDoc.parse(start).lines.map { $0.time }
+        do { try library.setLyrics(text, for: song); if same { Nudge.set(song.id, nudge) }; HandMade.add(song.id); player.reloadLyrics(); dismiss() }
         catch { note = "Salvataggio non riuscito." }
     }
 }
