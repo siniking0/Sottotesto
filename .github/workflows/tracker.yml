@@ -14,7 +14,7 @@ concurrency: tracker
 jobs:
   aggiorna:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       # Gli autori cambiano di rado: una volta al giorno, o quando cambiano gli strumenti.
