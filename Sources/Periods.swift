@@ -63,6 +63,8 @@ struct Periods: Sendable {
     let discs: [Disc]
     private let index: [String: [Int]]
     private let groupOf: [String: String]
+    /// Disco -> titoli usciti solo a pagamento, gia' pronti da confrontare.
+    private let paidKeys: [String: Set<String>]
 
     static let empty = Periods(Payload(version: 0, groups: [], songs: []))
     static let address = URL(string: "https://raw.githubusercontent.com/siniking0/Sottotesto/main/Resources/periodi.json")!
@@ -87,6 +89,16 @@ struct Periods: Sendable {
         var g: [String: String] = [:]
         for x in p.groups { for e in x.eras { g[e] = x.name }; g[x.name] = x.name }
         groupOf = g
+        var paid: [String: Set<String>] = [:]
+        for e in p.songs where e.r && ["CD", "DG"].contains(e.st ?? "") {
+            if let x = e.x { paid[x, default: []].formUnion(Periods.keys(e.a.first ?? "")) }
+        }
+        paidKeys = paid
+    }
+
+    func isPaid(_ title: String, on disc: String) -> Bool {
+        guard let k = paidKeys[disc] else { return false }
+        return !k.isDisjoint(with: Periods.keys(title))
     }
 
     static func parse(_ d: Data) -> Periods? { decode(d) }
