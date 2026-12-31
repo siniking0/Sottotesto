@@ -22,6 +22,7 @@ struct LyricsDoc: Equatable {
 
     static func parse(_ text: String) -> LyricsDoc {
         let clean = text
+            .replacingOccurrences(of: "\u{FEFF}", with: "")
             .replacingOccurrences(of: "\r\n", with: "\n")
             .replacingOccurrences(of: "\r", with: "\n")
             .replacingOccurrences(of: "\u{0}", with: "")
@@ -39,7 +40,9 @@ struct LyricsDoc: Equatable {
             var end = 0
             var times: [Double] = []
             for m in stamp.matches(in: line, range: full) {
-                if m.range.location != end { break }
+                // Tra un tempo e l'altro ci puo' essere uno spazio.
+                let gap = ns.substring(with: NSRange(location: end, length: m.range.location - end))
+                if !gap.trimmingCharacters(in: .whitespaces).isEmpty { break }
                 let min = Double(ns.substring(with: m.range(at: 1))) ?? 0
                 let sec = Double(ns.substring(with: m.range(at: 2))) ?? 0
                 var frac = 0.0
@@ -49,7 +52,11 @@ struct LyricsDoc: Equatable {
                 times.append(min * 60 + sec + frac)
                 end = m.range.location + m.range.length
             }
-            let body = ns.substring(from: end).trimmingCharacters(in: .whitespaces)
+            var body = ns.substring(from: end).trimmingCharacters(in: .whitespaces)
+            // Tempi parola per parola, <00:10.50>: non sono parole.
+            if body.contains("<") {
+                body = body.replacingOccurrences(of: "<\\d{1,3}:\\d{2}(?:[.:]\\d{1,3})?>\\s*", with: "", options: .regularExpression).trimmingCharacters(in: .whitespaces)
+            }
             for t in times { timed.append((t, body)) }
             plain.append(body)
         }
