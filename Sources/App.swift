@@ -319,21 +319,29 @@ struct SongsView: View {
     @EnvironmentObject var player: Player
     @State private var query = ""
 
+    @State private var index: [SearchRow] = []
+
     private var shown: [Song] {
-        let q = TextTools.key(query)
-        return q.isEmpty ? library.grouped(versionsOf: library.songs) : library.songs.filter { TextTools.key($0.title + $0.artist + $0.group + ($0.era ?? "") + ($0.names ?? []).joined()).contains(q) }
+        guard !TextTools.key(query).isEmpty else { return library.grouped(versionsOf: library.songs) }
+        let by = Dictionary(library.songs.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        return Finder.find(query, index).compactMap { by[$0] }
     }
 
     var body: some View {
         let list = shown
         List {
             if library.songs.isEmpty && !library.busy { EmptyLibrary() }
+            if list.isEmpty, !index.isEmpty, !TextTools.key(query).isEmpty { Text("Nessuna canzone per \"\(query)\".").foregroundStyle(.secondary).listRowBackground(Color.clear).listRowSeparator(.hidden) }
             ForEach(list) { SongRow(song: $0, list: list) }
         }
         .listStyle(.plain)
         .glassPage()
         .navigationTitle("Canzoni")
-        .searchable(text: $query, prompt: "Titolo o album")
+        .searchable(text: $query, prompt: "Titolo, produttore o anno")
+        .task(id: "\(library.songs.count)|\(library.periods.version)|\(library.busy)") {
+            let all = library.songs
+            index = await Task.detached(priority: .userInitiated) { Finder.rows(all) }.value
+        }
         .refreshable { await library.refresh() }
         .toolbar {
             ShuffleToggle(small: true)
