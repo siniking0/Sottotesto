@@ -91,7 +91,7 @@ struct PlayerView: View {
         .task { if ProcessInfo.processInfo.arguments.contains("coda") { player.toggleShuffle(); player.toggleShuffle(); for s in library.songs.suffix(3) { player.enqueue(s) }; try? await Task.sleep(nanoseconds: 1_500_000_000); queueing = true } }
         #endif
         .sheet(isPresented: $adding) { if let s = player.current { AddToPlaylist(song: s) } }
-        .sheet(isPresented: $choosing) { if let s = player.current { VersionsView(song: s) } }
+        .sheet(isPresented: $choosing) { if let s = player.current { VersionsView(song: s, keepQueue: true) } }
         .fullScreenCover(isPresented: $big) { BigLyrics().tint(theme.color).preferredColorScheme(.dark) }
         .onChange(of: player.current == nil) { gone in if gone { dismiss() } }
     }

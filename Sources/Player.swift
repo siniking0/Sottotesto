@@ -112,6 +112,13 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         start(skipBroken: 0)
     }
 
+    /// Suona subito questa, poi si riprende l'elenco da dove era.
+    func visit(_ s: Song) {
+        guard queue.indices.contains(index) else { play(s, in: [s]); return }
+        guest = s
+        start(skipBroken: 0)
+    }
+
     func play(_ song: Song, in list: [Song], journey: Bool = false) {
         self.journey = journey
         guest = nil

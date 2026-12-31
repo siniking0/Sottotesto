@@ -106,7 +106,9 @@ struct VersionsView: View {
     @Environment(\.dismiss) private var dismiss
     /// Fissata all'apertura: se intanto la musica va avanti, si resta sulla canzone giusta.
     @State private var song: Song
-    init(song: Song) { _song = State(initialValue: song) }
+    /// Aperta dal lettore: scegliere una versione non butta via l'elenco che stavi ascoltando.
+    private let keepQueue: Bool
+    init(song: Song, keepQueue: Bool = false) { _song = State(initialValue: song); self.keepQueue = keepQueue }
 
     var body: some View {
         let list = library.versions(song)
@@ -138,7 +140,7 @@ struct VersionsView: View {
 
     private func pick(_ s: Song, _ list: [Song]) {
         // Se sta suonando una versione di questa canzone si cambia solo quella: la coda resta.
-        if let c = player.current, list.contains(where: { $0.id == c.id }) { player.swap(to: s) } else { player.play(s, in: list) }
+        if let c = player.current, list.contains(where: { $0.id == c.id }) { player.swap(to: s) } else if keepQueue { player.visit(s) } else { player.play(s, in: list) }
         dismiss()
     }
 }
