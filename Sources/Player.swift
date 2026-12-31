@@ -335,7 +335,10 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private func rebuild(_ songs: [Song]) -> Bool {
         guard let d = try? Data(contentsOf: Player.placeFile), let p = try? JSONDecoder().decode(Place.self, from: d) else { return false }
         // Solo le canzoni che ci sono ancora: l'elenco salvato puo' essere piu' vecchio dei file.
-        let wanted = Set(p.queue + p.waiting + (p.original ?? []) + [p.guest].compactMap { $0 })
+        var wanted = Set(p.queue)
+        wanted.formUnion(p.waiting)
+        wanted.formUnion(p.original ?? [])
+        if let g = p.guest { wanted.insert(g) }
         let there = songs.filter { wanted.contains($0.id) && FileManager.default.fileExists(atPath: $0.url.path) }
         let by = Dictionary(there.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let kept = p.queue.enumerated().filter { by[$0.element] != nil }

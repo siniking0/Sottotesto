@@ -621,19 +621,26 @@ final class Library: ObservableObject {
     private func follow(_ c: Changed) {
         func key(_ id: String, _ size: Int) -> String { (id as NSString).lastPathComponent + "|\(size)" }
         let old = key(c.from, c.fromSize), new = key(c.to, c.toSize)
+        // Il file e' cambiato: se prima non si riusciva ad ascoltarlo, si riprova.
+        TempoHunt.shared.retry(c.from)
+        TempoHunt.shared.retry(c.to)
         if c.from != c.to {
             if favorites.contains(c.from) { favorites.insert(c.to); favorites.remove(c.from) }
             // Un testo scritto da te resta tuo: la ricerca online non lo tocca.
             if HandMade.ids.contains(Fixes.key(c.from)) { HandMade.add(c.to) }
             Player.shared.stats.follow(c.from, c.to)
             if LyricsStore.saved(c.to) == nil {
+                let mine = LyricsStore.saved(c.from) != nil
                 if let t = LyricsStore.saved(c.from), (try? LyricsStore.save(t, for: c.to)) != nil {
                     if let k = LyricsStore.kept(c.from) { LyricsStore.keep(k, for: c.to) }
                     LyricsStore.remove(c.from)
                 }
-                // Anche quando il testo sta dentro la canzone.
-                TempoHunt.shared.follow(c.from, c.to)
-                Nudge.set(c.to, Nudge.of(c.from)); Nudge.set(c.from, 0)
+                // Con il testo dentro la canzone vale solo se il file e' lo stesso: un altro file puo' avere un altro testo.
+                if mine || c.fromSize == c.toSize {
+                    TempoHunt.shared.follow(c.from, c.to)
+                    Nudge.set(c.to, Nudge.of(c.from))
+                } else { TempoHunt.shared.reset(c.from) }
+                Nudge.set(c.from, 0)
             }
         }
         guard old != new else { return }

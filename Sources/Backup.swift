@@ -17,7 +17,9 @@ enum Backup {
     private static var base: URL { FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0] }
 
     static func make() throws -> Data {
-        let all = UserDefaults.standard.dictionaryRepresentation().filter { keys.contains($0.key) || isLater($0.key) }
+        var all = UserDefaults.standard.dictionaryRepresentation().filter { keys.contains($0.key) || isLater($0.key) }
+        // Anche vuoto: ripristinando, i ritocchi fatti dopo non restano su testi diversi.
+        if all["tempoMio"] == nil { all["tempoMio"] = [String: Double]() }
         var files: [String: Data] = [:]
         for f in folders {
             for n in (try? FileManager.default.contentsOfDirectory(atPath: base.appendingPathComponent(f).path)) ?? [] {
