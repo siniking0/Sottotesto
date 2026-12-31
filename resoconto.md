@@ -31,8 +31,8 @@ Ramo `idee-claude-code`, copiato da `v11.5` (commit `0a9680c`) il 31 dicembre 20
 - **Cosa:** playlist, cuori, segni, testi e scelte seguono la canzone se il file cambia.
 - **Perché:** oggi, dopo "Pulisci doppioni" o importando un file più grande della stessa canzone, quella canzone sparisce dalle playlist.
 - **Come:** quando il file viene sostituito, spostato o tolto, si aggiorna anche il suo nome dentro playlist e scelte.
-- **Offline:** sì. **Rischio:** medio, tocca l'importazione. **Commit:** `c59d971`, `7cc8c66`
-- **Resta fuori:** gli ascolti di un file spostato ripartono da zero.
+- **Offline:** sì. **Rischio:** medio, tocca l'importazione. **Commit:** `c59d971`, `7cc8c66`, `9ccf25d`
+- **Anche:** i minuti ascoltati seguono la canzone, e un testo scritto da te non viene sostituito dalla ricerca online.
 
 ### 4. Copia di sicurezza più completa
 - **Cosa:** entrano anche il tipo scelto per ogni playlist, la riga del testo nel lettore, Ripeti, gli esiti dei testi a tempo e il ritocco dei tempi. La copia automatica parte anche se l'app resta aperta per giorni.
@@ -41,10 +41,10 @@ Ramo `idee-claude-code`, copiato da `v11.5` (commit `0a9680c`) il 31 dicembre 20
 - **Offline:** sì. **Rischio:** basso. **Commit:** `c9c311f`, `6f563f1`, `90bef11`
 
 ### 5. Riprendi da dove eri
-- **Cosa:** riaprendo l'app trovi l'ultima canzone in pausa, dal minuto in cui eri, con quelle che venivano dopo.
+- **Cosa:** riaprendo l'app trovi l'ultima canzone in pausa, dal minuto in cui eri, con tutto il suo elenco e le canzoni messe in coda.
 - **Perché:** oggi, se iOS chiude l'app, la barra in basso è vuota e la coda è persa.
 - **Come:** l'app ricorda il minuto. All'apertura non fa partire niente.
-- **Offline:** sì. **Rischio:** medio, tocca il punto da cui parte ogni canzone. **Commit:** `4890a92`, `278c26e`
+- **Offline:** sì. **Rischio:** medio, tocca il punto da cui parte ogni canzone. **Commit:** `4890a92`, `278c26e`, `cdf76fd`
 - **Da provare:** aprire l'app mentre suona un'altra app, che deve continuare; il play del widget ad app chiusa.
 
 ### 6. Sillabe divise come le ha imparate la rete
@@ -94,7 +94,7 @@ Ramo `idee-claude-code`, copiato da `v11.5` (commit `0a9680c`) il 31 dicembre 20
 
 ### 14. Meno calore
 - **Cosa:** la misura della spinta e il giro dei testi aspettano se il telefono è caldo o in Risparmio energetico.
-- **Offline:** sì. **Rischio:** basso. **Commit:** `bd0640f`
+- **Offline:** sì. **Rischio:** basso. **Commit:** `bd0640f`, `ee662f7`
 - **Da sapere:** una canzone chiesta da te va avanti anche in Risparmio energetico.
 
 ### 15. Il Viaggio ricorda dove sei
