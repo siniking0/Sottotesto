@@ -44,7 +44,10 @@ enum Finder {
         var row = [Int](repeating: 0, count: t.count + 1)
         for i in q.indices {
             var new = [i + 1]
-            for j in t.indices { new.append(min(new[j] + 1, row[j + 1] + 1, row[j] + (q[i] == t[j] ? 0 : 1))) }
+            for j in t.indices {
+                let swap = row[j] + (q[i] == t[j] ? 0 : 1)
+                new.append(min(swap, min(new[j], row[j + 1]) + 1))
+            }
             row = new
         }
         return (row.min() ?? .max) <= most

@@ -69,6 +69,8 @@ final class TempoHunt: ObservableObject {
     private var line: [(song: Song, deep: Bool)] = []
     private var gate = TempoEngine.Gate()
     private var single = true
+    /// Chieste da te una per una: non aspettano il Risparmio energetico.
+    private var asked: Set<String> = []
     private static let last = "tempoInCorso"
 
     private init() {
@@ -99,6 +101,7 @@ final class TempoHunt: ObservableObject {
     /// Una canzone sola: passa davanti a tutte, e non fa ripartire il giro da sola alla prossima apertura.
     func one(_ library: Library, _ s: Song) {
         line.removeAll { $0.song.id == s.id }
+        asked.insert(s.id)
         line.insert((s, true), at: 0)
         if running { total += 1; note = "" } else { begin(library, single: true) }
     }
@@ -116,7 +119,7 @@ final class TempoHunt: ObservableObject {
         gate = TempoEngine.Gate()
         task = Task {
             await work(library)
-            engine = nil; line = []
+            engine = nil; line = []; asked = []
             UserDefaults.standard.removeObject(forKey: TempoHunt.last)
             running = false; loading = nil; busyID = nil
             UIApplication.shared.isIdleTimerDisabled = false
@@ -125,7 +128,7 @@ final class TempoHunt: ObservableObject {
 
     /// Riprende da sola solo il giro veloce, se l'avevi avviato tu e non l'hai fermato.
     func auto(_ library: Library) {
-        guard UserDefaults.standard.bool(forKey: "tempoGiro"), TempoFiles.ready, !library.busy else { return }
+        guard UserDefaults.standard.bool(forKey: "tempoGiro"), !ProcessInfo.processInfo.isLowPowerModeEnabled, TempoFiles.ready, !library.busy else { return }
         start(library, pending(library, check: false) + (UserDefaults.standard.bool(forKey: "tempoTutte") ? pending(library, check: true) : []))
     }
 
@@ -147,7 +150,7 @@ final class TempoHunt: ObservableObject {
     private var mustWait: String? {
         if UIApplication.shared.applicationState != .active { return "In pausa" }
         // Per una canzone chiesta da te si va avanti lo stesso.
-        if !single, ProcessInfo.processInfo.isLowPowerModeEnabled { return "Risparmio energetico: aspetto" }
+        if !single, asked.isEmpty, ProcessInfo.processInfo.isLowPowerModeEnabled { return "Risparmio energetico: aspetto" }
         let t = ProcessInfo.processInfo.thermalState
         return t == .serious || t == .critical ? "Il telefono è caldo: aspetto che si raffreddi" : nil
     }
@@ -176,6 +179,8 @@ final class TempoHunt: ObservableObject {
                     if w != nil, !g.waiting { UserDefaults.standard.removeObject(forKey: TempoHunt.last) }
                     if w == nil, g.waiting, let id = self.busyID { UserDefaults.standard.set(id, forKey: TempoHunt.last) }
                     g.waiting = w != nil
+                    // Fermi per il Risparmio energetico: lo schermo si puo' spegnere.
+                    UIApplication.shared.isIdleTimerDisabled = w == nil || !ProcessInfo.processInfo.isLowPowerModeEnabled
                 }
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
             }
@@ -198,6 +203,7 @@ final class TempoHunt: ObservableObject {
             }
             UserDefaults.standard.removeObject(forKey: TempoHunt.last)
             busyID = nil
+            asked.remove(s.id)
             if let r {
                 results[s.id] = r.rawValue
                 tally[r, default: 0] += 1
