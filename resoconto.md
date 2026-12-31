@@ -31,39 +31,41 @@ Ramo `idee-claude-code`, copiato da `v11.5` (commit `0a9680c`) il 31 dicembre 20
 - **Cosa:** playlist, cuori, segni, testi e scelte seguono la canzone se il file cambia.
 - **Perché:** oggi, dopo "Pulisci doppioni" o importando un file più grande della stessa canzone, quella canzone sparisce dalle playlist.
 - **Come:** quando il file viene sostituito, spostato o tolto, si aggiorna anche il suo nome dentro playlist e scelte.
-- **Offline:** sì. **Rischio:** medio, tocca l'importazione. **Commit:** `c59d971`, `7cc8c66`, `9ccf25d`
+- **Offline:** sì. **Rischio:** medio, tocca l'importazione. **Commit:** `c59d971`, `7cc8c66`, `9ccf25d`, `c1003f3`
 - **Anche:** i minuti ascoltati seguono la canzone, e un testo scritto da te non viene sostituito dalla ricerca online.
 
 ### 4. Copia di sicurezza più completa
 - **Cosa:** entrano anche il tipo scelto per ogni playlist, la riga del testo nel lettore, Ripeti, gli esiti dei testi a tempo e il ritocco dei tempi. La copia automatica parte anche se l'app resta aperta per giorni.
 - **Perché:** oggi queste scelte si perdono, e la copia di ogni giorno parte solo quando l'app si avvia da zero.
 - **Come:** più voci nella copia. Le copie vecchie si aprono ancora.
-- **Offline:** sì. **Rischio:** basso. **Commit:** `c9c311f`, `6f563f1`, `90bef11`
+- **Offline:** sì. **Rischio:** basso. **Commit:** `c9c311f`, `6f563f1`, `90bef11`, `c1003f3`
 
 ### 5. Riprendi da dove eri
 - **Cosa:** riaprendo l'app trovi l'ultima canzone in pausa, dal minuto in cui eri, con tutto il suo elenco e le canzoni messe in coda.
 - **Perché:** oggi, se iOS chiude l'app, la barra in basso è vuota e la coda è persa.
 - **Come:** l'app ricorda il minuto. All'apertura non fa partire niente.
-- **Offline:** sì. **Rischio:** medio, tocca il punto da cui parte ogni canzone. **Commit:** `4890a92`, `278c26e`, `cdf76fd`
+- **Offline:** sì. **Rischio:** medio, tocca il punto da cui parte ogni canzone. **Commit:** `4890a92`, `278c26e`, `d596a80`, `cdf76fd`
 - **Da provare:** aprire l'app mentre suona un'altra app, che deve continuare; il play del widget ad app chiusa.
 
 ### 6. Sillabe divise come le ha imparate la rete
 - **Cosa:** la messa a tempo cerca le sillabe che la rete conosce davvero.
 - **Perché:** oggi circa una parola su cinque è spezzata in un altro modo. "forever" si cercava come `for+ever`, la rete usa `f+ore+ver`.
 - **Prova:** con la rete vera, sull'audio di prova del repo, il punteggio medio passa da -1,83 a -0,22 (0 è perfetto). È parlato, non rap: l'effetto sulle tue canzoni è da misurare.
+- **Anche:** "I" da sola e "I'm" si cercano come le scrive la rete. Su una frase di prova letta al computer il punteggio passa da -0,65 a -0,01.
 - **Come:** si usa la stessa regola della rete. Le canzoni segnate "voce coperta" o "da rivedere" si riprovano una volta.
-- **Offline:** sì. **Rischio:** medio: la soglia 0,45 va ricontrollata sulle 14 canzoni d'esame prima del giro su tutte. **Commit:** `7c46ac6`
+- **Offline:** sì. **Rischio:** medio: la soglia 0,45 va ricontrollata sulle 14 canzoni d'esame prima del giro su tutte. **Commit:** `7c46ac6`, `a5df8c6`
 
 ### 7. Testi a tempo: gli esiti dicono il vero
 - **Cosa:** un errore tecnico, un testo cambiato durante l'ascolto o l'app chiusa in pausa non segnano più la canzone.
 - **Perché:** oggi finiscono in "Da rivedere" o in "voce coperta" anche canzoni sane.
-- **Come:** quelle non ascoltate fino in fondo restano da fare. Dopo tre errori di fila il giro si ferma e lo dice.
-- **Offline:** sì. **Rischio:** basso. **Commit:** `48b8529`, `b35f78b`
+- **Come:** quelle non ascoltate fino in fondo restano da fare. Una canzone rovinata va in fondo e non blocca le altre. Se le prime tre danno tutte errore, il giro si ferma e lo dice.
+- **Offline:** sì. **Rischio:** basso. **Commit:** `48b8529`, `b35f78b`, `6adf841`, `1e9f8dc`
 
 ### 8. Nessuna riga sparisce mettendo a tempo
 - **Cosa:** restano anche le righe in altri alfabeti. Quelle che non si sentono si accendono tra le vicine.
 - **Perché:** oggi le righe non latine spariscono dal testo, e una prima riga muta si accende subito anche se la voce parte dopo 20 secondi.
-- **Offline:** sì. **Rischio:** basso. **Commit:** `0c4ae5e`
+- **Offline:** sì. **Rischio:** basso. **Commit:** `0c4ae5e`, `6adf841`
+- **Da sapere:** se in un testo a tempo qualche riga non ha il tempo, l'app non lo riscrive e ti chiede di sistemarla.
 
 ### 9. La traduzione resta della sua canzone
 - **Cosa:** una traduzione arrivata tardi non tocca un'altra canzone, e mettendo a tempo un testo non si perde.
@@ -78,7 +80,7 @@ Ramo `idee-claude-code`, copiato da `v11.5` (commit `0a9680c`) il 31 dicembre 20
 ### 11. Testo in anticipo o in ritardo
 - **Cosa:** nel menu dell'onda, sopra al testo, sposti i tempi di 0,2 secondi alla volta, per quella canzone.
 - **Perché:** oggi bisogna riscrivere i numeri a mano.
-- **Offline:** sì. **Rischio:** basso, il testo salvato non cambia. **Commit:** `db417d8`
+- **Offline:** sì. **Rischio:** basso, il testo salvato non cambia. **Commit:** `db417d8`, `415d4b7`
 
 ### 12. Ricerca per produttore, anno ed errori
 - **Cosa:** nella lente della Home puoi scrivere un produttore, "2022", tutti e due insieme, o un titolo con un errore.
@@ -104,7 +106,7 @@ Ramo `idee-claude-code`, copiato da `v11.5` (commit `0a9680c`) il 31 dicembre 20
 
 ### 16. File LRC e scorrimento del testo
 - **Cosa:** si leggono più tipi di file LRC. L'editor avvisa delle righe senza tempo. Dopo lo scorrimento a mano si torna alla riga giusta.
-- **Offline:** sì. **Rischio:** basso. **Commit:** `277567f`, `58a4cb8`
+- **Offline:** sì. **Rischio:** basso. **Commit:** `277567f`, `2a6d3ed`, `58a4cb8`
 
 ### 17. Colori di COCOON e 4L leggibili
 - **Cosa:** con "Dall'era" lo sfondo si scurisce quanto basta per leggere le scritte bianche.

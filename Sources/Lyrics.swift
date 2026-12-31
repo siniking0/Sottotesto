@@ -61,7 +61,8 @@ struct LyricsDoc: Equatable {
                 body = body.replacingOccurrences(of: "<\\d{1,3}:\\d{2}(?:[.:]\\d{1,3})?>", with: "", options: .regularExpression)
                     .replacingOccurrences(of: " {2,}", with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
             }
-            if times.isEmpty, !body.isEmpty { loose += 1 }
+            // I titoletti tra quadre, tipo [Chorus], non contano.
+            if times.isEmpty, body.replacingOccurrences(of: "\\[[^\\]]*\\]", with: "", options: .regularExpression).contains(where: { $0.isLetter || $0.isNumber }) { loose += 1 }
             for t in times { timed.append((t, body)) }
             plain.append(body)
         }

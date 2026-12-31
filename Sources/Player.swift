@@ -96,6 +96,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     /// Pronta ma mai partita: conta tra gli ultimi ascolti solo quando premi play.
     private var untouched = false
+    /// Rimessa solo una parte dell'elenco: quello intero su disco non si tocca finche' non premi play.
+    private var partial = false
     private var savedAt = 0.0
 
     /// Ricorda canzone e minuto, per riaprire l'app da qui.
@@ -107,6 +109,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     private func begun(_ s: Song) {
         untouched = false
+        partial = false
         Recents.add(s.id)
         if journey, guest == nil { UserDefaults.standard.set(s.id, forKey: "viaggioDa") }
     }
@@ -309,6 +312,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         guard queue.indices.contains(index) else { return }
         let part = Array(([guest ?? queue[index]] + waiting + queue[(index + 1)...]).prefix(60))
         if let d = try? JSONEncoder().encode(part) { UserDefaults.standard.set(d, forKey: "ultimaCoda") }
+        guard !partial else { return }
         let place = Place(queue: queue.map { $0.id }, original: shuffle ? original.map { $0.id } : nil, index: index,
                           waiting: waiting.map { $0.id }, guest: guest?.id, journey: journey, shuffle: shuffle)
         Player.disk.async { if let d = try? JSONEncoder().encode(place) { try? d.write(to: Player.placeFile, options: .atomic) } }
@@ -330,7 +334,13 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     /// Rimette l'elenco intero. Falso se non c'e' o se le canzoni non ci sono piu'.
     private func rebuild(_ songs: [Song]) -> Bool {
         guard let d = try? Data(contentsOf: Player.placeFile), let p = try? JSONDecoder().decode(Place.self, from: d) else { return false }
-        let by = Dictionary(songs.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        // Solo le canzoni che ci sono ancora: l'elenco salvato puo' essere piu' vecchio dei file.
+        var wanted = Set(p.queue)
+        wanted.formUnion(p.waiting)
+        wanted.formUnion(p.original ?? [])
+        if let g = p.guest { wanted.insert(g) }
+        let there = songs.filter { wanted.contains($0.id) && FileManager.default.fileExists(atPath: $0.url.path) }
+        let by = Dictionary(there.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let kept = p.queue.enumerated().filter { by[$0.element] != nil }
         guard !kept.isEmpty else { return false }
         queue = kept.compactMap { by[$0.element] }
@@ -340,6 +350,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         waiting = p.waiting.compactMap { by[$0] }
         guest = p.guest.flatMap { by[$0] }
         journey = p.journey
+        // Suonava una messa in coda e quella dell'elenco non c'e' piu': la seguente non si salta.
+        if guest != nil, kept[index].offset > p.index { waiting.append(queue[index]) }
         return true
     }
 
@@ -358,6 +370,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             original = list
             queue = list
             index = 0
+            partial = paused && FileManager.default.fileExists(atPath: Player.placeFile.path)
         }
         let p = UserDefaults.standard.dictionary(forKey: "ultimoPunto"), same = p?["id"] as? String == (guest ?? queue[index]).id
         start(skipBroken: 0, paused: paused, at: same ? p?["t"] as? Double ?? 0 : 0)
@@ -423,22 +436,24 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         start(skipBroken: 0)
     }
 
-    func stopIfPlaying(_ id: String) {
-        let here = queue.indices.contains(index) ? queue[index].id : nil
-        waiting.removeAll { $0.id == id }
-        queue.removeAll { $0.id == id }
-        original.removeAll { $0.id == id }
-        if current?.id == id {
+    func stopIfPlaying(_ id: String) { stopIfPlaying([id]) }
+
+    /// Canzoni tolte dal telefono: escono dall'elenco, e il punto resta dove eri.
+    func stopIfPlaying(_ ids: Set<String>) {
+        guard !ids.isEmpty else { return }
+        let before = queue.prefix(index).filter { !ids.contains($0.id) }.count
+        waiting.removeAll { ids.contains($0.id) }
+        queue.removeAll { ids.contains($0.id) }
+        original.removeAll { ids.contains($0.id) }
+        index = min(before, max(0, queue.count - 1))
+        if let c = current, ids.contains(c.id) {
             audio?.stop()
             audio = nil
             current = nil
             guest = nil
             playing = false
             timer?.invalidate()
-            index = 0
             nowPlaying()
-        } else if let here {
-            index = queue.firstIndex(where: { $0.id == here }) ?? min(index, max(0, queue.count - 1))
         }
         remember()
     }

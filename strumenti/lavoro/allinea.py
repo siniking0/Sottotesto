@@ -54,6 +54,8 @@ class Sillabe:
             c=[(s.tok[p[i]+p[i+1]],i) for i in range(len(p)-1) if p[i]+p[i+1] in s.tok]
             if not c: break
             i=min(c)[1];p[i:i+2]=[p[i]+p[i+1]]
+        # "I", "I'm": la rete le scrive maiuscole, in un pezzo solo
+        if (w=='i' or w.startswith("i'")) and p[:2]==['▁','i'] and '▁I' in s.tok: p[:2]=['▁I']
         return [s.tok[x] for x in p]
 NUM={'0':'zero','1':'one','2':'two','3':'three','4':'four','5':'five','6':'six','7':'seven','8':'eight','9':'nine'}
 def norm(l):
