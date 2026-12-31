@@ -251,7 +251,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private func loadExtras(_ song: Song) async {
         let doc = await LyricsStore.load(id: song.id, url: song.url)
         guard current?.id == song.id else { return }
-        lyrics = doc.raw.hasPrefix(TempoHunt.tag) ? doc : doc.shifted(shift(song.id))
+        lyrics = timed(doc, song.id)
         nowPlaying()
         var image = Covers.ofDisc(song)
         if image == nil { image = await TagReader.artwork(song.url) }
@@ -275,11 +275,14 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         nowPlaying()
     }
 
+    /// I tempi con le correzioni online (non per i testi messi a tempo qui) e con il tuo ritocco.
+    func timed(_ d: LyricsDoc, _ id: String) -> LyricsDoc { d.shifted((d.raw.hasPrefix(TempoHunt.tag) ? 0 : shift(id)) + Nudge.of(id)) }
+
     func reloadLyrics() {
         guard let s = current else { return }
         Task {
             let d = await LyricsStore.load(id: s.id, url: s.url)
-            if current?.id == s.id { lyrics = d.raw.hasPrefix(TempoHunt.tag) ? d : d.shifted(shift(s.id)); nowPlaying() }
+            if current?.id == s.id { lyrics = timed(d, s.id); nowPlaying() }
         }
     }
 

@@ -229,7 +229,7 @@ final class TempoHunt: ObservableObject {
     private func fit(_ s: Song, _ library: Library, deep: Bool) async throws -> Result? {
         guard let e = engine else { return nil }
         let doc = await LyricsStore.load(id: s.id, url: s.url)
-        let old = doc.raw.hasPrefix(TempoHunt.tag) ? doc : doc.shifted(player?.shift(s.id) ?? 0)
+        let old = player?.timed(doc, s.id) ?? doc
         // Restano anche le righe che la rete non sa leggere, per esempio in un altro alfabeto. I titoletti tra quadre no.
         func sings(_ t: String) -> Bool {
             !TempoEngine.words(t).isEmpty || t.replacingOccurrences(of: "\\[[^\\]]*\\]", with: "", options: .regularExpression).contains(where: { $0.isLetter })
@@ -382,6 +382,8 @@ struct TempoButton: View {
     @EnvironmentObject var player: Player
     @ObservedObject private var hunt = TempoHunt.shared
 
+    private func nudge(_ s: Song, _ v: Double) { Nudge.set(s.id, v); player.reloadLyrics() }
+
     var body: some View {
         if let s = player.current {
             if hunt.busyID == s.id || hunt.waits(s.id) && hunt.loading != nil { ProgressView().frame(width: 40, height: 44) } else {
@@ -389,6 +391,14 @@ struct TempoButton: View {
                     Button { hunt.one(library, s) } label: { Label("Metti a tempo con la voce", systemImage: "waveform") }
                     if player.lyrics.raw.hasPrefix(TempoHunt.tag), LyricsStore.kept(s.id) != nil {
                         Button { hunt.undo(s, library) } label: { Label("Rimetti com'era", systemImage: "arrow.uturn.backward") }
+                    }
+                    if player.lyrics.isSynced {
+                        let n = Nudge.of(s.id)
+                        Section(n == 0 ? "Tempi del testo" : String(format: "Tempi del testo: %+.1f s", n)) {
+                            Button { nudge(s, n - 0.2) } label: { Label("Prima di 0,2 secondi", systemImage: "minus") }
+                            Button { nudge(s, n + 0.2) } label: { Label("Dopo di 0,2 secondi", systemImage: "plus") }
+                            if n != 0 { Button { nudge(s, 0) } label: { Label("Azzera", systemImage: "arrow.counterclockwise") } }
+                        }
                     }
                 } label: { Image(systemName: "waveform").frame(width: 40, height: 44) }.accessibilityLabel("Tempo del testo")
             }

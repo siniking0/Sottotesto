@@ -118,6 +118,18 @@ enum TextTools {
     }
 }
 
+/// Ritocco a mano dei tempi di una canzone, in secondi. Il testo salvato non cambia.
+enum Nudge {
+    private static let key = "tempoMio"
+    static func of(_ id: String) -> Double { (UserDefaults.standard.dictionary(forKey: key) as? [String: Double])?[id] ?? 0 }
+    static func set(_ id: String, _ v: Double) {
+        var d = UserDefaults.standard.dictionary(forKey: key) as? [String: Double] ?? [:]
+        guard d[id] != nil || abs(v) >= 0.01 else { return }
+        d[id] = abs(v) < 0.01 ? nil : min(10, max(-10, v))
+        UserDefaults.standard.set(d, forKey: key)
+    }
+}
+
 /// Testi aggiunti a mano o trovati online. I file audio non vengono modificati.
 enum LyricsStore {
     private static var folder: URL {

@@ -536,6 +536,7 @@ final class Library: ObservableObject {
 
     func setLyrics(_ text: String, for song: Song) throws {
         try LyricsStore.save(text, for: song.id)
+        Nudge.set(song.id, 0) // testo nuovo, tempi nuovi
         if !text.hasPrefix(TempoHunt.tag) { TempoHunt.shared.reset(song.id) }
         guard let i = songs.firstIndex(where: { $0.id == song.id }) else { return }
         let d = LyricsDoc.parse(text)
@@ -619,6 +620,7 @@ final class Library: ObservableObject {
             if let t = LyricsStore.saved(c.from), LyricsStore.saved(c.to) == nil, (try? LyricsStore.save(t, for: c.to)) != nil {
                 if let k = LyricsStore.kept(c.from) { LyricsStore.keep(k, for: c.to) }
                 TempoHunt.shared.follow(c.from, c.to)
+                Nudge.set(c.to, Nudge.of(c.from)); Nudge.set(c.from, 0)
                 LyricsStore.remove(c.from)
             }
         }

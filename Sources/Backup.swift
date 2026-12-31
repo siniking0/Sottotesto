@@ -7,7 +7,7 @@ enum Backup {
     enum Problem: Error { case wrong }
 
     private static let keys = ["preferiti", "spostamenti", "versioneScelta", "testiMiei", "testiCorretti", "testiCercati", "colore", "coloreMio", "coloreEra", "coloreEraBase",
-                               "fotoEre", "playlist", "ultimiAscolti", "ordineAlbum", "misuraAlbum", "tieniVersioni", "raggruppaVersioni", "testoItaliano", "viaggioDa", "viaggioSolo", "viaggioOrdine", "segni", "testiTempo"]
+                               "fotoEre", "playlist", "ultimiAscolti", "ordineAlbum", "misuraAlbum", "tieniVersioni", "raggruppaVersioni", "testoItaliano", "viaggioDa", "viaggioSolo", "viaggioOrdine", "segni", "testiTempo", "tempoMio"]
     /// Aggiunte dopo: una copia vecchia non le contiene, e ripristinandola non si devono perdere.
     private static let later: Set<String> = ["rigaLettore", "ripeti"]
     /// Il tipo scelto a mano per ogni playlist.
