@@ -16,6 +16,7 @@ workflows:
     scripts:
       - name: Prepara il progetto
         script: |
+          bash strumenti/libreria.sh
           curl -sSfL -o /tmp/x.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.42.0/xcodegen.zip
           unzip -q /tmp/x.zip -d /tmp && chmod +x /tmp/xcodegen/bin/xcodegen && /tmp/xcodegen/bin/xcodegen generate
       - name: Compila
