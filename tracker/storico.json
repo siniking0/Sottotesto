@@ -1,4 +1,28 @@
 {
+"2026-12-31": {
+"eventi": [
+{
+"t": "1st time (4L)",
+"d": "25 mag 2021",
+"s": 131,
+"av": "Full",
+"q": "High Quality",
+"r": false,
+"tipo": "cambiata",
+"prima": "Confirmed Not Available"
+},
+{
+"t": "??? (2093)",
+"d": "",
+"s": 0,
+"av": "Snippet",
+"q": "High Quality",
+"r": false,
+"tipo": "nuova"
+}
+],
+"periodi": []
+},
 "2026-12-30": {
 "eventi": [
 {
