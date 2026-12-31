@@ -6,6 +6,9 @@ import WidgetKit
 struct UNRWidgets: WidgetBundle {
     var body: some Widget {
         LyricWidget()
+        PickWidget()
+        EraWidget()
+        WordsWidget()
         LyricLive()
     }
 }
@@ -59,6 +62,49 @@ struct LyricWidget: Widget {
             .configurationDisplayName("Canzone e testo")
             .description("La canzone in riproduzione con la riga del testo. Va anche in CarPlay.")
             .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
+    }
+}
+
+/// Solo testo, il piu' grande possibile.
+struct WordsWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "testone", provider: Provider()) { e in
+            NowWidgetView(state: e.state, date: e.date, shape: .words)
+                .containerBackground(for: .widget) { LinearGradient(colors: [tinta(e.state?.hex ?? "30D158").opacity(0.35), .black], startPoint: .topLeading, endPoint: .bottomTrailing).background(.black) }
+        }
+        .configurationDisplayName("Testo grande")
+        .description("Solo la riga cantata, grande. Pensato per CarPlay.")
+        .supportedFamilies([.systemSmall])
+    }
+}
+
+struct EraEntry: TimelineEntry { let date: Date; let era: Shared.Era? }
+
+struct EraProvider: TimelineProvider {
+    func placeholder(in context: Context) -> EraEntry { EraEntry(date: Date(), era: .init(name: "LYFESTYLE", hex: "B9521A")) }
+    func getSnapshot(in context: Context, completion: @escaping (EraEntry) -> Void) { completion(EraEntry(date: Date(), era: Shared.era ?? (context.isPreview ? .init(name: "LYFESTYLE", hex: "B9521A") : nil))) }
+    func getTimeline(in context: Context, completion: @escaping (Timeline<EraEntry>) -> Void) { completion(Timeline(entries: [EraEntry(date: Date(), era: Shared.era)], policy: .never)) }
+}
+
+struct PickWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "scegli", provider: EraProvider()) { _ in
+            PickView().containerBackground(for: .widget) { Color.black }
+        }
+        .configurationDisplayName("Scegli")
+        .description("Riprendi, preferiti, casuale e mai sentite, con un tocco. Va anche in CarPlay.")
+        .supportedFamilies([.systemSmall])
+    }
+}
+
+struct EraWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "ere", provider: EraProvider()) { e in
+            EraPickView(era: e.era).containerBackground(for: .widget) { LinearGradient(colors: [tinta(e.era?.hex ?? "30D158").opacity(0.7), .black], startPoint: .topLeading, endPoint: .bottomTrailing).background(.black) }
+        }
+        .configurationDisplayName("Ere")
+        .description("Scorri le ere e falle partire. Va anche in CarPlay.")
+        .supportedFamilies([.systemSmall])
     }
 }
 

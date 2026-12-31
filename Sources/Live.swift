@@ -9,6 +9,9 @@ final class Live {
     static let shared = Live()
     static var barOn: Bool { UserDefaults.standard.object(forKey: "rigaLettore") as? Bool ?? true }
 
+    /// Testo grande sulla copertina: 0 spento, 1 in auto, 2 sempre.
+    static var coverMode: Int { UserDefaults.standard.integer(forKey: "copertinaTesto") }
+
     private var state = NowState()
     private var mini: Data?
     private var live = false
@@ -16,6 +19,8 @@ final class Live {
 
     /// Riga cantata adesso, per il lettore di sistema.
     private(set) var line = ""
+    /// La riga dopo.
+    var after: String { state.lines.dropFirst((last.flatMap { $0 >= 0 ? $0 : nil } ?? -1) + 1).first { !$0.s.isEmpty }?.s ?? "" }
 
     /// Canzone, pausa, salto o testo nuovo: aggiorna tutto.
     func set(song: Song?, lyrics: LyricsDoc, artwork: UIImage?, time: Double, duration: Double, playing: Bool) {
@@ -35,6 +40,7 @@ final class Live {
         last = -2
         Shared.save(s)
         WidgetCenter.shared.reloadTimelines(ofKind: "testo")
+        WidgetCenter.shared.reloadTimelines(ofKind: "testone")
         tick(time)
     }
 
@@ -90,19 +96,75 @@ final class Live {
     #endif
 }
 
+/// La riga cantata disegnata grande al posto della copertina, per gli schermi dove non si puo' mettere altro.
+enum WordCover {
+    static func draw(_ line: String, _ next: String, over back: UIImage?, hex: String) -> UIImage {
+        let side: CGFloat = 600, pad: CGFloat = 40
+        let f = UIGraphicsImageRendererFormat()
+        f.scale = 1
+        f.opaque = true
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: f).image { c in
+            let all = CGRect(x: 0, y: 0, width: side, height: side)
+            UIColor.black.setFill()
+            c.fill(all)
+            back?.draw(in: all, blendMode: .normal, alpha: 0.45)
+            let p = NSMutableParagraphStyle()
+            p.lineBreakMode = .byWordWrapping
+            func text(_ s: String, _ size: CGFloat, _ w: UIFont.Weight, _ color: UIColor) -> NSAttributedString {
+                NSAttributedString(string: s, attributes: [.font: UIFont.systemFont(ofSize: size, weight: w), .foregroundColor: color, .paragraphStyle: p])
+            }
+            func height(_ s: NSAttributedString) -> CGFloat {
+                ceil(s.boundingRect(with: CGSize(width: side - pad * 2, height: 4000), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).height)
+            }
+            let room: CGFloat = next.isEmpty ? side - pad * 2 : side - pad * 2 - 120
+            var size: CGFloat = 92
+            // La parola piu' lunga deve stare in una riga, il resto va a capo.
+            let long = line.split(separator: " ").max { $0.count < $1.count }.map(String.init) ?? line
+            while size > 34, height(text(line, size, .bold, .white)) > room || text(long, size, .bold, .white).size().width > side - pad * 2 { size -= 4 }
+            let big = text(line, size, .bold, .white), h = min(room, height(big))
+            big.draw(with: CGRect(x: pad, y: pad + max(0, (room - h) / 2), width: side - pad * 2, height: h), options: [.usesLineFragmentOrigin, .usesFontLeading, .truncatesLastVisibleLine], context: nil)
+            guard !next.isEmpty else { return }
+            UIColor(tinta(hex)).setFill()
+            c.fill(CGRect(x: pad, y: side - pad - 100, width: 56, height: 5))
+            text(next, 32, .semibold, UIColor.white.withAlphaComponent(0.7)).draw(with: CGRect(x: pad, y: side - pad - 80, width: side - pad * 2, height: 80), options: [.usesLineFragmentOrigin, .usesFontLeading, .truncatesLastVisibleLine], context: nil)
+        }
+    }
+}
+
 struct LiveSection: View {
     @AppStorage("rigaLettore") private var bar = true
+    @AppStorage("copertinaTesto") private var words = 0
 
     var body: some View {
         Section {
             Toggle("Riga del testo nel lettore dell'iPhone", isOn: $bar)
+            Picker("Testo grande sulla copertina", selection: $words) { Text("Spento").tag(0); Text("In auto").tag(1); Text("Sempre").tag(2) }
+                .onChange(of: words) { _ in Player.shared.nowPlaying() }
         } header: { Text("Schermata di blocco e auto") } footer: {
-            Text("La riga cantata compare sotto al titolo, al posto dell'artista, anche sullo schermo dell'auto.")
+            Text("La riga cantata compare sotto al titolo, al posto dell'artista, anche sullo schermo dell'auto. Negli ultimi secondi c'è scritto cosa viene dopo.\n\nCon Testo grande la riga cantata prende il posto della copertina. In auto guardala da fermo, o falla leggere a chi sta accanto.\n\nUNR in CarPlay: Impostazioni dell'iPhone, Generali, CarPlay, la tua auto, Widget. Aggiungi Scegli, Ere e Testo grande.")
         }
     }
 }
 
 #if DEBUG
+/// Solo per le schermate di prova: i widget per l'auto e la copertina con il testo.
+struct CarPreview: View {
+    var body: some View {
+        if #available(iOS 17.0, *) {
+            let (s, a, b) = Live.shared.sample
+            let box = RoundedRectangle(cornerRadius: 24)
+            VStack(spacing: 18) {
+                HStack(spacing: 14) {
+                    PickView().padding(14).frame(width: 158, height: 158).background(.white.opacity(0.12), in: box)
+                    EraPickView(era: .init(name: "LYFESTYLE", hex: "B9521A")).padding(14).frame(width: 158, height: 158).background(.white.opacity(0.12), in: box)
+                }
+                NowWidgetView(state: s, date: s.start.addingTimeInterval(13), shape: .words).padding(14).frame(width: 158, height: 158).background(.white.opacity(0.12), in: box)
+                Image(uiImage: WordCover.draw(a, b, over: Player.shared.backdrop, hex: s.hex)).resizable().frame(width: 300, height: 300).clipShape(box)
+            }
+        }
+    }
+}
+
 /// Solo per le schermate di prova.
 struct LivePreview: View {
     var body: some View {

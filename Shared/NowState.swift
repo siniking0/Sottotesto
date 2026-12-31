@@ -50,6 +50,25 @@ enum Shared {
         return try? JSONDecoder().decode(NowState.self, from: d)
     }
 
+    /// Le ere da scegliere in auto, e quella mostrata adesso.
+    struct Era: Codable, Hashable { var name: String; var hex: String }
+    static func save(eras: [Era]) {
+        guard let u = group?.appendingPathComponent("ere.json"), let d = try? JSONEncoder().encode(eras), d != (try? Data(contentsOf: u)) else { return }
+        try? d.write(to: u, options: .atomic)
+    }
+    static var eras: [Era] { group.flatMap { try? Data(contentsOf: $0.appendingPathComponent("ere.json")) }.flatMap { try? JSONDecoder().decode([Era].self, from: $0) } ?? [] }
+    private static var shown: URL? { group?.appendingPathComponent("era.txt") }
+    static var era: Era? {
+        let l = eras, name = shown.flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+        return l.first { $0.name == name } ?? l.last
+    }
+    static func step(_ n: Int) {
+        let l = eras
+        guard !l.isEmpty, let u = shown else { return }
+        let i = l.firstIndex { $0.name == era?.name } ?? 0
+        try? l[(i + n + l.count) % l.count].name.write(to: u, atomically: true, encoding: .utf8)
+    }
+
     static func image(_ name: String) -> UIImage? {
         name.isEmpty ? nil : group.flatMap { UIImage(contentsOfFile: $0.appendingPathComponent(name).path) }
     }
@@ -80,6 +99,28 @@ struct PlayPauseIntent: AudioPlaybackIntent {
     static var isDiscoverable = false
     init() {}
     @MainActor func perform() async throws -> some IntentResult { await Remote.act?("play"); return .result() }
+}
+
+/// Fa partire preferiti, casuale, riscoperta o un'era, senza toccare il telefono.
+@available(iOS 17.0, *)
+struct PickIntent: AudioPlaybackIntent {
+    static var title: LocalizedStringResource = "Scegli cosa ascoltare"
+    static var isDiscoverable = false
+    @Parameter(title: "Cosa") var what: String
+    init() {}
+    init(_ what: String) { self.what = what }
+    @MainActor func perform() async throws -> some IntentResult { await Remote.act?("scegli:" + what); return .result() }
+}
+
+/// L'era prima o quella dopo, nel widget.
+@available(iOS 17.0, *)
+struct EraStepIntent: AppIntent {
+    static var title: LocalizedStringResource = "Cambia era"
+    static var isDiscoverable = false
+    @Parameter(title: "Passo") var by: Int
+    init() {}
+    init(_ by: Int) { self.by = by }
+    func perform() async throws -> some IntentResult { Shared.step(by); return .result() }
 }
 
 @available(iOS 17.0, *)

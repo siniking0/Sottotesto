@@ -112,6 +112,19 @@ final class Library: ObservableObject {
         return (try? Data(contentsOf: u)).flatMap { try? JSONDecoder().decode([Song].self, from: $0) } ?? []
     }
 
+    /// Una riga per canzone anche senza la raccolta aperta: serve ai widget.
+    static func heads(_ list: [Song]) -> [Song] {
+        guard UserDefaults.standard.object(forKey: "raggruppaVersioni") as? Bool ?? true else { return list }
+        let f = Families(list)
+        var best: [String: ((Int, Int, Int), String)] = [:]
+        for s in list {
+            let k = f.of[s.id] ?? s.id, r = s.versionRank
+            if let b = best[k], b.0 <= r { continue }
+            best[k] = (r, s.id)
+        }
+        return list.filter { $0.isReleased || best[f.of[$0.id] ?? $0.id]?.1 == $0.id }
+    }
+
     init() {
         favorites = Set(UserDefaults.standard.stringArray(forKey: "preferiti") ?? [])
         if let d = try? Data(contentsOf: cacheFile), let s = try? JSONDecoder().decode([Song].self, from: d) { songs = Library.sorted(s) }

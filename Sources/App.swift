@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 import UniformTypeIdentifiers
 
 @main
@@ -130,6 +131,13 @@ struct RootView: View {
             player.restore(library.songs, paused: true)
         }
         .onChange(of: library.fixes.v) { _ in player.reloadLyrics() }
+        // Le ere da scegliere nel widget per l'auto.
+        .task(id: library.songs.count) {
+            let l = library.albums.map { $0.name }.filter { $0 != "Altre" }
+            guard !l.isEmpty else { return }
+            Shared.save(eras: l.map { .init(name: $0, hex: EraPage.themes[$0.precomposedStringWithCanonicalMapping]?.hex ?? "30D158") })
+            WidgetCenter.shared.reloadTimelines(ofKind: "ere")
+        }
         // Misura la spinta delle canzoni gia' dall'apertura, con calma, cosi' le playlist sono pronte.
         .task(id: library.songs.count) { try? await Task.sleep(nanoseconds: 8_000_000_000); if !Task.isCancelled, !library.busy, !library.songs.isEmpty { Energy.shared.start(library.songs) } }
         // Le copertine che mancano, una alla volta.
@@ -140,7 +148,7 @@ struct RootView: View {
         #if DEBUG
         .task { await preview() }
         .sheet(isPresented: Binding(get: { !extra.isEmpty }, set: { if !$0 { extra = "" } })) {
-            NavigationStack { if extra == "anno" { JourneyYear(year: 2022, songs: library.songs.filter { ($0.order ?? 0) / 10000 == 2022 }, road: library.songs, day: SongDates.of(library.songs, library.periods).born) } else if extra == "disco" { DiscView(name: "2 Alivë") } else if extra == "sigle" { AlbumView(name: "Altre") } else if extra == "blocco" { LivePreview() } else if extra == "ascolti" { StatsView() } else if extra == "testi" { MissingView() } else if extra == "fuori" { OutsideView(code: "SC") } else if extra == "cerca" { SongsView(query: "popin") } else if extra.hasPrefix("copia") { Text(extra).padding() } else if extra == "palestra", let p = Playlists.shared.list.first { PlaylistView(id: p.id) } else if extra == "versioni", let s = library.songs.first(where: { library.versionCount($0) > 1 }) { VersionsView(song: s) } else { KindView() } }
+            NavigationStack { if extra == "anno" { JourneyYear(year: 2022, songs: library.songs.filter { ($0.order ?? 0) / 10000 == 2022 }, road: library.songs, day: SongDates.of(library.songs, library.periods).born) } else if extra == "disco" { DiscView(name: "2 Alivë") } else if extra == "sigle" { AlbumView(name: "Altre") } else if extra == "blocco" { LivePreview() } else if extra == "auto" { CarPreview() } else if extra == "ascolti" { StatsView() } else if extra == "testi" { MissingView() } else if extra == "fuori" { OutsideView(code: "SC") } else if extra == "cerca" { SongsView(query: "popin") } else if extra.hasPrefix("copia") { Text(extra).padding() } else if extra == "palestra", let p = Playlists.shared.list.first { PlaylistView(id: p.id) } else if extra == "versioni", let s = library.songs.first(where: { library.versionCount($0) > 1 }) { VersionsView(song: s) } else { KindView() } }
         }
         #endif
     }
@@ -205,6 +213,10 @@ struct RootView: View {
                 extra = "copia: preferiti \(library.favorites.count), playlist \(id.map { Playlists.shared.songs($0, library).count } ?? -1), canzoni \(library.songs.count), file \(p.files.count)"
             } catch { extra = "copia: errore \(error)" }
         case "cerca": extra = "cerca"
+        case "auto": try? await Task.sleep(nanoseconds: 2_000_000_000); extra = "auto"
+        case "barra", "striscia":
+            if args[i + 1] == "striscia", let s = library.songs.first(where: { $0.lyrics == 2 && library.versionCount($0) > 1 }) { player.play(s, in: library.songs); player.seek(13) }
+            showPlayer = true
         case "timer": player.sleep(minutes: 30); showPlayer = true
         case "cocoon": tab = 3; theme.use(era: "COCOON e nuove", base: "F1F1F3")
         case "colore": tab = 3; theme.use(era: "LYFESTYLE", base: "B9521A")

@@ -93,10 +93,65 @@ struct SmallLyrics: View {
     }
 }
 
+/// In auto: quattro tasti grandi per far partire la musica.
+@available(iOS 17.0, *)
+struct PickView: View {
+    private static let all: [[(String, String, String)]] = [
+        [("riprendi", "Riprendi", "play.fill"), ("preferiti", "Preferiti", "heart.fill")],
+        [("casuale", "Casuale", "shuffle"), ("riscoperta", "Mai sentite", "sparkles")]
+    ]
+    var body: some View {
+        Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+            ForEach(0..<2, id: \.self) { r in
+                GridRow {
+                    ForEach(PickView.all[r], id: \.0) { a in
+                        Button(intent: PickIntent(a.0)) {
+                            VStack(spacing: 4) {
+                                Image(systemName: a.2).font(.system(size: 22, weight: .semibold))
+                                Text(a.1).font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                            }
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        }.accessibilityLabel(a.1)
+                    }
+                }
+            }
+        }
+        .buttonStyle(.plain).foregroundStyle(.white)
+    }
+}
+
+/// In auto: un'era alla volta, con le frecce per cambiarla.
+@available(iOS 17.0, *)
+struct EraPickView: View {
+    let era: Shared.Era?
+    var body: some View {
+        if let e = era {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(e.name).font(.title2.weight(.bold)).lineLimit(2).minimumScaleFactor(0.5).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                HStack(spacing: 6) {
+                    key("chevron.left", "Era prima", EraStepIntent(-1))
+                    key("play.fill", "Suona " + e.name, PickIntent("era:" + e.name))
+                    key("chevron.right", "Era dopo", EraStepIntent(1))
+                }.frame(height: 48)
+            }
+            .buttonStyle(.plain).foregroundStyle(.white)
+        } else {
+            Text("Apri UNR una volta sul telefono").font(.headline).foregroundStyle(.white)
+        }
+    }
+    private func key<I: AppIntent>(_ icon: String, _ label: String, _ i: I) -> some View {
+        Button(intent: i) {
+            Image(systemName: icon).font(.system(size: 20, weight: .bold)).frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }.accessibilityLabel(label)
+    }
+}
+
 /// Widget: quadrato (Home e CarPlay), largo (Home), rettangolo (schermata di blocco).
 @available(iOS 17.0, *)
 struct NowWidgetView: View {
-    enum Shape { case square, wide, lock }
+    enum Shape { case square, wide, lock, words }
     let state: NowState?
     let date: Date
     let shape: Shape
@@ -142,6 +197,13 @@ struct NowWidgetView: View {
                     Spacer(minLength: 0)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).foregroundStyle(.white)
+            case .words:
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(line.now.isEmpty ? (s.lines.isEmpty ? s.title : "♪") : line.now).font(.title.weight(.bold)).foregroundStyle(tinta(s.hex))
+                        .lineLimit(4).minimumScaleFactor(0.5).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    Text(line.next.isEmpty ? s.title : line.next).font(.footnote.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
+                }
+                .foregroundStyle(.white)
             case .lock:
                 VStack(alignment: .leading, spacing: 1) {
                     Text(s.title).font(.caption).lineLimit(1).opacity(0.8)

@@ -28,6 +28,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     /// Copertina per la schermata di blocco: la stessa a ogni riga cantata.
     private var systemCover: MPMediaItemArtwork?
+    /// "Dopo: ..." negli ultimi secondi, sullo schermo dell'auto e sulla schermata di blocco.
+    private var soon: String?
     private var audio: AVAudioPlayer?
     private var queue: [Song] = []
     /// Messe in coda da te: suonano dopo quella in corso, poi si riprende l'elenco da dove era.
@@ -114,14 +116,24 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         if journey, guest == nil { UserDefaults.standard.set(s.id, forKey: "viaggioDa") }
     }
 
-    /// Cambia versione senza perdere la coda.
+    /// Cambia versione senza perdere la coda, e riparte dalla stessa frase quando si trova.
     func swap(to s: Song) {
-        if guest != nil { guest = s; start(skipBroken: 0); return }
+        guard let c = current, c.id != s.id else { return }
+        Task {
+            let d = timed(await LyricsStore.load(id: s.id, url: s.url), s.id)
+            guard current?.id == c.id else { return }
+            func rows(_ l: LyricsDoc) -> [Match.Row] { l.isSynced ? l.lines.map { .init(t: $0.time ?? 0, s: $0.text) } : [] }
+            put(s, at: Match.point(audio?.currentTime ?? 0, from: rows(lyrics), length: duration, to: rows(d), other: s.duration) ?? 0)
+        }
+    }
+
+    private func put(_ s: Song, at: Double) {
+        if guest != nil { guest = s; start(skipBroken: 0, at: at); return }
         guard queue.indices.contains(index) else { play(s, in: [s]); return }
         let old = queue[index].id
         queue[index] = s
         if let i = original.firstIndex(where: { $0.id == old }) { original[i] = s }
-        start(skipBroken: 0)
+        start(skipBroken: 0, at: at)
     }
 
     /// Suona subito questa, poi si riprende l'elenco da dove era.
@@ -253,6 +265,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         lyrics = LyricsDoc()
         artwork = nil
         systemCover = nil
+        soon = nil
         if paused { timer?.invalidate(); untouched = true } else { tick(); begun(song) }
         remember()
         savePoint()
@@ -302,10 +315,31 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     /// Comandi dei widget. Se l'app era chiusa riparte dall'ultima canzone.
     private func command(_ c: String) async {
-        if current == nil { restore() }
+        if c.hasPrefix("scegli:") { pick(String(c.dropFirst(7))) }
+        else if current == nil { restore() }
         else if c == "next" { next() } else { toggle() }
         // Il tempo di preparare testo e copertina prima che il widget si ridisegni.
         try? await Task.sleep(nanoseconds: 400_000_000)
+    }
+
+    /// Dai widget in auto: preferiti, casuale, riscoperta o un'era intera.
+    private func pick(_ what: String) {
+        if what == "riprendi" { if current == nil { restore() } else if !playing { resume() }; return }
+        let all = Library.cached().filter { FileManager.default.fileExists(atPath: $0.url.path) }
+        switch what {
+        case "preferiti":
+            let ids = Set(UserDefaults.standard.stringArray(forKey: "preferiti") ?? [])
+            playAll(all.filter { ids.contains($0.id) })
+        case "casuale": shuffleAll(Library.heads(all))
+        case "riscoperta":
+            let heard = stats.everHeard
+            let list = Library.heads(all).filter { !heard.contains($0.id) }.shuffled()
+            if let f = list.first { play(f, in: list) }
+        default:
+            guard what.hasPrefix("era:") else { return }
+            let name = String(what.dropFirst(4))
+            playAll(Library.heads(all.filter { $0.group == name }).sorted { ($0.order ?? Int.max) < ($1.order ?? Int.max) })
+        }
     }
 
     private func remember() {
@@ -467,7 +501,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
                 self.stats.tick(a.currentTime)
                 if abs(a.currentTime - self.savedAt) > 15 { self.savePoint() }
                 self.checkSleep(a)
-                if Live.shared.tick(a.currentTime), Live.barOn { self.systemPlayer() }
+                let line = Live.shared.tick(a.currentTime), soon = self.upNext(a)
+                if (line || soon != self.soon), Live.barOn || Live.coverMode > 0 { self.soon = soon; self.systemPlayer() }
             }
         }
         RunLoop.main.add(t, forMode: .common)
@@ -530,17 +565,36 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         systemPlayer()
     }
 
+    /// Negli ultimi 12 secondi dice cosa viene dopo, ma solo se la voce ha finito.
+    private func upNext(_ a: AVAudioPlayer) -> String? {
+        let now = a.currentTime
+        guard Live.barOn, a.duration > 40, a.duration - now < 12, a.duration - now > 0.5, repeatMode != .one, !sleepAtEnd else { return nil }
+        if lyrics.isSynced, let last = lyrics.lines.last(where: { !$0.text.isEmpty })?.time, last + 4 > now { return nil }
+        let after = waiting.first ?? (index + 1 < queue.count ? queue[index + 1] : repeatMode == .all ? queue.first : nil)
+        guard let s = after else { return nil }
+        let v = s.isReleased || s.versionName == "Senza numero" ? nil : s.versionName
+        return "Dopo: " + [s.title, v, s.order.map { String($0 / 10000) }].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// In auto (o sempre, se vuoi) la riga cantata e' scritta grande sopra la copertina.
+    private var shownCover: MPMediaItemArtwork? {
+        let mode = Live.coverMode, line = Live.shared.line
+        guard mode > 0, soon == nil, !line.isEmpty else { return systemCover }
+        guard mode == 2 || AVAudioSession.sharedInstance().currentRoute.outputs.contains(where: { $0.portType == .carAudio }) else { return systemCover }
+        return Player.cover(WordCover.draw(line, Live.shared.after, over: backdrop, hex: UserDefaults.standard.string(forKey: "colore") ?? "30D158"))
+    }
+
     private func systemPlayer() {
         guard let s = current else { MPNowPlayingInfoCenter.default().nowPlayingInfo = nil; return }
         var i: [String: Any] = [
             MPMediaItemPropertyTitle: s.title,
-            MPMediaItemPropertyArtist: Live.barOn && !Live.shared.line.isEmpty ? Live.shared.line : s.artist,
+            MPMediaItemPropertyArtist: soon ?? (Live.barOn && !Live.shared.line.isEmpty ? Live.shared.line : s.artist),
             MPMediaItemPropertyAlbumTitle: s.album,
             MPMediaItemPropertyPlaybackDuration: duration,
             MPNowPlayingInfoPropertyElapsedPlaybackTime: audio?.currentTime ?? 0,
             MPNowPlayingInfoPropertyPlaybackRate: playing ? 1.0 : 0.0
         ]
-        if let a = systemCover { i[MPMediaItemPropertyArtwork] = a }
+        if let a = shownCover { i[MPMediaItemPropertyArtwork] = a }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = i
     }
 }

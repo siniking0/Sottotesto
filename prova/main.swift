@@ -17,3 +17,15 @@ for i in stride(from: 0, to: p.entries.count, by: 5) {
 print("PERIODI giusti", ok, "date", dates, "nessuno", none, "su", n, "secondi", Date().timeIntervalSince(start))
 let k = p.place(title: "✨ Gravëlroad [V2]", file: "x", duration: 162.3, album: "LYFESTYLE [V2]")
 print("ALBUM NOTO", k?.period ?? "-", k?.era ?? "-", "IGNOTO", p.place(title: "Titolo inventato zzz", file: "x", duration: 111, album: "boh")?.period ?? "nil")
+
+// Stessa frase in un'altra versione.
+func r(_ l: [(Double, String)]) -> [Match.Row] { l.map { .init(t: $0.0, s: $0.1) } }
+let v1 = r([(10, "apro la porta piano"), (14, "vedo la luce fuori"), (18, "torno a casa"), (22, "torno a casa ancora"), (40, "seconda strofa qui"), (44, "piove sopra il tetto"), (48, "torno a casa"), (52, "torno a casa ancora")])
+let v2 = r([(5, "Apro la porta, piano"), (9, "vedo la luce fuori"), (13, "Torno a casa"), (17, "torno a casa ancora"), (30, "piove sopra il tetto!"), (34, "torno a casa"), (38, "torno a casa ancora"), (60, "finale nuovo")])
+func near(_ a: Double?, _ b: Double) -> Bool { abs((a ?? -99) - b) < 0.01 }
+let good = [near(Match.point(15, from: v1, length: 60, to: v2, other: 70), 10), near(Match.point(49, from: v1, length: 60, to: v2, other: 70), 35),
+            near(Match.point(19, from: v1, length: 60, to: v2, other: 70), 14), Match.point(41, from: v1, length: 60, to: v2, other: 70) == nil,
+            near(Match.point(41, from: v1, length: 60, to: v2, other: 60.5), 41), near(Match.point(8, from: v1, length: 60, to: v2, other: 70), 3),
+            near(Match.point(30, from: [], length: 60, to: v2, other: 60), 30), Match.point(30, from: [], length: 60, to: v2, other: 90) == nil]
+print("STESSA FRASE", good)
+if good.contains(false) { exit(1) }

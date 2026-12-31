@@ -104,7 +104,8 @@ struct PlayerView: View {
             Spacer(minLength: 8)
             cover(side).simultaneousGesture(closing(always: false))
             Spacer(minLength: 16)
-            titles.padding(.bottom, 14)
+            titles.padding(.bottom, 8)
+            VersionStrip().padding(.bottom, 8)
             ControlsView()
         }
         .padding(.horizontal, 24)
@@ -207,6 +208,41 @@ struct PlayerView: View {
                 }.accessibilityLabel("Preferito")
             }
         }
+    }
+}
+
+/// Le versioni della canzone che suona: un tocco e senti la stessa frase nell'altra.
+struct VersionStrip: View {
+    @EnvironmentObject var library: Library
+    @EnvironmentObject var player: Player
+    @EnvironmentObject var theme: Theme
+
+    var body: some View {
+        if let c = player.current, library.versionCount(c) > 1 {
+            let list = library.versions(c), names = list.map(short)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(Array(list.enumerated()), id: \.element.id) { i, s in
+                        let on = s.id == c.id, twice = names.filter { $0 == names[i] }.count > 1
+                        Button { player.swap(to: s) } label: {
+                            Text(twice && names[i] != TextTools.time(s.duration) ? names[i] + " " + TextTools.time(s.duration) : names[i])
+                                .font(.footnote.weight(.semibold)).foregroundStyle(on ? theme.color : Color.white.opacity(0.75))
+                                .padding(.horizontal, 12).frame(minHeight: 30)
+                                .background(Color.white.opacity(on ? 0.18 : 0.08), in: Capsule())
+                                .frame(minHeight: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+                    }
+                }
+            }
+        }
+    }
+
+    private func short(_ s: Song) -> String {
+        if s.isReleased { return "Uscita" }
+        if s.isExtra { return s.badge == "DG" ? "Digitale" : "CD" }
+        if s.isRemix { return s.versionNumber.map { "Remix V\($0)" } ?? "Remix" }
+        return s.versionNumber.map { "V\($0)" } ?? TextTools.time(s.duration)
     }
 }
 
@@ -338,6 +374,13 @@ struct SeekBar: View {
     @EnvironmentObject var clock: Clock
     @State private var dragging: Double?
     @State private var from = 0.0
+    @State private var felt = Date.distantPast
+
+    /// La frase cantata nel punto sotto il dito.
+    private var phrase: (id: Int, text: String)? {
+        guard let d = dragging, let i = player.lyrics.index(at: d), !player.lyrics.lines[i].text.isEmpty else { return nil }
+        return (i, player.lyrics.lines[i].text)
+    }
 
     var body: some View {
         let total = max(player.duration, 1)
@@ -366,6 +409,25 @@ struct SeekBar: View {
                 .animation(.easeOut(duration: 0.15), value: dragging == nil)
             }
             .frame(height: 34)
+            .overlay(alignment: .top) {
+                if let p = phrase {
+                    Text(p.text).font(.title3.weight(.bold)).foregroundStyle(.white).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+                        .padding(.horizontal, 16).padding(.vertical, 10)
+                        .background(Color.black.opacity(0.82), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .alignmentGuide(.top) { $0[.bottom] + 8 }
+                        .allowsHitTesting(false)
+                }
+            }
+            // Un tocco leggero a ogni frase, non piu' di dodici al secondo.
+            .onChange(of: phrase?.id) { i in
+                guard i != nil, Date().timeIntervalSince(felt) > 0.08 else { return }
+                felt = Date()
+                UISelectionFeedbackGenerator().selectionChanged()
+            }
+            #if DEBUG
+            .task { if ProcessInfo.processInfo.arguments.contains("barra") { try? await Task.sleep(nanoseconds: 4_000_000_000); dragging = 28 } }
+            #endif
             HStack {
                 Text(TextTools.time(now))
                 Spacer()
@@ -552,6 +614,9 @@ struct BigLyrics: View {
             .safeAreaInset(edge: .bottom) { CompactControls() }
             .background { Backdrop().ignoresSafeArea() }
             .onChange(of: player.current == nil) { gone in if gone { dismiss() } }
+            // Mentre leggi lo schermo resta acceso.
+            .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+            .onDisappear { UIApplication.shared.isIdleTimerDisabled = TempoHunt.shared.running }
     }
 }
 
