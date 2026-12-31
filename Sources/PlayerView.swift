@@ -409,13 +409,13 @@ struct SeekBar: View {
                 .animation(.easeOut(duration: 0.15), value: dragging == nil)
             }
             .frame(height: 34)
-            .overlay(alignment: .top) {
+            .overlay(alignment: .bottom) {
                 if let p = phrase {
                     Text(p.text).font(.title3.weight(.bold)).foregroundStyle(.white).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
                         .padding(.horizontal, 16).padding(.vertical, 10)
                         .background(Color.black.opacity(0.82), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                         .fixedSize(horizontal: false, vertical: true)
-                        .alignmentGuide(.top) { $0[.bottom] + 8 }
+                        .offset(y: -40)
                         .allowsHitTesting(false)
                 }
             }

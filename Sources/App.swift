@@ -215,7 +215,13 @@ struct RootView: View {
         case "cerca": extra = "cerca"
         case "auto": try? await Task.sleep(nanoseconds: 2_000_000_000); extra = "auto"
         case "barra", "striscia":
-            if args[i + 1] == "striscia", let s = library.songs.first(where: { $0.lyrics == 2 && library.versionCount($0) > 1 }) { player.play(s, in: library.songs); player.seek(13) }
+            if args[i + 1] == "striscia", let s = library.songs.first(where: { $0.lyrics == 2 && library.versionCount($0) > 1 }) { player.play(s, in: library.songs); player.seek(13)
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                let was = player.clock.time
+                if let o = library.versions(s).first(where: { $0.id != s.id }) { player.swap(to: o) }
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                try? "prima \(was) dopo \(player.clock.time) canzone \(player.current?.id ?? "-") in coda \(player.following.count)".write(to: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("esito.txt"), atomically: true, encoding: .utf8)
+            }
             showPlayer = true
         case "timer": player.sleep(minutes: 30); showPlayer = true
         case "cocoon": tab = 3; theme.use(era: "COCOON e nuove", base: "F1F1F3")

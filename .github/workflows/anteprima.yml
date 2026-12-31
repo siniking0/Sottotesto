@@ -71,6 +71,7 @@ jobs:
             sleep 24
             if [ $s = isola ]; then xcrun simctl launch "$ID" com.apple.Preferences; sleep 5; fi
             xcrun simctl io "$ID" screenshot $s.png
+            if [ $s = striscia ]; then echo "::notice::ESITO $(cat "$D/esito.txt")"; fi
             sips -Z 1100 -s format jpeg -s formatOptions 60 $s.png --out "foto/$C/$s.jpg" >/dev/null
           done
           K=$(ls "$HOME/Library/Logs/DiagnosticReports" 2>/dev/null | grep -iE "sottotesto|UNRWidget" || true)
