@@ -36,6 +36,7 @@ struct PlayerView: View {
     @EnvironmentObject var theme: Theme
     @Environment(\.dismiss) private var dismiss
     @State private var editing = false
+    @State private var album = false
     @State private var adding = false
     @State private var choosing = false
     @State private var queueing = false
@@ -185,7 +186,14 @@ struct PlayerView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(player.current?.title ?? "").font(.title2.bold()).lineLimit(2)
                 if let a = player.current?.artist, a != "Yeat" { Text(a).font(.subheadline) }
-                Text(place).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                Button { album = true } label: {
+                    (Text(place + "  ") + Text(Image(systemName: "chevron.right")).font(.caption.weight(.semibold))).font(.subheadline).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.leading)
+                        .frame(minHeight: 32, alignment: .leading).contentShape(Rectangle())
+                }.buttonStyle(.plain).accessibilityHint("Apre l'album")
+                #if DEBUG
+                .task { if ProcessInfo.processInfo.arguments.contains("provaalbum") { try? await Task.sleep(nanoseconds: 3_000_000_000); album = true } }
+                #endif
+                .sheet(isPresented: $album) { if let p = player.current { SongAlbum(song: library.songs.first { $0.id == p.id } ?? p) } }
                 if let e = player.error { Text(e).font(.caption).foregroundStyle(.orange) }
             }
             Spacer(minLength: 4)
@@ -240,6 +248,21 @@ struct CompactControls: View {
 
     private func button(_ icon: String, _ label: String, _ f: @escaping () -> Void) -> some View {
         Button(action: f) { Image(systemName: icon).font(.title3).frame(width: 44, height: 44) }.accessibilityLabel(label)
+    }
+}
+
+/// L'album della canzone che suona, aperto dal lettore.
+struct SongAlbum: View {
+    @Environment(\.dismiss) private var dismiss
+    /// Fissato all'apertura: se la canzone cambia, la pagina resta.
+    @State private var song: Song
+    init(song: Song) { _song = State(initialValue: song) }
+
+    var body: some View {
+        NavigationStack {
+            Group { if song.isReleased || song.isExtra, let d = song.disc { DiscView(name: d) } else { AlbumView(name: song.group) } }
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Chiudi") { dismiss() } } }
+        }
     }
 }
 

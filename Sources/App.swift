@@ -133,6 +133,7 @@ struct RootView: View {
         switch args[i + 1] {
         case "player", "testo", "italiano", "coda": showPlayer = true
         case "provacoda": extra = "copia: " + (await player.selfTest(library.songs)) + "\n" + (await Energy.shared.selfTest())
+        case "provaalbum": showPlayer = true
         case "tempo": extra = "copia: " + (await TempoHunt.shared.selfTest(library))
         case "casuale": player.toggleShuffle(); extra = "disco"
         case "album": tab = 1; UserDefaults.standard.set(false, forKey: "sezioneAlbum")
@@ -423,7 +424,7 @@ struct MissingView: View {
             .listRowBackground(Color.white.opacity(0.08))
             Section {
                 TempoCard()
-            } header: { Text("Testi a tempo") } footer: { Text("Il telefono ascolta la canzone e aggancia ogni riga alla voce. Non invia niente. Le parole restano le stesse. Tieni l'app aperta, meglio se in carica: se esci si mette in pausa e poi riprende.") }
+            } header: { Text("Testi a tempo") } footer: { Text("Il telefono ascolta la canzone e aggancia ogni riga alla voce. Non invia niente. Le parole restano le stesse. Tieni l'app aperta: se esci, o se il telefono si scalda, si mette in pausa e poi riprende. Quelle con la voce coperta dalla base restano a parte, perché ci vuole di più: meglio poche alla volta.") }
             .listRowBackground(Color.white.opacity(0.08))
             Section {
                 Picker("Elenco", selection: $kind) { Text("Senza testo \(none.count)").tag(0); Text("Non a tempo \(plain.count)").tag(1); Text("Da rivedere \(wrong.count)").tag(2) }.pickerStyle(.segmented)

@@ -24,9 +24,9 @@ jobs:
           python3 -c "
           import onnx
           from onnxruntime.tools.onnx_model_utils import make_input_shape_fixed
-          m=onnx.load('v.onnx'); make_input_shape_fixed(m.graph,'input',[1,4,3072,256]); onnx.save(m,'voce-1.onnx')"
+          m=onnx.load('v.onnx'); [v.type.tensor_type.shape.dim[3].__setattr__('dim_param','T') for v in list(m.graph.input)+list(m.graph.output)]; make_input_shape_fixed(m.graph,'input',[1,4,3072,64]); onnx.save(m,'voce-2.onnx')"
           ls -l *.onnx
           gh release create modelli --prerelease --title "Reti per mettere a tempo i testi" --notes "Le usa l'app, non serve scaricarle a mano.
           sillabe-1.onnx: NVIDIA NeMo parakeet-tdt_ctc-110m (CC-BY-4.0), ramo CTC, conversione di sherpa-onnx.
-          voce-1.onnx: UVR-MDX-NET Voc FT, da Ultimate Vocal Remover, conversione di sherpa-onnx; misure d'ingresso fissate." || true
-          gh release upload modelli sillabe-1.onnx voce-1.onnx --clobber
+          voce-2.onnx: UVR-MDX-NET Voc FT, da Ultimate Vocal Remover, conversione di sherpa-onnx; misure d'ingresso fissate." || true
+          gh release upload modelli sillabe-1.onnx voce-2.onnx --clobber

@@ -7,9 +7,6 @@
 #else
 #include <onnxruntime_c_api.h>
 #endif
-#ifdef __APPLE__
-extern OrtStatusPtr OrtSessionOptionsAppendExecutionProvider_CoreML(OrtSessionOptions *options, uint32_t flags);
-#endif
 
 struct Rete { const OrtApi *g; OrtEnv *env; OrtSessionOptions *opt; OrtSession *s; OrtMemoryInfo *mem; };
 
@@ -29,7 +26,7 @@ void rete_chiudi(Rete *r) {
     free(r);
 }
 
-Rete *rete_apri(const char *path, int threads, int chip, char *why, size_t n) {
+Rete *rete_apri(const char *path, int threads, char *why, size_t n) {
     const OrtApi *g = OrtGetApiBase()->GetApi(ORT_API_VERSION);
     if (!g) return NULL;
     Rete *r = calloc(1, sizeof(Rete));
@@ -39,11 +36,9 @@ Rete *rete_apri(const char *path, int threads, int chip, char *why, size_t n) {
     if (bad(g, g->CreateSessionOptions(&r->opt), why, n)) goto no;
     if (bad(g, g->SetIntraOpNumThreads(r->opt, threads), why, n)) goto no;
     if (bad(g, g->SetSessionGraphOptimizationLevel(r->opt, ORT_ENABLE_ALL), why, n)) goto no;
-#ifdef __APPLE__
-    if (chip && bad(g, OrtSessionOptionsAppendExecutionProvider_CoreML(r->opt, 0), why, n)) goto no;
-#else
-    (void)chip;
-#endif
+    // Senza riserva: la memoria usata per un pezzo si restituisce subito.
+    if (bad(g, g->DisableCpuMemArena(r->opt), why, n)) goto no;
+    if (bad(g, g->DisableMemPattern(r->opt), why, n)) goto no;
     if (bad(g, g->CreateSession(r->env, path, r->opt, &r->s), why, n)) goto no;
     if (bad(g, g->CreateCpuMemoryInfo(OrtArenaAllocator, OrtMemTypeDefault, &r->mem), why, n)) goto no;
     return r;

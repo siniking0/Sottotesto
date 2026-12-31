@@ -12,16 +12,16 @@ final class TempoEngine {
     /// Quota di righe sentite bene. Misurata su canzoni vere: testo giusto da 0,49 in su, testo di un'altra canzone fino a 0,17.
     static let enough = 0.45
 
-    private let ears: Net
+    private var ears: Net?
+    private let earsPath: String
     private let voicePath: String
-    private var splitter: Splitter?
     private var ids: [String: Int] = [:]
     private var twins: [Int: [Int]] = [:]
     private var longest = 1
     private var blank = 1024
 
     init(syllables: String, voice: String) throws {
-        ears = try Net(syllables, threads: 2)
+        earsPath = syllables
         voicePath = voice
         guard let u = Bundle.main.url(forResource: "sillabe", withExtension: "txt"), let s = try? String(contentsOf: u, encoding: .utf8) else { throw Failure(text: "Manca l'elenco delle sillabe") }
         var same: [String: [Int]] = [:]
@@ -37,19 +37,35 @@ final class TempoEngine {
         for g in same.values { for n in g { twins[n] = g } }
     }
 
-    func align(_ url: URL, lines: [String], force: Bool = false, stop: () -> Bool = { Task.isCancelled }, stage: (Bool) -> Void = { _ in }) throws -> Outcome {
-        let song = try Sound.read(url)
+    /// Con "deep", se la voce e' coperta, toglie la base e riprova: ci vuole di piu'.
+    /// Le due reti non stanno mai insieme in memoria: iOS chiude le app che ne usano troppa.
+    func align(_ url: URL, lines: [String], deep: Bool = true, force: Bool = false, gate: Gate = Gate(), stage: @escaping (Double) -> Void = { _ in }) throws -> Outcome {
+        var song = try Sound.read(url)
         guard song[0].count > 44100 * 5 else { throw Failure(text: "Canzone troppo corta") }
-        let first = try place(lines, in: hear(Sound.mono16(song), stop: stop))
+        let first = try place(lines, in: hear(Sound.mono16(song), gate))
         var best = Outcome(rows: first, good: TempoEngine.quality(first), separated: false)
-        guard force || best.good < 0.55, song[0].count < 44100 * 480 else { return best }
-        stage(true)
-        if splitter == nil { splitter = try Splitter(voicePath) }
-        let voice = try splitter!.voice(song, stop: stop)
-        let second = try place(lines, in: hear(Sound.mono16(voice), stop: stop))
+        guard deep, force || best.good < 0.55, song[0].count < 44100 * 480 else { return best }
+        ears = nil
+        let voice: [Float]
+        do {
+            let split = try Splitter(voicePath)
+            voice = try split.voice(&song, gate, stage)
+        }
+        song = []
+        let second = try place(lines, in: hear(voice, gate))
         let q = TempoEngine.quality(second)
         if force || q > best.good { best = Outcome(rows: second, good: q, separated: true) }
         return best
+    }
+
+    /// Ferma o fa aspettare il lavoro tra un pezzo e l'altro.
+    final class Gate: @unchecked Sendable {
+        var stopped = false
+        var waiting = false
+        func pass() throws {
+            while waiting, !stopped { Thread.sleep(forTimeInterval: 0.5) }
+            if stopped { throw CancellationError() }
+        }
     }
 
     static func quality(_ r: [Row?]) -> Double {
@@ -61,14 +77,16 @@ final class TempoEngine {
 
     struct Heard { var p: [Float]; var frames: Int; var width: Int }
 
-    private func hear(_ x: [Float], stop: () -> Bool) throws -> Heard {
+    private func hear(_ x: [Float], _ gate: Gate) throws -> Heard {
+        if ears == nil { ears = try Net(earsPath, threads: 2) }
+        guard let ears else { throw Failure(text: "Rete non aperta") }
         let f = Sound.mel(x), n = f.count / 80
         var out = Heard(p: [], frames: 0, width: blank + 1)
         // Pezzi da 30 secondi con 4 di margine, cosi' le parole a cavallo non si perdono.
         let piece = 3000, side = 400
         var i = 0
         while i < n {
-            if stop() { throw CancellationError() }
+            try gate.pass()
             try autoreleasepool {
                 let a = max(0, i - side), b = min(n, i + piece + side), t = b - a
                 var chunk = [Float](repeating: 0, count: 80 * t)
@@ -152,7 +170,6 @@ final class TempoEngine {
         let low = -1e9
         var D = [Double](repeating: low, count: K), N = D, back = [UInt8](repeating: 0, count: T * K)
         for t in 0..<T {
-            if t % 200 == 0, Task.isCancelled { throw CancellationError() }
             for k in 0..<K {
                 var m = t == 0 ? (k == 0 ? 0 : low) : D[k], b: UInt8 = 0
                 if t == 0 { if k == 1 { m = 0; b = 1 } } else {
@@ -320,53 +337,28 @@ final class Spectrum {
 
 /// Toglie la base e lascia la voce.
 final class Splitter {
-    private let N = 6144, hop = 1024, F = 3072, T = 256
-    private let cpu: Net
-    private var fast: Net?
-    private(set) var note = "processore"
+    private let N = 6144, hop = 1024, F = 3072, T = 64
+    private let net: Net
     private let fft: Spectrum, win: [Float]
-    private var checked = false
 
     init(_ path: String) throws {
-        cpu = try Net(path, threads: min(4, max(2, ProcessInfo.processInfo.activeProcessorCount - 2)))
+        net = try Net(path, threads: 2)
         guard let f = Spectrum(6144) else { throw TempoEngine.Failure(text: "Memoria insufficiente") }
         fft = f
         win = (0..<6144).map { Float(0.5 - 0.5 * cos(2 * Double.pi * Double($0) / 6144)) }
-        #if !targetEnvironment(simulator)
-        // Il chip dedicato e' piu' veloce. Se una volta l'app si e' chiusa provandolo, non si riprova.
-        let d = UserDefaults.standard
-        if !d.bool(forKey: "chipNo"), !d.bool(forKey: "chipInProva") {
-            d.set(true, forKey: "chipInProva")
-            fast = try? Net(path, threads: 2, chip: true)
-            if fast == nil { d.set(false, forKey: "chipInProva"); d.set(true, forKey: "chipNo") }
-        } else if d.bool(forKey: "chipInProva") { d.set(true, forKey: "chipNo"); d.set(false, forKey: "chipInProva") }
-        #endif
     }
 
-    private func run(_ s: Net, _ x: [Float]) throws -> [Float] { try s.run("input", x, [1, 4, 3072, 256], output: "output") }
-
-    /// Il primo pezzo si fa in tutti e due i modi: il chip resta solo se da' lo stesso risultato in meno tempo.
-    private func net(_ x: [Float]) throws -> [Float] {
-        guard let f = fast else { return try run(cpu, x) }
-        if checked { return try run(f, x) }
-        checked = true
-        let a = Date(), slow = try run(cpu, x), b = Date()
-        _ = try? run(f, x)
-        let c = Date(), quick = try? run(f, x), e = Date()
-        UserDefaults.standard.set(false, forKey: "chipInProva")
-        var diff = 0.0, all = 1e-9
-        if let q = quick, q.count == slow.count { for i in stride(from: 0, to: q.count, by: 7) { diff += Double(abs(q[i] - slow[i])); all += Double(abs(slow[i])) } } else { diff = 1; all = 1 }
-        if !(diff / all < 0.05) || e.timeIntervalSince(c) > b.timeIntervalSince(a) * 0.9 { fast = nil; UserDefaults.standard.set(true, forKey: "chipNo") } else { note = "chip" }
-        return slow
-    }
-
-    func voice(_ x: [[Float]], stop: () -> Bool) throws -> [[Float]] {
+    /// Rende la voce gia' pronta per l'ascolto, mono a 16000. L'originale si svuota per strada.
+    func voice(_ x: inout [[Float]], _ gate: TempoEngine.Gate, _ tell: (Double) -> Void) throws -> [Float] {
         let size = hop * (T - 1), edge = N / 2, step = size - 2 * edge, L = x[0].count
         var out: [[Float]] = [[], []]
         for c in 0..<2 { out[c].reserveCapacity(L + step) }
         var at = 0
+        let song = x
+        x = []
         while at < L {
-            if stop() { throw CancellationError() }
+            try gate.pass()
+            tell(Double(at) / Double(L))
             try autoreleasepool {
                 var inp = [Float](repeating: 0, count: 4 * F * T)
                 var re = [Float](repeating: 0, count: N / 2 + 1), im = re, buf = [Float](repeating: 0, count: N)
@@ -376,7 +368,7 @@ final class Splitter {
                         var k = i
                         if k < 0 { k = -k } else if k >= size { k = 2 * size - 2 - k }
                         let g = at + k - edge
-                        return g >= 0 && g < L ? x[c][g] : 0
+                        return g >= 0 && g < L ? song[c][g] : 0
                     }
                     for t in 0..<T {
                         for i in 0..<N { buf[i] = s(t * hop - edge + i) * win[i] }
@@ -384,7 +376,7 @@ final class Splitter {
                         for k in 3..<F { inp[(2 * c * F + k) * T + t] = re[k]; inp[((2 * c + 1) * F + k) * T + t] = im[k] }
                     }
                 }
-                let r = try net(inp)
+                let r = try net.run("input", inp, [1, 4, 3072, Int64(T)], output: "output")
                 guard r.count == inp.count else { throw TempoEngine.Failure(text: "Separazione non riuscita") }
                 for c in 0..<2 {
                     var y = [Float](repeating: 0, count: size + N), w = y
@@ -400,16 +392,16 @@ final class Splitter {
             at += step
         }
         for c in 0..<2 { out[c].removeLast(max(0, out[c].count - L)) }
-        return out
+        return try Sound.mono16(out)
     }
 }
 
 /// Una rete aperta. Il lavoro vero lo fa ONNX Runtime.
 final class Net {
     private let r: OpaquePointer
-    init(_ path: String, threads: Int, chip: Bool = false) throws {
+    init(_ path: String, threads: Int) throws {
         var why = [CChar](repeating: 0, count: 400)
-        guard let r = rete_apri(path, Int32(threads), chip ? 1 : 0, &why, 400) else { throw TempoEngine.Failure(text: "Rete: " + String(cString: why)) }
+        guard let r = rete_apri(path, Int32(threads), &why, 400) else { throw TempoEngine.Failure(text: "Rete: " + String(cString: why)) }
         self.r = r
     }
     deinit { rete_chiudi(r) }
