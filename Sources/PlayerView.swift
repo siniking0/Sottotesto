@@ -439,10 +439,17 @@ struct LyricLines: View {
             .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { _ in waitUntil = Date().addingTimeInterval(4) }, including: big ? .all : .subviews)
             .onReceive(player.clock.$time) { t in
                 let i = player.lyrics.index(at: t)
-                if i != active { active = i }
+                if i != active { active = i } else if waitUntil != .distantPast, Date() > waitUntil {
+                    // Finita l'attesa si torna alla riga giusta, anche se non e' ancora cambiata.
+                    waitUntil = .distantPast
+                    go(i, proxy)
+                }
             }
             .onChange(of: active) { i in go(i, proxy) }
-            .onChange(of: player.lyrics) { _ in active = nil; if let f = player.lyrics.lines.first { proxy.scrollTo(f.id, anchor: .top) } }
+            .onChange(of: player.lyrics) { l in
+                active = l.index(at: player.clock.time)
+                if let i = active { proxy.scrollTo(i, anchor: .center) } else if let f = l.lines.first { proxy.scrollTo(f.id, anchor: .top) }
+            }
             .task { active = player.lyrics.index(at: player.clock.time); if let active { proxy.scrollTo(active, anchor: .center) } }
         }
     }
@@ -586,6 +593,8 @@ struct LyricsEditor: View {
                 }.buttonStyle(.bordered)
                 if !note.isEmpty { Text(note).font(.footnote).foregroundStyle(.secondary) }
                 if !before.isEmpty { Button("Torna al testo di prima") { text = before.removeLast(); note = "" }.font(.footnote).frame(minHeight: 44) }
+                let loose = LyricsDoc.parse(text).loose
+                if loose > 0 { Text(loose == 1 ? "1 riga senza tempo: non si vedrà. Metti [mm:ss] davanti." : "\(loose) righe senza tempo: non si vedranno. Metti [mm:ss] davanti.").font(.footnote).foregroundStyle(.orange) }
                 TextEditor(text: $text).autocorrectionDisabled().scrollContentBackground(.hidden).disabled(!ready)
                     .padding(8).background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
             }

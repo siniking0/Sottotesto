@@ -11,6 +11,8 @@ struct LyricsDoc: Equatable {
     var lines: [LyricLine] = []
     var isSynced: Bool = false
     var raw: String = ""
+    /// Righe scritte senza tempo dentro un testo a tempo: il lettore non sa quando mostrarle.
+    var loose = 0
     var isEmpty: Bool { lines.isEmpty }
 
     /// In testa ai testi presi da un'altra versione della stessa canzone. Non si vede tra le righe.
@@ -30,6 +32,7 @@ struct LyricsDoc: Equatable {
 
         var timed: [(Double, String)] = []
         var plain: [String] = []
+        var loose = 0
         for sub in clean.components(separatedBy: "\n") {
             let line = sub.trimmingCharacters(in: .whitespaces)
             let ns = line as NSString
@@ -57,6 +60,7 @@ struct LyricsDoc: Equatable {
             if body.contains("<") {
                 body = body.replacingOccurrences(of: "<\\d{1,3}:\\d{2}(?:[.:]\\d{1,3})?>\\s*", with: "", options: .regularExpression).trimmingCharacters(in: .whitespaces)
             }
+            if times.isEmpty, !body.isEmpty { loose += 1 }
             for t in times { timed.append((t, body)) }
             plain.append(body)
         }
@@ -66,7 +70,7 @@ struct LyricsDoc: Equatable {
                 $0.element.0 == $1.element.0 ? $0.offset < $1.offset : $0.element.0 < $1.element.0
             }
             let lines = sorted.enumerated().map { LyricLine(id: $0.offset, time: $0.element.element.0, text: $0.element.element.1) }
-            return LyricsDoc(lines: lines, isSynced: true, raw: clean)
+            return LyricsDoc(lines: lines, isSynced: true, raw: clean, loose: loose)
         }
         let lines = plain.enumerated().map { LyricLine(id: $0.offset, time: nil, text: $0.element) }
         return LyricsDoc(lines: lines, isSynced: false, raw: clean)
