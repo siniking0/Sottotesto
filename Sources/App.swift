@@ -39,7 +39,7 @@ struct SottotestoApp: App {
                 }
                 .onChange(of: theme.hex) { _ in player.nowPlaying() }
                 .onChange(of: phase) { p in
-                    if p == .background { player.stats.save(); player.savePoint() }
+                    if p == .background { player.stats.save(now: true); player.savePoint() }
                     guard p == .active, !library.songs.isEmpty else { return }
                     Task {
                         await cloud.sync(library)

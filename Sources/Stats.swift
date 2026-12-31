@@ -71,16 +71,26 @@ final class Stats: ObservableObject {
         // Un ascolto conta dopo 30 secondi, o a metà delle canzoni corte.
         if !counted, heard >= min(30, max(5, s.duration / 2)) { counted = true; c.plays += 1 }
         data.days[day, default: [:]][s.id] = c
-        if unsaved > 15 { save() }
+        if unsaved > 60 { save() }
     }
 
-    func close() { save(); song = nil }
+    func close(now: Bool = false) { save(now: now); song = nil }
 
-    func save() {
-        guard unsaved > 0 else { return }
-        unsaved = 0
-        objectWillChange.send()
-        if let d = try? JSONEncoder().encode(data) { try? d.write(to: Stats.file, options: .atomic) }
+    /// Una scrittura alla volta, fuori dal main thread.
+    nonisolated private static let disk = DispatchQueue(label: "unr.ascolti", qos: .utility)
+    nonisolated private static func write(_ s: Saved, to u: URL) {
+        if let d = try? JSONEncoder().encode(s) { try? d.write(to: u, options: .atomic) }
+    }
+
+    /// "now": aspetta che sia scritto. Serve in pausa, uscendo dall'app e prima di un ripristino.
+    func save(now: Bool = false) {
+        if unsaved > 0 {
+            unsaved = 0
+            objectWillChange.send()
+            let copy = data, u = Stats.file
+            Stats.disk.async { Stats.write(copy, to: u) }
+        }
+        if now { Stats.disk.sync {} }
     }
 
     private func totals(days: Int?) -> [String: Count] {

@@ -51,7 +51,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         remote()
         Task { @MainActor in Live.shared.clear() }
         NotificationCenter.default.addObserver(forName: UIApplication.willTerminateNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { Live.shared.clear() }
+            MainActor.assumeIsolated { Player.shared.stats.save(now: true); Live.shared.clear() }
         }
         Remote.act = { [weak self] c in await self?.command(c) }
         let nc = NotificationCenter.default
@@ -297,7 +297,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         playing = false
         timer?.invalidate()
         savePoint()
-        stats.save()
+        stats.save(now: true)
         nowPlaying()
     }
 

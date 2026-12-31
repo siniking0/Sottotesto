@@ -145,7 +145,7 @@ struct BackupSection: View {
         defer { working = false }
         LyricsHunt.shared.pause()
         do {
-            player.stats.close()
+            player.stats.close(now: true)
             try Backup.restore(p)
             player.stats.reload()
             Playlists.shared.reload(); Energy.shared.reloadMarks()
