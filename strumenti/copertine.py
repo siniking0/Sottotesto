@@ -1,6 +1,6 @@
 """Copertine delle canzoni pubblicate su SoundCloud e YouTube: indirizzo dell'immagine che la pagina pubblica mostra a tutti.
 Solo dalla scheda Released del tracker. L'app le scarica sul telefono; qui non si salva nessuna immagine."""
-import csv, io, json, os, re, time, urllib.parse as P, urllib.request as W
+import csv, hashlib, io, json, os, re, time, urllib.parse as P, urllib.request as W
 import aggiorna as A
 
 FILE = 'online/copertine.json'
@@ -23,9 +23,10 @@ def main():
         if not nome.strip(): continue
         m = next((PAGINA.search(r[i]) for i, c in enumerate(h) if c.startswith('link') and i < len(r) and PAGINA.search(r[i])), None)
         if not m: conta[0] += 1; continue
-        p = m[0].rstrip('.,;'); u = prima.get(p, {}).get('u')
+        # Il collegamento non si salva: alcune pagine sono private. Basta un'impronta per non richiederle ogni giorno.
+        q = m[0].rstrip('.,;'); p = hashlib.sha256(q.encode()).hexdigest()[:12]; u = prima.get(p, {}).get('u')
         if not u:
-            u = immagine(p); time.sleep(0.25)
+            u = immagine(q); time.sleep(0.25)
         if u: conta[1] += 1; out.append(dict(t=list(dict.fromkeys(A.names(nome)[0]))[:4], s=next((A.sec(c) for c in r if A.sec(c)), 0), u=re.sub(r'-(?:large|t\d+x\d+)\.', '-t500x500.', u), p=p))
         else: conta[2] += 1
     print('senza pagina', conta[0], 'trovate', conta[1], 'pagina non piu\' presente', conta[2])
