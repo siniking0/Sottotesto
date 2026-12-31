@@ -30,6 +30,7 @@ struct SottotestoApp: App {
                     await library.updateFixes()
                     await library.updateCovers()
                     LyricsHunt.shared.auto(library)
+                    TempoHunt.shared.auto(library)
                     await cloud.autoBackup()
                 }
                 .onChange(of: theme.hex) { _ in player.nowPlaying() }
@@ -43,6 +44,7 @@ struct SottotestoApp: App {
                         await library.updateFixes()
                         await library.updateCovers()
                         LyricsHunt.shared.auto(library)
+                    TempoHunt.shared.auto(library)
                     }
                 }
         }
@@ -106,7 +108,7 @@ struct RootView: View {
         }
         .overlay(alignment: .top) { NoticePill() }
         .fullScreenCover(isPresented: $showPlayer) { PlayerView().tint(theme.color).preferredColorScheme(.dark) }
-        .onAppear { player.shift = { [weak library = library] id in library?.fixes.songs[Fixes.key(id)]?.shift ?? 0 } }
+        .onAppear { TempoHunt.shared.player = player; player.shift = { [weak library = library] id in library?.fixes.songs[Fixes.key(id)]?.shift ?? 0 } }
         .onChange(of: library.fixes.v) { _ in player.reloadLyrics() }
         // Misura la spinta delle canzoni gia' dall'apertura, con calma, cosi' le playlist sono pronte.
         .task(id: library.songs.count) { try? await Task.sleep(nanoseconds: 8_000_000_000); if !Task.isCancelled, !library.busy, !library.songs.isEmpty { Energy.shared.start(library.songs) } }
@@ -131,6 +133,7 @@ struct RootView: View {
         switch args[i + 1] {
         case "player", "testo", "italiano", "coda": showPlayer = true
         case "provacoda": extra = "copia: " + (await player.selfTest(library.songs)) + "\n" + (await Energy.shared.selfTest())
+        case "tempo": extra = "copia: " + (await TempoHunt.shared.selfTest())
         case "casuale": player.toggleShuffle(); extra = "disco"
         case "album": tab = 1; UserDefaults.standard.set(false, forKey: "sezioneAlbum")
         case "released": tab = 1; UserDefaults.standard.set(true, forKey: "sezioneAlbum"); UserDefaults.standard.set("medium", forKey: "misuraAlbum")
@@ -406,21 +409,27 @@ struct ToolsView: View {
 
 struct MissingView: View {
     @EnvironmentObject var library: Library
+    @ObservedObject private var tempo = TempoHunt.shared
     @State private var kind = 0
 
     var body: some View {
         let none = library.songs.filter { $0.lyrics == 0 }, plain = library.songs.filter { $0.lyrics == 1 }
-        let list = kind == 0 ? none : plain
+        let wrong = tempo.failed(library)
+        let list = kind == 0 ? none : kind == 1 ? plain : wrong
         List {
             Section {
                 LyricsHuntCard()
             } footer: { Text("Cerca su LRCLIB i testi che mancano e quelli a tempo per chi ha solo il testo semplice. Puoi cambiare pagina e ascoltare musica: continua finché l'app resta aperta. Quelli scritti o salvati da te non cambiano.") }
             .listRowBackground(Color.white.opacity(0.08))
             Section {
-                Picker("Elenco", selection: $kind) { Text("Senza testo \(none.count)").tag(0); Text("Non a tempo \(plain.count)").tag(1) }.pickerStyle(.segmented)
+                TempoCard()
+            } header: { Text("Testi a tempo") } footer: { Text("Il telefono ascolta la canzone e aggancia ogni riga alla voce. Non invia niente. Le parole restano le stesse. Tieni l'app aperta, meglio se in carica: se esci si mette in pausa e poi riprende.") }
+            .listRowBackground(Color.white.opacity(0.08))
+            Section {
+                Picker("Elenco", selection: $kind) { Text("Senza testo \(none.count)").tag(0); Text("Non a tempo \(plain.count)").tag(1); Text("Da rivedere \(wrong.count)").tag(2) }.pickerStyle(.segmented)
                     .listRowBackground(Color.clear).listRowSeparator(.hidden)
                 ForEach(list) { SongRow(song: $0, list: list) }
-            } footer: { Text("Per una sola canzone: aprila nel lettore e tocca Cerca il testo.") }
+            } footer: { Text(kind == 2 ? "Il testo salvato non corrisponde a quello che si sente: è di un'altra versione, o la voce è troppo coperta. Cambia il testo dal lettore e riprova." : "Per una sola canzone: aprila nel lettore e tocca Cerca il testo.") }
         }
         .glassPage()
         .navigationTitle("Testi")

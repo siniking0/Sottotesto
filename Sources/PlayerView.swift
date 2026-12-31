@@ -461,6 +461,7 @@ struct LyricsBox: View {
                 HStack(spacing: 0) {
                     LanguageSwitch()
                     Spacer(minLength: 4)
+                    TempoButton()
                     Button { editing = true } label: { Image(systemName: "pencil").frame(width: 40, height: 44) }.accessibilityLabel("Modifica il testo")
                     Button { big = true } label: { Image(systemName: "arrow.up.left.and.arrow.down.right").frame(width: 40, height: 44) }.accessibilityLabel("Ingrandisci il testo")
                 }

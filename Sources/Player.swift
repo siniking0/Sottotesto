@@ -197,7 +197,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private func loadExtras(_ song: Song) async {
         let doc = await LyricsStore.load(id: song.id, url: song.url)
         guard current?.id == song.id else { return }
-        lyrics = doc.shifted(shift(song.id))
+        lyrics = doc.raw.hasPrefix(TempoHunt.tag) ? doc : doc.shifted(shift(song.id))
         nowPlaying()
         var image = Covers.ofDisc(song)
         if image == nil { image = await TagReader.artwork(song.url) }
@@ -215,7 +215,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         guard let s = current else { return }
         Task {
             let d = await LyricsStore.load(id: s.id, url: s.url)
-            if current?.id == s.id { lyrics = d.shifted(shift(s.id)); nowPlaying() }
+            if current?.id == s.id { lyrics = d.raw.hasPrefix(TempoHunt.tag) ? d : d.shifted(shift(s.id)); nowPlaying() }
         }
     }
 

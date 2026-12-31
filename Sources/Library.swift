@@ -516,6 +516,7 @@ final class Library: ObservableObject {
 
     func setLyrics(_ text: String, for song: Song) throws {
         try LyricsStore.save(text, for: song.id)
+        if !text.hasPrefix(TempoHunt.tag) { TempoHunt.shared.reset(song.id) }
         guard let i = songs.firstIndex(where: { $0.id == song.id }) else { return }
         let d = LyricsDoc.parse(text)
         songs[i].lyrics = d.isEmpty ? 0 : (d.isSynced ? 2 : 1)

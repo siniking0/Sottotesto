@@ -138,7 +138,12 @@ enum LyricsStore {
         try text.write(to: file(id), atomically: true, encoding: .utf8)
     }
 
-    static func remove(_ id: String) { try? FileManager.default.removeItem(at: file(id)) }
+    static func remove(_ id: String) { try? FileManager.default.removeItem(at: file(id)); try? FileManager.default.removeItem(at: before(id)) }
+
+    /// Il testo com'era prima di essere messo a tempo.
+    private static func before(_ id: String) -> URL { file(id).deletingPathExtension().appendingPathExtension("prima") }
+    static func keep(_ text: String, for id: String) { if !text.hasPrefix(TempoHunt.tag) { try? text.write(to: before(id), atomically: true, encoding: .utf8) } }
+    static func kept(_ id: String) -> String? { try? String(contentsOf: before(id), encoding: .utf8) }
 
     /// Ordine: testo salvato nell'app, file .lrc accanto alla canzone, testo dentro la canzone.
     static func load(id: String, url: URL) async -> LyricsDoc {
