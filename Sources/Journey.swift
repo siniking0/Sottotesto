@@ -153,7 +153,7 @@ struct JourneyYear: View {
             Button(action: go) { Label("Parti da qui", systemImage: "play.fill").frame(maxWidth: .infinity) }
                 .buttonStyle(.borderedProminent).controlSize(.large).listRowBackground(Color.clear).listRowSeparator(.hidden)
             ForEach(months) { m in
-                Section { ForEach(m.songs) { s in SongRow(song: s, list: road) } } header: { Text(SongDates.month(m.id * 100)) }
+                Section { ForEach(m.songs) { s in SongRow(song: s, list: road, journey: true) } } header: { Text(SongDates.month(m.id * 100)) }
             }
         }
         .glassPage()

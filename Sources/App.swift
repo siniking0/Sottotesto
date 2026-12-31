@@ -241,6 +241,8 @@ struct SongRow: View {
     @EnvironmentObject var player: Player
     let song: Song
     let list: [Song]
+    /// Dentro il Viaggio: si va in ordine di data e si ricorda il punto.
+    var journey = false
     @State private var moving = false
     @State private var adding = false
     @State private var choosing = false
@@ -255,7 +257,7 @@ struct SongRow: View {
     var body: some View {
         let versions = library.versionCount(song)
         HStack(spacing: 8) {
-        Button { player.play(song, in: list) } label: {
+        Button { if journey { player.playInOrder(song, in: list, journey: true) } else { player.play(song, in: list) } } label: {
             HStack(spacing: 12) {
                 SongThumb(song: song)
                 VStack(alignment: .leading, spacing: 3) {
