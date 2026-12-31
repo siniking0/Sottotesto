@@ -105,6 +105,11 @@ final class Energy: ObservableObject {
 
     var working: Bool { task != nil }
 
+    private static var mustWait: Bool {
+        let p = ProcessInfo.processInfo
+        return p.isLowPowerModeEnabled || p.thermalState == .serious || p.thermalState == .critical || TempoHunt.shared.running
+    }
+
     /// Misura quelle che mancano, una alla volta, senza disturbare la musica. Resta tutto salvato.
     func start(_ songs: [Song]) {
         guard task == nil else { return }
@@ -115,12 +120,14 @@ final class Energy: ObservableObject {
         guard !todo.isEmpty else { return }
         task = Task { [weak self] in
             for (n, s) in todo.enumerated() {
+                // Aspetta se il telefono e' caldo, in risparmio energetico, o gia' occupato con i testi a tempo.
+                while Energy.mustWait { try? await Task.sleep(nanoseconds: 5_000_000_000) }
                 let url = s.url
                 let f = await Task.detached(priority: .utility) { Feel.read(url) }.value
                 guard let self else { return }
                 if let f { self.feels[Library.moveKey(s)] = f } else { self.bad.insert(Library.moveKey(s)) }
                 if n % 20 == 19 { self.done = self.feels.count }
-                if n % 200 == 199 { self.save() }
+                if n % 50 == 49 { self.save() }
             }
             guard let self else { return }
             self.task = nil

@@ -128,6 +128,8 @@ final class TempoHunt: ObservableObject {
     /// Il telefono caldo o l'app dietro: si aspetta, anche a meta' canzone.
     private var mustWait: String? {
         if UIApplication.shared.applicationState != .active { return "In pausa" }
+        // Per una canzone chiesta da te si va avanti lo stesso.
+        if !single, ProcessInfo.processInfo.isLowPowerModeEnabled { return "Risparmio energetico: aspetto" }
         let t = ProcessInfo.processInfo.thermalState
         return t == .serious || t == .critical ? "Il telefono è caldo: aspetto che si raffreddi" : nil
     }
