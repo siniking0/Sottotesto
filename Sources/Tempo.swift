@@ -212,8 +212,12 @@ final class TempoHunt: ObservableObject {
         guard let e = engine else { return nil }
         let doc = await LyricsStore.load(id: s.id, url: s.url)
         let old = doc.raw.hasPrefix(TempoHunt.tag) ? doc : doc.shifted(player?.shift(s.id) ?? 0)
-        let lines = old.lines.filter { !TempoEngine.words($0.text).isEmpty }
-        guard lines.count >= 2 else { return .wrong }
+        // Restano anche le righe che la rete non sa leggere, per esempio in un altro alfabeto. I titoletti tra quadre no.
+        func sings(_ t: String) -> Bool {
+            !TempoEngine.words(t).isEmpty || t.replacingOccurrences(of: "\\[[^\\]]*\\]", with: "", options: .regularExpression).contains(where: { $0.isLetter })
+        }
+        let lines = old.lines.filter { sings($0.text) }
+        guard lines.filter({ !TempoEngine.words($0.text).isEmpty }).count >= 2 else { return .wrong }
         let g = gate, texts = lines.map(\.text), url = s.url
         let out = try await Task.detached(priority: .utility) {
             try e.align(url, lines: texts, deep: deep, gate: g) { [weak self] p in Task { @MainActor in if !g.waiting { self?.stage = "Separo la voce dalla base: \(Int(p * 100))%" } } }
@@ -234,9 +238,17 @@ final class TempoHunt: ObservableObject {
     /// La riga si accende un attimo prima della voce, come nei testi a tempo gia' pronti. Le righe che non si sentono stanno in mezzo alle vicine.
     nonisolated static func times(_ r: [TempoEngine.Row?]) -> [Double] {
         var t = r.map { x in x.map { max(0, $0.start - 0.3) } }
-        for i in t.indices where t[i] == nil {
-            let a = i > 0 ? t[i - 1]! : 0
-            t[i] = t[i...].compactMap { $0 }.first.map { min($0, a + 0.5) } ?? a + 0.5
+        var i = 0
+        while i < t.count {
+            guard t[i] == nil else { i += 1; continue }
+            var j = i
+            while j < t.count, t[j] == nil { j += 1 }
+            // Da dove finisce la riga prima a dove comincia quella dopo, a distanze uguali.
+            let n = Double(j - i), next: Double? = j < t.count ? t[j] : nil
+            let a: Double = i > 0 ? min(r[i - 1]!.end, next ?? .infinity) : max(0, (next ?? 0) - 2 * n)
+            let b: Double = next ?? a + 2 * n
+            for k in i..<j { t[k] = a + (b - a) * Double(k - i) / n }
+            i = j
         }
         var out = t.map { $0! }
         for i in out.indices.dropFirst() { out[i] = max(out[i], out[i - 1] + 0.05) }
