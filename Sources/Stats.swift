@@ -41,6 +41,15 @@ final class Stats: ObservableObject {
         if let d = try? Data(contentsOf: Stats.file), let s = try? JSONDecoder().decode(Saved.self, from: d) { data = s }
     }
 
+    /// Tutte le canzoni ascoltate almeno una volta.
+    var everHeard: Set<String> { data.days.values.reduce(into: Set<String>()) { out, day in for (id, c) in day where c.plays > 0 { out.insert(id) } } }
+
+    func reload() {
+        data = (try? Data(contentsOf: Stats.file)).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) } ?? Saved()
+        unsaved = 0
+        objectWillChange.send()
+    }
+
     func open(_ s: Song) {
         song = s
         last = 0

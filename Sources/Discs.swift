@@ -26,8 +26,8 @@ struct DiscView: View {
                     }
                 }
                 HStack(spacing: 12) {
-                    Button { if let f = songs.first { player.playInOrder(f, in: songs) } } label: { Label("Riproduci", systemImage: "play.fill").frame(maxWidth: .infinity) }
-                    Button { player.shuffleAll(songs) } label: { Label("Casuale", systemImage: "shuffle").frame(maxWidth: .infinity) }
+                    Button { player.playAll(songs) } label: { Label("Riproduci", systemImage: "play.fill").frame(maxWidth: .infinity) }
+                    ShuffleToggle()
                 }
                 .glassButton().controlSize(.large).disabled(songs.isEmpty)
                 if !tracks.isEmpty && !missing.isEmpty {

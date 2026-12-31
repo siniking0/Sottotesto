@@ -54,6 +54,12 @@ final class EraPhotos: ObservableObject {
         return dir.appendingPathComponent(name + ".jpg")
     }
 
+    func reload() {
+        small = [:]; large = [:]
+        frames = (UserDefaults.standard.data(forKey: "fotoEre").flatMap { try? JSONDecoder().decode([String: EraFrame].self, from: $0) }) ?? [:]
+        stamp += 1
+    }
+
     func full(_ era: String) -> UIImage? {
         if let hit = large[era] { return hit }
         guard let i = UIImage(contentsOfFile: file(era).path) else { return nil }

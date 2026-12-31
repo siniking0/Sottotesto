@@ -57,7 +57,15 @@ struct SongGroup: Identifiable {
 
 @MainActor
 final class Library: ObservableObject {
-    @Published private(set) var songs: [Song] = []
+    @Published private(set) var songs: [Song] = [] { didSet { kin = nil } }
+    private var kin: Families?
+    /// Versioni della stessa canzone: si ricalcola solo quando cambia la raccolta.
+    var families: Families {
+        if let k = kin { return k }
+        let k = Families(songs)
+        kin = k
+        return k
+    }
     @Published private(set) var status = ""
     @Published private(set) var busy = false
     @Published private(set) var coverVersion = 0
@@ -412,6 +420,18 @@ final class Library: ObservableObject {
 
     func coverChanged() { coverVersion += 1 }
 
+    /// Dopo un ripristino: rilegge tutto da capo, file compresi.
+    func reloadAll() async {
+        for _ in 0..<240 where busy { try? await Task.sleep(nanoseconds: 500_000_000) }
+        favorites = Set(UserDefaults.standard.stringArray(forKey: "preferiti") ?? [])
+        UserDefaults.standard.removeObject(forKey: "versioneRiordino")
+        try? FileManager.default.removeItem(at: cacheFile)
+        songs = []
+        Covers.forget()
+        coverChanged()
+        await refresh()
+    }
+
     /// Copertine ufficiali: se ne arriva una nuova si aggiornano album, elenchi e colori.
     func updateCovers() async {
         if await OfficialCovers.fetch() { Covers.forget(); coverChanged() }
@@ -496,6 +516,7 @@ final class Library: ObservableObject {
 
     func setLyrics(_ text: String, for song: Song) throws {
         try LyricsStore.save(text, for: song.id)
+        if !text.hasPrefix(TempoHunt.tag) { TempoHunt.shared.reset(song.id) }
         guard let i = songs.firstIndex(where: { $0.id == song.id }) else { return }
         let d = LyricsDoc.parse(text)
         songs[i].lyrics = d.isEmpty ? 0 : (d.isSynced ? 2 : 1)

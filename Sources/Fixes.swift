@@ -15,6 +15,8 @@ struct Fixes: Codable, Sendable {
     var date = ""
     var note = ""
     var songs: [String: Song] = [:]
+    /// Che tipo sono le canzoni secondo i fan: tipo -> titoli.
+    var aria: [String: [String]]?
 
     static func parse(_ d: Data) -> Fixes? { try? JSONDecoder().decode(Fixes.self, from: d) }
     private static var file: URL {

@@ -30,6 +30,8 @@ struct SottotestoApp: App {
                     await library.updateFixes()
                     await library.updateCovers()
                     LyricsHunt.shared.auto(library)
+                    TempoHunt.shared.auto(library)
+                    await cloud.autoBackup()
                 }
                 .onChange(of: theme.hex) { _ in player.nowPlaying() }
                 .onChange(of: phase) { p in
@@ -42,6 +44,7 @@ struct SottotestoApp: App {
                         await library.updateFixes()
                         await library.updateCovers()
                         LyricsHunt.shared.auto(library)
+                    TempoHunt.shared.auto(library)
                     }
                 }
         }
@@ -103,16 +106,21 @@ struct RootView: View {
             page { FavoritesView() }.tabItem { Label("Preferiti", systemImage: "heart") }.tag(2)
             page { ToolsView() }.tabItem { Label("Gestione", systemImage: "slider.horizontal.3") }.tag(3)
         }
+        .overlay(alignment: .top) { NoticePill() }
         .fullScreenCover(isPresented: $showPlayer) { PlayerView().tint(theme.color).preferredColorScheme(.dark) }
-        .onAppear { player.shift = { [weak library = library] id in library?.fixes.songs[Fixes.key(id)]?.shift ?? 0 } }
+        .onAppear { TempoHunt.shared.player = player; player.shift = { [weak library = library] id in library?.fixes.songs[Fixes.key(id)]?.shift ?? 0 } }
         .onChange(of: library.fixes.v) { _ in player.reloadLyrics() }
+        // Misura la spinta delle canzoni gia' dall'apertura, con calma, cosi' le playlist sono pronte.
+        .task(id: library.songs.count) { try? await Task.sleep(nanoseconds: 8_000_000_000); if !Task.isCancelled, !library.busy, !library.songs.isEmpty { Energy.shared.start(library.songs) } }
+        // Le copertine che mancano, una alla volta.
+        .task(id: library.songs.count) { try? await Task.sleep(nanoseconds: 12_000_000_000); if !Task.isCancelled, !library.songs.isEmpty { await SongCovers.shared.start(library) } }
         .onChange(of: player.current?.id) { _ in Task { await autoLyrics() } }
         // La ricerca ha trovato il testo di quella che stai ascoltando: compare subito.
         .onChange(of: library.songs.first { $0.id == player.current?.id }?.lyrics) { _ in player.reloadLyrics() }
         #if DEBUG
         .task { await preview() }
         .sheet(isPresented: Binding(get: { !extra.isEmpty }, set: { if !$0 { extra = "" } })) {
-            NavigationStack { if extra == "disco" { DiscView(name: "2 Alivë") } else if extra == "sigle" { AlbumView(name: "Altre") } else if extra == "blocco" { LivePreview() } else if extra == "ascolti" { StatsView() } else if extra == "testi" { MissingView() } else { KindView() } }
+            NavigationStack { if extra == "anno" { JourneyYear(year: 2022, songs: library.songs.filter { ($0.order ?? 0) / 10000 == 2022 }, road: library.songs, day: SongDates.of(library.songs, library.periods).born) } else if extra == "disco" { DiscView(name: "2 Alivë") } else if extra == "sigle" { AlbumView(name: "Altre") } else if extra == "blocco" { LivePreview() } else if extra == "ascolti" { StatsView() } else if extra == "testi" { MissingView() } else if extra == "fuori" { OutsideView(code: "SC") } else if extra.hasPrefix("copia") { Text(extra).padding() } else if extra == "palestra", let p = Playlists.shared.list.first { PlaylistView(id: p.id) } else if extra == "versioni", let s = library.songs.first(where: { library.versionCount($0) > 1 }) { VersionsView(song: s) } else { KindView() } }
         }
         #endif
     }
@@ -125,7 +133,12 @@ struct RootView: View {
         for _ in 0..<60 where library.songs.isEmpty || library.busy { try? await Task.sleep(nanoseconds: 500_000_000) }
         if let s = library.songs.first(where: { $0.lyrics == 2 }) { player.play(s, in: library.songs); player.seek(13) }
         switch args[i + 1] {
-        case "player", "testo", "italiano": showPlayer = true
+        case "player", "testo", "italiano", "coda": showPlayer = true
+        case "provacoda": extra = "copia: " + (await player.selfTest(library.songs)) + "\n" + (await Energy.shared.selfTest())
+        case "copertine": showPlayer = false; extra = "sigle"; for _ in 0..<60 where SongCovers.shared.log.isEmpty { try? await Task.sleep(nanoseconds: 1_000_000_000) }; extra = "copia: copertine " + SongCovers.shared.log
+        case "provaalbum": showPlayer = true
+        case "tempo": extra = "copia: " + (await TempoHunt.shared.selfTest(library))
+        case "casuale": player.toggleShuffle(); extra = "disco"
         case "album": tab = 1; UserDefaults.standard.set(false, forKey: "sezioneAlbum")
         case "released": tab = 1; UserDefaults.standard.set(true, forKey: "sezioneAlbum"); UserDefaults.standard.set("medium", forKey: "misuraAlbum")
         case "piccoli": tab = 1; UserDefaults.standard.set("small", forKey: "misuraAlbum")
@@ -143,8 +156,35 @@ struct RootView: View {
             await EraPhotos.shared.sample(["2093", "2 Alivë", "ADL", "LYFESTYLE"])
             if let s = library.songs.first(where: { $0.group == "2 Alivë" }) { library.toggleFavorite(s) }
         case "ep": tab = 0
-        case "testi": extra = "testi"
+        case "testi", "fuori": extra = args[i + 1]
         case "gestione": tab = 3
+        case "anno": extra = "anno"
+        case "viaggio": tab = 1; UserDefaults.standard.set(true, forKey: "sezioneViaggio")
+        case "oggi": tab = 4; UserDefaults.standard.set(2, forKey: "sezioneNews")
+        case "preferiti":
+            tab = 2
+            if let i = Playlists.shared.create("Macchina", Array(library.songs.prefix(3))) { Playlists.shared.toggle(library.songs[4], in: i) }
+            if let s = library.songs.first { library.toggleFavorite(s) }
+        case "scheda": tab = 4; UserDefaults.standard.set(0, forKey: "sezioneNews")
+        case "palestra":
+            Energy.shared.sample(library.songs)
+            if let s = library.songs.last { Energy.shared.mark(.push, s) }
+            Playlists.shared.list = []
+            Playlists.shared.create("Palestra", Array(library.songs.prefix(2)))
+            extra = "palestra"
+        case "versioni": extra = "versioni"
+        case "copia":
+            // Prova vera: salva, cambia, ripristina e controlla che torni tutto.
+            library.favorites = [library.songs[0].id]
+            let id = Playlists.shared.create("Prova", Array(library.songs.prefix(2)))
+            do {
+                let p = try Backup.open(Backup.make())
+                library.favorites = []; Playlists.shared.list = []
+                try Backup.restore(p)
+                Playlists.shared.reload(); Energy.shared.reloadMarks(); player.stats.reload(); await library.reloadAll()
+                extra = "copia: preferiti \(library.favorites.count), playlist \(id.map { Playlists.shared.songs($0, library).count } ?? -1), canzoni \(library.songs.count), file \(p.files.count)"
+            } catch { extra = "copia: errore \(error)" }
+        case "colore": tab = 3; theme.use(era: "LYFESTYLE", base: "B9521A")
         default: tab = 0
         }
     }
@@ -162,7 +202,7 @@ struct RootView: View {
     private func page<V: View>(@ViewBuilder _ content: () -> V) -> some View {
         NavigationStack { content() }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if player.current != nil { MiniPlayer().onTapGesture { showPlayer = true } }
+                if player.current != nil { MiniPlayer().contextMenu { if let s = player.current { MarkMenu(song: s) } }.onTapGesture { showPlayer = true } }
             }
     }
 }
@@ -188,6 +228,8 @@ struct SongRow: View {
     let song: Song
     let list: [Song]
     @State private var moving = false
+    @State private var adding = false
+    @State private var choosing = false
 
     private var detail: String {
         var p: [String] = song.artist == "Yeat" ? [] : [song.artist]
@@ -197,6 +239,8 @@ struct SongRow: View {
     }
 
     var body: some View {
+        let versions = library.versionCount(song)
+        HStack(spacing: 8) {
         Button { player.play(song, in: list) } label: {
             HStack(spacing: 12) {
                 SongThumb(song: song)
@@ -220,8 +264,13 @@ struct SongRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        if versions > 1 { Button { choosing = true } label: { VersionsChip(count: versions) }.buttonStyle(.plain) }
+        }
         .glassCard()
         .contextMenu {
+            Button { player.enqueue(song) } label: { Label("Metti in coda", systemImage: "text.append") }
+            MarkMenu(song: song)
+            Button { adding = true } label: { Label("Aggiungi a una playlist", systemImage: "text.badge.plus") }
             if song.disc != nil, song.kind != "r" { Button { library.setKind([song], "r") } label: { Label("È la versione Released", systemImage: "checkmark.seal") } }
             if let d = song.disc, song.kind != "x", library.periods.paid(d).contains(where: { t in !Set(Periods.keys(t.title)).isDisjoint(with: Periods.keys(song.title)) }) {
                 Button { library.setKind([song], "x") } label: { Label("È la versione CD o digitale", systemImage: "opticaldisc") }
@@ -233,10 +282,13 @@ struct SongRow: View {
             }
         }
         .sheet(isPresented: $moving) { MoveSheet(song: song) }
+        .sheet(isPresented: $adding) { AddToPlaylist(song: song) }
+        .sheet(isPresented: $choosing) { VersionsView(song: song) }
         .swipeActions(edge: .leading) {
             Button { library.toggleFavorite(song) } label: {
                 Label("Preferito", systemImage: library.favorites.contains(song.id) ? "heart.slash" : "heart")
             }.tint(.pink)
+            Button { player.enqueue(song) } label: { Label("In coda", systemImage: "text.append") }.tint(.indigo)
         }
     }
 }
@@ -248,7 +300,7 @@ struct SongsView: View {
 
     private var shown: [Song] {
         let q = TextTools.key(query)
-        return q.isEmpty ? library.songs : library.songs.filter { TextTools.key($0.title + $0.artist + $0.group + ($0.era ?? "") + ($0.names ?? []).joined()).contains(q) }
+        return q.isEmpty ? library.grouped(versionsOf: library.songs) : library.songs.filter { TextTools.key($0.title + $0.artist + $0.group + ($0.era ?? "") + ($0.names ?? []).joined()).contains(q) }
     }
 
     var body: some View {
@@ -263,8 +315,7 @@ struct SongsView: View {
         .searchable(text: $query, prompt: "Titolo o album")
         .refreshable { await library.refresh() }
         .toolbar {
-            Button { player.shuffleAll(list) } label: { Image(systemName: "shuffle") }
-                .disabled(list.isEmpty).accessibilityLabel("Riproduci in ordine casuale")
+            ShuffleToggle(small: true)
         }
         .overlay(alignment: .top) { StatusPill() }
     }
@@ -291,21 +342,10 @@ struct StatusPill: View {
     }
 }
 
-struct FavoritesView: View {
-    @EnvironmentObject var library: Library
-    var body: some View {
-        let list = library.songs.filter { library.favorites.contains($0.id) }
-        List {
-            if list.isEmpty { Text("Scorri una canzone verso destra per aggiungerla.").foregroundStyle(.secondary) }
-            ForEach(list) { SongRow(song: $0, list: list) }
-        }
-        .listStyle(.plain).glassPage().navigationTitle("Preferiti")
-    }
-}
-
 struct ToolsView: View {
     @EnvironmentObject var library: Library
     @EnvironmentObject var cloud: CloudFolder
+    @AppStorage("raggruppaVersioni") private var grouping = true
     @State private var picking = false
 
     var body: some View {
@@ -326,13 +366,17 @@ struct ToolsView: View {
                 NavigationLink("Released o Unreleased (\(library.songs.filter { $0.kind == "?" }.count))") { KindView() }
                 NavigationLink("Ascolti") { StatsView() }
                 NavigationLink("Elimina canzoni") { DeleteView() }
+                Toggle("Raggruppa le versioni", isOn: $grouping).onChange(of: grouping) { _ in library.objectWillChange.send() }
             }
+            BackupSection()
             FixesSection()
-            Section("Uscite, ma non in streaming ufficiale") {
+            Section {
                 ForEach(["SC", "YT", "CD", "DG", "OFF", "PERSA", "NV"], id: \.self) { c in
-                    HStack { Badge(code: c); Text(Badge.meaning[c] ?? ""); Spacer(); Text("\(library.songs.filter { $0.badge == c }.count)").foregroundStyle(.secondary) }
+                    NavigationLink { OutsideView(code: c) } label: {
+                        HStack { Badge(code: c); Text(Badge.meaning[c] ?? ""); Spacer(); Text("\(library.songs.filter { $0.badge == c }.count)").foregroundStyle(.secondary) }
+                    }
                 }
-            }
+            } header: { Text("Uscite, ma non in streaming ufficiale") } footer: { Text("Il numero è di quelle che hai. Tocca per vedere quali mancano.") }
             Section {
                 CloudCard()
                 if cloud.linked { Button("Scollega la cartella", role: .destructive) { cloud.unlink() } }
@@ -360,7 +404,7 @@ struct ToolsView: View {
     }
 
     private var version: String {
-        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "").replacingOccurrences(of: ".0", with: "")
+        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "").replacingOccurrences(of: ".0", with: "") + " (" + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "") + ")"
     }
 
     private func row(_ t: String, _ n: Int) -> some View {
@@ -370,21 +414,27 @@ struct ToolsView: View {
 
 struct MissingView: View {
     @EnvironmentObject var library: Library
+    @ObservedObject private var tempo = TempoHunt.shared
     @State private var kind = 0
 
     var body: some View {
         let none = library.songs.filter { $0.lyrics == 0 }, plain = library.songs.filter { $0.lyrics == 1 }
-        let list = kind == 0 ? none : plain
+        let wrong = tempo.failed(library)
+        let list = kind == 0 ? none : kind == 1 ? plain : wrong
         List {
             Section {
                 LyricsHuntCard()
             } footer: { Text("Cerca su LRCLIB i testi che mancano e quelli a tempo per chi ha solo il testo semplice. Puoi cambiare pagina e ascoltare musica: continua finché l'app resta aperta. Quelli scritti o salvati da te non cambiano.") }
             .listRowBackground(Color.white.opacity(0.08))
             Section {
-                Picker("Elenco", selection: $kind) { Text("Senza testo \(none.count)").tag(0); Text("Non a tempo \(plain.count)").tag(1) }.pickerStyle(.segmented)
+                TempoCard()
+            } header: { Text("Testi a tempo") } footer: { Text("Il telefono ascolta la canzone e aggancia ogni riga alla voce. Non invia niente. Le parole restano le stesse. Tieni l'app aperta: se esci, o se il telefono si scalda, si mette in pausa e poi riprende. Quelle con la voce coperta dalla base restano a parte, perché ci vuole di più: meglio poche alla volta.") }
+            .listRowBackground(Color.white.opacity(0.08))
+            Section {
+                Picker("Elenco", selection: $kind) { Text("Senza testo \(none.count)").tag(0); Text("Non a tempo \(plain.count)").tag(1); Text("Da rivedere \(wrong.count)").tag(2) }.pickerStyle(.segmented)
                     .listRowBackground(Color.clear).listRowSeparator(.hidden)
                 ForEach(list) { SongRow(song: $0, list: list) }
-            } footer: { Text("Per una sola canzone: aprila nel lettore e tocca Cerca il testo.") }
+            } footer: { Text(kind == 2 ? "Il testo salvato non corrisponde a quello che si sente: è di un'altra versione, o la voce è troppo coperta. Cambia il testo dal lettore e riprova." : "Per una sola canzone: aprila nel lettore e tocca Cerca il testo.") }
         }
         .glassPage()
         .navigationTitle("Testi")

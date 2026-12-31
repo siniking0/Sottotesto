@@ -48,15 +48,16 @@ struct HomeView: View {
         guard !eras.isEmpty else { return [] }
         func own(_ era: String, _ disc: String) -> Bool { era == disc || era.hasPrefix(disc + " e ") }
         var out = eras.map { a -> EraItem in
-            let n = a.songs.count
-            return EraItem(album: a, years: library.periods.years(a.name), count: n == 1 ? "1 canzone" : "\(n) canzoni", disc: false,
-                           order: discs.first { own(a.name, $0.name) }?.order ?? library.periods.position(a.name) ?? 0)
+            // Anno di uscita e canzoni ufficiali del disco. L'era prima di Alivë non ha un disco: anni e canzoni che si trovano in streaming.
+            let d = discs.first { own(a.name, $0.name) }
+            let n = d?.tracks.count ?? library.periods.official(a.name)
+            return EraItem(album: a, years: d.map { String($0.order / 10000) } ?? library.periods.years(a.name), count: n == 1 ? "1 canzone" : n == 0 ? "" : "\(n) canzoni", disc: false,
+                           order: d?.order ?? library.periods.position(a.name) ?? 0)
         }
         // Le deluxe restano dentro al loro album.
         for d in discs where !d.name.contains("(") && !eras.contains(where: { own($0.name, d.name) }) {
             let have = library.released(d.name)
-            let n = Set(have.compactMap { $0.track }).intersection(d.tracks.map { $0.id }).count
-            out.append(EraItem(album: Album(name: d.name, songs: have), years: String(d.order / 10000), count: "\(n) di \(d.tracks.count) canzoni", disc: true, order: d.order))
+            out.append(EraItem(album: Album(name: d.name, songs: have), years: String(d.order / 10000), count: d.tracks.count == 1 ? "1 canzone" : "\(d.tracks.count) canzoni", disc: true, order: d.order))
         }
         return out.sorted { $0.order < $1.order }
     }
@@ -111,6 +112,7 @@ struct HomeView: View {
                 }
             }
         }
+        DiscoverButton()
     }
 
     private func head(_ t: String) -> some View { Text(t).font(.title3.bold()).padding(.horizontal, 16) }
@@ -141,6 +143,7 @@ struct SongTile: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .contextMenu { Button { player.enqueue(song) } label: { Label("Metti in coda", systemImage: "text.append") } }
     }
 }
 
@@ -228,7 +231,7 @@ struct EraPage: View {
     @State private var tone: Color?
 
     /// Colori scelti da Sinisa. Per le altre ere vale la copertina. "dark": scritta scura su fondo chiaro.
-    private static let themes: [String: (hex: String, dark: Bool)] = [
+    static let themes: [String: (hex: String, dark: Bool)] = [
         "Alivë": ("1F7A3D", false), "4L": ("7F9AA6", false), "AftërLyfe": ("34373C", false), "2093": ("0E3B29", false),
         "LYFESTYLE": ("B9521A", false), "ADL": ("A3181F", false), "COCOON e nuove": ("F1F1F3", true)
     ]
@@ -255,7 +258,7 @@ struct EraPage: View {
                 Text(album.name == "COCOON e nuove" ? "COCOON" : album.name).font(.system(size: 54, weight: .heavy)).tracking(-1.5).lineLimit(1).minimumScaleFactor(0.5)
                 HStack(spacing: 18) {
                     if !item.years.isEmpty { Text(item.years) }
-                    Text(item.count)
+                    if !item.count.isEmpty { Text(item.count) }
                 }
                 .font(.title3).opacity(0.86)
             }

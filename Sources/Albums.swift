@@ -31,6 +31,7 @@ enum Covers {
         if let hit = thumbs.object(forKey: key) { return hit }
         var found = ofDisc(song)
         if found == nil { found = await TagReader.artwork(song.url) }
+        if found == nil { found = SongCovers.image(song) }
         if Task.isCancelled { return nil }
         if found == nil { found = custom(song.group) }
         if found == nil, song.group != "Altre" { found = await load(album()) }
@@ -133,6 +134,7 @@ struct AlbumsView: View {
     @EnvironmentObject var theme: Theme
     @AppStorage("sezioneAlbum") private var released = false
     @AppStorage("sezioneEsclusive") private var exclusive = false
+    @AppStorage("sezioneViaggio") private var journey = false
     @AppStorage("misuraAlbum") private var size = CoverSize.medium
 
     private struct Tile: Identifiable {
@@ -146,9 +148,10 @@ struct AlbumsView: View {
         let tiles = exclusive ? only : released ? discs : periods
         ScrollView {
             VStack(spacing: 14) {
-                Picker("Sezione", selection: Binding(get: { exclusive ? 2 : released ? 1 : 0 }, set: { exclusive = $0 == 2; released = $0 == 1 })) {
-                    Text("Unreleased").tag(0); Text("Released").tag(1); Text("Esclusive").tag(2)
+                Picker("Sezione", selection: Binding(get: { journey ? 3 : exclusive ? 2 : released ? 1 : 0 }, set: { journey = $0 == 3; exclusive = $0 == 2; released = $0 == 1 })) {
+                    Text("Unreleased").tag(0); Text("Released").tag(1); Text("Esclusive").tag(2); Text("Viaggio").tag(3)
                 }.pickerStyle(.segmented)
+                if journey { JourneyView() } else {
                 HStack(spacing: 4) {
                     Text(exclusive ? "Uscite fuori dallo streaming" : released ? "Dal più recente" : "\(tiles.count) periodi").font(.subheadline).foregroundStyle(.secondary)
                     Spacer()
@@ -164,6 +167,7 @@ struct AlbumsView: View {
                     ForEach(tiles) { t in
                         NavigationLink { if exclusive { ExclusiveView(code: String(t.id.dropFirst())) } else if released { DiscView(name: t.album.name) } else { AlbumView(name: t.album.name) } } label: { tile(t) }.buttonStyle(.plain)
                     }
+                }
                 }
             }
             .padding(16)
@@ -266,23 +270,22 @@ struct AlbumView: View {
     }
 
     var body: some View {
-        let groups = parts(library.songs.filter { $0.group == name && $0.isUnreleased })
+        let all = library.songs.filter { $0.group == name && $0.isUnreleased }
+        let groups = parts(library.grouped(versionsOf: all))
         let songs = groups.flatMap { $0.songs }
         List {
             VStack(spacing: 14) {
                 AlbumCover(album: Album(name: name, songs: songs)).frame(maxWidth: 250)
                 VStack(spacing: 4) {
                     Text(name).font(.title2.bold()).multilineTextAlignment(.center)
-                    Text(summary(songs)).font(.subheadline).foregroundStyle(.secondary)
+                    Text(summary(all)).font(.subheadline).foregroundStyle(.secondary)
                     if !note.isEmpty { Text(note).font(.footnote).foregroundStyle(.orange) }
                 }
                 HStack(spacing: 12) {
-                    Button { if let f = songs.first { player.playInOrder(f, in: songs) } } label: {
+                    Button { player.playAll(songs) } label: {
                         Label("Riproduci", systemImage: "play.fill").frame(maxWidth: .infinity)
                     }
-                    Button { player.shuffleAll(songs) } label: {
-                        Label("Casuale", systemImage: "shuffle").frame(maxWidth: .infinity)
-                    }
+                    ShuffleToggle()
                 }
                 .glassButton().controlSize(.large).disabled(songs.isEmpty)
             }

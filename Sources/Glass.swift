@@ -40,7 +40,7 @@ extension View {
     }
 }
 
-/// Sfondo: la copertina del brano in ascolto, molto sfocata, oppure il colore dell'app.
+/// Sfondo: il colore dell'era scelta, oppure la copertina del brano in ascolto molto sfocata.
 struct Backdrop: View {
     @EnvironmentObject var player: Player
     @EnvironmentObject var theme: Theme
@@ -48,7 +48,9 @@ struct Backdrop: View {
     var body: some View {
         ZStack {
             Color.black
-            if let b = player.backdrop {
+            if theme.byEra {
+                LinearGradient(colors: [Color(hex: theme.eraHex), Color(hex: theme.eraHex).opacity(0.35)], startPoint: .top, endPoint: .bottom)
+            } else if let b = player.backdrop {
                 Color.clear.overlay { Image(uiImage: b).resizable().interpolation(.high).scaledToFill().blur(radius: 50) }
                     .clipped().opacity(0.6)
             } else {
