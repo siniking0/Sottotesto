@@ -11,9 +11,13 @@ struct SottotestoApp: App {
     @StateObject private var cloud = CloudFolder()
     @Environment(\.scenePhase) private var phase
 
-    #if DEBUG
-    init() { if ProcessInfo.processInfo.arguments.contains("-senzarete") { URLProtocol.registerClass(NoNetwork.self) } }
-    #endif
+    init() {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-senzarete") { URLProtocol.registerClass(NoNetwork.self) }
+        #endif
+        // Un tasto dei widget puo' svegliare l'app senza aprire nessuna schermata: il lettore dev'essere gia' pronto.
+        _ = Player.shared
+    }
 
     var body: some Scene {
         WindowGroup {
