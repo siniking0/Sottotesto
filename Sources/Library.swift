@@ -106,6 +106,12 @@ final class Library: ObservableObject {
         return dir.appendingPathComponent("libreria.json")
     }
 
+    /// L'elenco gia' salvato: serve ai widget, quando l'app riparte in sfondo.
+    nonisolated static func cached() -> [Song] {
+        let u = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("libreria.json")
+        return (try? Data(contentsOf: u)).flatMap { try? JSONDecoder().decode([Song].self, from: $0) } ?? []
+    }
+
     init() {
         favorites = Set(UserDefaults.standard.stringArray(forKey: "preferiti") ?? [])
         if let d = try? Data(contentsOf: cacheFile), let s = try? JSONDecoder().decode([Song].self, from: d) { songs = Library.sorted(s) }

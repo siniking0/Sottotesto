@@ -74,6 +74,12 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         sleepAtEnd = false
         sleepAt = minutes.map { Date().addingTimeInterval(Double($0) * 60) }
         audio?.volume = 1
+        guard let end = sleepAt else { return }
+        // Scaduto mentre e' in pausa: la luna si spegne lo stesso.
+        Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(max(0, end.timeIntervalSinceNow) * 1e9) + 500_000_000)
+            if let self, self.sleepAt == end { self.dropOldSleep() }
+        }
     }
 
     func sleepAfterSong() { sleep(minutes: nil); sleepAtEnd = true }
@@ -96,7 +102,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     func savePoint() {
         guard let s = current, let a = audio else { return }
         savedAt = a.currentTime
-        UserDefaults.standard.set(["id": s.id, "t": a.currentTime, "viaggio": journey && guest == nil] as [String: Any], forKey: "ultimoPunto")
+        UserDefaults.standard.set(["id": s.id, "t": a.currentTime] as [String: Any], forKey: "ultimoPunto")
     }
 
     private func begun(_ s: Song) {
@@ -165,6 +171,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             queue = original
             index = original.firstIndex(where: { $0.id == now.id }) ?? 0
         }
+        remember()
     }
 
     // MARK: Coda
@@ -225,6 +232,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             let a = try AVAudioPlayer(contentsOf: song.url)
             a.delegate = self
             if at > 0, at < a.duration - 5 { a.currentTime = at }
+            // Negli ultimi secondi del timer anche la canzone nuova parte gia' piano.
+            if let left = sleepAt?.timeIntervalSinceNow, left < 10 { a.volume = Float(max(0, left / 10)) }
             if !paused { a.prepareToPlay(); a.play() }
             audio = a
             error = nil
@@ -300,20 +309,57 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         guard queue.indices.contains(index) else { return }
         let part = Array(([guest ?? queue[index]] + waiting + queue[(index + 1)...]).prefix(60))
         if let d = try? JSONEncoder().encode(part) { UserDefaults.standard.set(d, forKey: "ultimaCoda") }
+        let place = Place(queue: queue.map { $0.id }, original: shuffle ? original.map { $0.id } : nil, index: index,
+                          waiting: waiting.map { $0.id }, guest: guest?.id, journey: journey, shuffle: shuffle)
+        Player.disk.async { if let d = try? JSONEncoder().encode(place) { try? d.write(to: Player.placeFile, options: .atomic) } }
     }
 
-    /// L'ultima canzone con quello che veniva dopo, dal minuto in cui eri. Con "paused" resta ferma finche' non premi play.
+    /// L'elenco intero, con il punto, le canzoni messe in coda da te e il Viaggio: alla riapertura torna tutto com'era.
+    private struct Place: Codable {
+        var queue: [String]
+        var original: [String]?
+        var index: Int
+        var waiting: [String]
+        var guest: String?
+        var journey: Bool
+        var shuffle: Bool
+    }
+    nonisolated private static let disk = DispatchQueue(label: "unr.coda", qos: .utility)
+    nonisolated private static var placeFile: URL { FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("coda.json") }
+
+    /// Rimette l'elenco intero. Falso se non c'e' o se le canzoni non ci sono piu'.
+    private func rebuild(_ songs: [Song]) -> Bool {
+        guard let d = try? Data(contentsOf: Player.placeFile), let p = try? JSONDecoder().decode(Place.self, from: d) else { return false }
+        let by = Dictionary(songs.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let kept = p.queue.enumerated().filter { by[$0.element] != nil }
+        guard !kept.isEmpty else { return false }
+        queue = kept.compactMap { by[$0.element] }
+        index = kept.firstIndex(where: { $0.offset >= p.index }) ?? kept.count - 1
+        shuffle = p.shuffle
+        original = p.original.map { $0.compactMap { by[$0] } } ?? queue
+        waiting = p.waiting.compactMap { by[$0] }
+        guest = p.guest.flatMap { by[$0] }
+        journey = p.journey
+        return true
+    }
+
+    /// L'ultima canzone con tutto il suo elenco, dal minuto in cui eri. Con "paused" resta ferma finche' non premi play.
     func restore(_ songs: [Song] = [], paused: Bool = false) {
-        guard current == nil, let d = UserDefaults.standard.data(forKey: "ultimaCoda"), let l = try? JSONDecoder().decode([Song].self, from: d) else { return }
-        let fresh = Dictionary(songs.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        let list = l.map { fresh[$0.id] ?? $0 }.filter { FileManager.default.fileExists(atPath: $0.url.path) }
-        guard let first = list.first else { return }
-        let p = UserDefaults.standard.dictionary(forKey: "ultimoPunto"), same = p?["id"] as? String == first.id
-        journey = same && p?["viaggio"] as? Bool == true
-        guest = nil
-        original = list
-        queue = list
-        index = 0
+        guard current == nil else { return }
+        let all = songs.isEmpty ? Library.cached() : songs
+        if !rebuild(all) {
+            // Salvato da una versione prima: solo la canzone e quelle che venivano dopo.
+            guard let d = UserDefaults.standard.data(forKey: "ultimaCoda"), let l = try? JSONDecoder().decode([Song].self, from: d) else { return }
+            let by = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+            let list = l.map { by[$0.id] ?? $0 }.filter { FileManager.default.fileExists(atPath: $0.url.path) }
+            guard !list.isEmpty else { return }
+            journey = false
+            guest = nil
+            original = list
+            queue = list
+            index = 0
+        }
+        let p = UserDefaults.standard.dictionary(forKey: "ultimoPunto"), same = p?["id"] as? String == (guest ?? queue[index]).id
         start(skipBroken: 0, paused: paused, at: same ? p?["t"] as? Double ?? 0 : 0)
     }
 
@@ -358,7 +404,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         if auto, sleepAtEnd {
             // La prossima e' pronta, ferma.
             sleepAtEnd = false
-            if !step() { guest = nil; index = 0 }
+            if repeatMode != .one, !step() { guest = nil; index = 0 }
             start(skipBroken: 0, paused: true)
             return
         }
@@ -394,6 +440,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         } else if let here {
             index = queue.firstIndex(where: { $0.id == here }) ?? min(index, max(0, queue.count - 1))
         }
+        remember()
     }
 
     private func tick() {
