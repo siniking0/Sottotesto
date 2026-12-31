@@ -58,7 +58,8 @@ struct LyricsDoc: Equatable {
             var body = ns.substring(from: end).trimmingCharacters(in: .whitespaces)
             // Tempi parola per parola, <00:10.50>: non sono parole.
             if body.contains("<") {
-                body = body.replacingOccurrences(of: "<\\d{1,3}:\\d{2}(?:[.:]\\d{1,3})?>\\s*", with: "", options: .regularExpression).trimmingCharacters(in: .whitespaces)
+                body = body.replacingOccurrences(of: "<\\d{1,3}:\\d{2}(?:[.:]\\d{1,3})?>", with: "", options: .regularExpression)
+                    .replacingOccurrences(of: " {2,}", with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
             }
             if times.isEmpty, !body.isEmpty { loose += 1 }
             for t in times { timed.append((t, body)) }
