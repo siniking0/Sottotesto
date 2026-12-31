@@ -120,6 +120,7 @@ struct Periods: Sendable {
         Set(entries.filter { $0.r && ($0.st ?? "").isEmpty && groupOf[$0.e] == era }.map { $0.k.first ?? "" }).count
     }
 
+    func group(of era: String) -> String { groupOf[era] ?? "Altre" }
     func years(_ group: String) -> String { groups.first(where: { $0.name == group })?.years ?? "" }
     func position(_ group: String) -> Int? { groups.firstIndex(where: { $0.name == group }) }
     func eras(_ group: String) -> [String] { groups.first(where: { $0.name == group })?.eras ?? [] }

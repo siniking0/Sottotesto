@@ -7,7 +7,7 @@ enum Backup {
     enum Problem: Error { case wrong }
 
     private static let keys = ["preferiti", "spostamenti", "versioneScelta", "testiMiei", "testiCorretti", "testiCercati", "colore", "coloreMio", "coloreEra", "coloreEraBase",
-                               "fotoEre", "playlist", "ultimiAscolti", "ordineAlbum", "misuraAlbum", "tieniVersioni", "raggruppaVersioni", "testoItaliano", "viaggioDa", "viaggioSolo", "segni"]
+                               "fotoEre", "playlist", "ultimiAscolti", "ordineAlbum", "misuraAlbum", "tieniVersioni", "raggruppaVersioni", "testoItaliano", "viaggioDa", "viaggioSolo", "viaggioOrdine", "segni"]
     private static let folders = ["Testi", "Copertine", "Foto ere", "Italiano"]
     static let fileName = "UNR copia di sicurezza.unr"
     private static var base: URL { FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0] }

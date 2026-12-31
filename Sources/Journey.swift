@@ -1,61 +1,130 @@
 import SwiftUI
 
-/// Viaggio nel tempo: tutta la raccolta in ordine di data, dalla prima canzone a oggi.
+/// Quando una canzone e' stata fatta e quando e' uscita: sono due date diverse, a volte di anni.
+struct SongDates: Sendable {
+    var born: [String: Int] = [:]   // canzone -> data di creazione
+    var out: [String: Int] = [:]    // canzone -> data di uscita, solo per quelle uscite
+
+    static func of(_ songs: [Song], _ p: Periods) -> SongDates {
+        var made: [String: Int] = [:], shipped: [String: [(Int, Double)]] = [:]
+        for e in p.entries where e.n > 10000 {
+            for k in e.k {
+                if e.r { shipped[k, default: []].append((e.n, e.s)) } else {
+                    let id = k + "|" + p.group(of: e.e)
+                    made[id] = min(made[id] ?? .max, e.n)
+                }
+            }
+        }
+        var d = SongDates()
+        for s in songs {
+            let own = (s.order ?? 0) > 10000 ? s.order : nil
+            guard s.isReleased || s.isExtra || s.isExclusive else { d.born[s.id] = own; continue }
+            let keys = Periods.keys(s.title)
+            let day = keys.compactMap { shipped[$0] }.first?.min { abs($0.1 - s.duration) < abs($1.1 - s.duration) }?.0 ?? (s.released == true ? own : nil)
+            d.out[s.id] = day
+            // La prima versione conosciuta nella stessa era; se il tracker non ne ha, vale il giorno dell'uscita.
+            let first = keys.compactMap { made[$0 + "|" + s.group] }.min()
+            d.born[s.id] = [first, day ?? own].compactMap { $0 }.min()
+        }
+        return d
+    }
+
+    static let months = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"]
+    static func month(_ n: Int) -> String { let m = n / 100 % 100; return (1...12).contains(m) ? months[m - 1].capitalized : "Mese non indicato" }
+}
+
+/// Viaggio nel tempo: la raccolta in ordine di data, dalla prima canzone a oggi.
 struct JourneyView: View {
     @EnvironmentObject var library: Library
     @EnvironmentObject var player: Player
-    @EnvironmentObject var theme: Theme
     @AppStorage("viaggioDa") private var last = ""
     @AppStorage("viaggioSolo") private var only = 0
+    @AppStorage("viaggioOrdine") private var byRelease = false
+    @State private var dates: SongDates?
 
     var body: some View {
-        let all = library.songs.filter { ($0.order ?? 0) > 10000 && (only == 0 || only == 1 && $0.isReleased || only == 2 && $0.isUnreleased) }
-        let road = library.grouped(versionsOf: all.sorted { ($0.order ?? 0, $0.title) < ($1.order ?? 0, $1.title) })
-        let years = Dictionary(grouping: road, by: { ($0.order ?? 0) / 10000 }).sorted { $0.key < $1.key }
         VStack(alignment: .leading, spacing: 16) {
-            Text("Dalla prima canzone a oggi, in ordine di data").font(.subheadline).foregroundStyle(.secondary)
-            Picker("Cosa ascoltare", selection: $only) { Text("Tutto").tag(0); Text("Released").tag(1); Text("Unreleased").tag(2) }.pickerStyle(.segmented)
-            if let f = road.first {
-                if let i = road.firstIndex(where: { $0.id == last }), i > 0 {
-                    Button { player.playInOrder(road[i], in: road, journey: true) } label: {
-                        VStack(spacing: 2) {
-                            Label("Riprendi il viaggio", systemImage: "play.fill").font(.headline)
-                            Text(road[i].title + " · " + (road[i].made ?? "")).font(.caption).lineLimit(1)
-                        }.frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent).controlSize(.large)
-                    Button { player.playInOrder(f, in: road, journey: true) } label: { Text("Ricomincia dall'inizio").frame(maxWidth: .infinity) }.glassButton().controlSize(.large)
-                } else {
-                    Button { player.playInOrder(f, in: road, journey: true) } label: { Label("Parti dal \(String((f.order ?? 0) / 10000))", systemImage: "play.fill").frame(maxWidth: .infinity) }
-                        .buttonStyle(.borderedProminent).controlSize(.large)
-                }
-                ForEach(years, id: \.key) { y in
-                    Button { player.playInOrder(y.value[0], in: road, journey: true) } label: {
-                        HStack(spacing: 14) {
-                            Text(String(y.key)).font(.system(size: 34, weight: .heavy)).monospacedDigit()
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(eras(y.value)).font(.subheadline).lineLimit(2).multilineTextAlignment(.leading)
-                                Text(y.value.count == 1 ? "1 canzone" : "\(y.value.count) canzoni").font(.caption).foregroundStyle(.secondary)
-                            }
-                            Spacer(minLength: 4)
-                            Image(systemName: "play.circle").font(.title2).foregroundStyle(theme.color)
-                        }
-                        .padding(14).frame(minHeight: 64)
-                        .background(Color.white.opacity(y.value.contains { $0.id == player.current?.id } ? 0.16 : 0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain).accessibilityLabel("Parti dal \(String(y.key))")
-                }
-            } else { Text("Nessuna canzone con la data.").foregroundStyle(.secondary) }
-            let lost = library.songs.filter { ($0.order ?? 0) <= 10000 }.count
-            if lost > 0 { Text(lost == 1 ? "1 canzone è senza data e resta fuori." : "\(lost) canzoni sono senza data e restano fuori.").font(.caption).foregroundStyle(.secondary) }
+            Picker("Ordine", selection: $byRelease) { Text("Quando è stata fatta").tag(false); Text("Quando è uscita").tag(true) }.pickerStyle(.segmented)
+            Text(byRelease ? "Solo le canzoni uscite, nel giorno in cui sono uscite." : "Tutte, nel periodo in cui le ha fatte. Una canzone del 2022 uscita nel 2026 sta nel 2022.")
+                .font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if !byRelease {
+                Picker("Cosa ascoltare", selection: $only) { Text("Tutto").tag(0); Text("Released").tag(1); Text("Unreleased").tag(2) }.pickerStyle(.segmented)
+            }
+            if let dates { trip(dates) } else { ProgressView().frame(maxWidth: .infinity).padding(.vertical, 40) }
         }
+        .task(id: "\(library.songs.count)|\(library.periods.version)|\(library.busy)") {
+            let s = library.songs, p = library.periods
+            dates = await Task.detached(priority: .userInitiated) { SongDates.of(s, p) }.value
+        }
+    }
+
+    @ViewBuilder private func trip(_ d: SongDates) -> some View {
+        let day = byRelease ? d.out : d.born
+        let pool = library.songs.filter { byRelease ? $0.isReleased || $0.isExtra || $0.isExclusive : only == 0 || only == 1 && $0.isReleased || only == 2 && $0.isUnreleased }
+        let road = library.grouped(versionsOf: pool.filter { day[$0.id] != nil }.sorted { (day[$0.id]!, $0.title) < (day[$1.id]!, $1.title) })
+        let years = Dictionary(grouping: road, by: { day[$0.id]! / 10000 }).sorted { $0.key < $1.key }
+        if let f = road.first {
+            if let i = road.firstIndex(where: { $0.id == last }), i > 0 {
+                Button { player.playInOrder(road[i], in: road, journey: true) } label: {
+                    VStack(spacing: 2) {
+                        Label("Riprendi il viaggio", systemImage: "play.fill").font(.headline)
+                        Text(road[i].title + ", " + String(day[road[i].id]! / 10000)).font(.caption).lineLimit(1)
+                    }.frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent).controlSize(.large)
+                Button { player.playInOrder(f, in: road, journey: true) } label: { Text("Ricomincia dall'inizio").frame(maxWidth: .infinity) }.glassButton().controlSize(.large)
+            } else {
+                Button { player.playInOrder(f, in: road, journey: true) } label: { Label("Parti dal \(String(day[f.id]! / 10000))", systemImage: "play.fill").frame(maxWidth: .infinity) }
+                    .buttonStyle(.borderedProminent).controlSize(.large)
+            }
+            ForEach(years, id: \.key) { y in
+                NavigationLink { JourneyYear(year: y.key, songs: y.value, road: road, day: day) } label: {
+                    HStack(spacing: 14) {
+                        Text(String(y.key)).font(.system(size: 34, weight: .heavy)).monospacedDigit()
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(eras(y.value)).font(.subheadline).lineLimit(2).multilineTextAlignment(.leading)
+                            Text(y.value.count == 1 ? "1 canzone" : "\(y.value.count) canzoni").font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 4)
+                        Image(systemName: "chevron.right").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                    }
+                    .padding(14).frame(minHeight: 64)
+                    .background(Color.white.opacity(y.value.contains { $0.id == player.current?.id } ? 0.16 : 0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).accessibilityHint("Mostra le canzoni dell'anno")
+            }
+        } else { Text("Nessuna canzone con la data.").foregroundStyle(.secondary) }
+        let lost = pool.filter { day[$0.id] == nil }.count
+        if lost > 0 { Text(lost == 1 ? "1 canzone è senza data e resta fuori." : "\(lost) canzoni sono senza data e restano fuori.").font(.caption).foregroundStyle(.secondary) }
     }
 
     /// Le ere dell'anno, dalla piu' presente.
     private func eras(_ s: [Song]) -> String {
         Dictionary(grouping: s, by: { $0.group }).sorted { ($0.value.count, $1.key) > ($1.value.count, $0.key) }.prefix(3)
             .map { $0.key == "COCOON e nuove" ? "COCOON" : $0.key }.joined(separator: ", ")
+    }
+}
+
+/// Un anno del viaggio: le sue canzoni, mese per mese. Da qualsiasi canzone si va avanti negli anni dopo.
+struct JourneyYear: View {
+    @EnvironmentObject var player: Player
+    let year: Int
+    let songs: [Song]
+    let road: [Song]
+    let day: [String: Int]
+
+    var body: some View {
+        let months = Dictionary(grouping: songs, by: { (day[$0.id] ?? 0) / 100 % 100 }).sorted { ($0.key == 0 ? 99 : $0.key) < ($1.key == 0 ? 99 : $1.key) }
+        List {
+            Button { if let f = months.first?.value.first { player.playInOrder(f, in: road, journey: true) } } label: { Label("Parti da qui", systemImage: "play.fill").frame(maxWidth: .infinity) }
+                .buttonStyle(.borderedProminent).controlSize(.large).listRowBackground(Color.clear).listRowSeparator(.hidden)
+            ForEach(months, id: \.key) { m in
+                Section { ForEach(m.value) { SongRow(song: $0, list: road) } } header: { Text(SongDates.month(m.key * 100)) }
+            }
+        }
+        .glassPage()
+        .navigationTitle(String(year))
     }
 }
 

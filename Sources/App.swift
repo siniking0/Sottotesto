@@ -120,7 +120,7 @@ struct RootView: View {
         #if DEBUG
         .task { await preview() }
         .sheet(isPresented: Binding(get: { !extra.isEmpty }, set: { if !$0 { extra = "" } })) {
-            NavigationStack { if extra == "disco" { DiscView(name: "2 Alivë") } else if extra == "sigle" { AlbumView(name: "Altre") } else if extra == "blocco" { LivePreview() } else if extra == "ascolti" { StatsView() } else if extra == "testi" { MissingView() } else if extra == "fuori" { OutsideView(code: "SC") } else if extra.hasPrefix("copia") { Text(extra).padding() } else if extra == "palestra", let p = Playlists.shared.list.first { PlaylistView(id: p.id) } else if extra == "versioni", let s = library.songs.first(where: { library.versionCount($0) > 1 }) { VersionsView(song: s) } else { KindView() } }
+            NavigationStack { if extra == "anno" { JourneyYear(year: 2022, songs: library.songs.filter { ($0.order ?? 0) / 10000 == 2022 }, road: library.songs, day: SongDates.of(library.songs, library.periods).born) } else if extra == "disco" { DiscView(name: "2 Alivë") } else if extra == "sigle" { AlbumView(name: "Altre") } else if extra == "blocco" { LivePreview() } else if extra == "ascolti" { StatsView() } else if extra == "testi" { MissingView() } else if extra == "fuori" { OutsideView(code: "SC") } else if extra.hasPrefix("copia") { Text(extra).padding() } else if extra == "palestra", let p = Playlists.shared.list.first { PlaylistView(id: p.id) } else if extra == "versioni", let s = library.songs.first(where: { library.versionCount($0) > 1 }) { VersionsView(song: s) } else { KindView() } }
         }
         #endif
     }
@@ -158,6 +158,7 @@ struct RootView: View {
         case "ep": tab = 0
         case "testi", "fuori": extra = args[i + 1]
         case "gestione": tab = 3
+        case "anno": extra = "anno"
         case "viaggio": tab = 1; UserDefaults.standard.set(true, forKey: "sezioneViaggio")
         case "oggi": tab = 4; UserDefaults.standard.set(2, forKey: "sezioneNews")
         case "preferiti":
