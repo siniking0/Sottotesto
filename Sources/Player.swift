@@ -21,7 +21,9 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     @Published private(set) var artwork: UIImage?
     @Published private(set) var backdrop: UIImage?
     @Published private(set) var error: String?
-    @Published var repeatMode: Repeat = .all
+    @Published var repeatMode: Repeat = (UserDefaults.standard.object(forKey: "ripeti") as? Int).flatMap { Repeat(rawValue: $0) } ?? .all {
+        didSet { UserDefaults.standard.set(repeatMode.rawValue, forKey: "ripeti") }
+    }
     @Published private(set) var shuffle = false
 
     private var audio: AVAudioPlayer?
@@ -59,6 +61,22 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     /// Vero durante il viaggio nel tempo: ricorda dove sei arrivato.
     private var journey = false
+    /// Pronta ma mai partita: conta tra gli ultimi ascolti solo quando premi play.
+    private var untouched = false
+    private var savedAt = 0.0
+
+    /// Ricorda canzone e minuto, per riaprire l'app da qui.
+    func savePoint() {
+        guard let s = current, let a = audio else { return }
+        savedAt = a.currentTime
+        UserDefaults.standard.set(["id": s.id, "t": a.currentTime, "viaggio": journey] as [String: Any], forKey: "ultimoPunto")
+    }
+
+    private func begun(_ s: Song) {
+        untouched = false
+        Recents.add(s.id)
+        if journey, guest == nil { UserDefaults.standard.set(s.id, forKey: "viaggioDa") }
+    }
 
     /// Cambia versione senza perdere la coda.
     func swap(to s: Song) {
@@ -160,36 +178,36 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     func cycleRepeat() { repeatMode = Repeat(rawValue: (repeatMode.rawValue + 1) % 3) ?? .off }
 
-    private func start(skipBroken: Int) {
+    private func start(skipBroken: Int, paused: Bool = false, at: Double = 0) {
         guard queue.indices.contains(index) else { return }
         let song = guest ?? queue[index]
         stats.close()
         audio?.stop()
         audio = nil
         do {
-            try AVAudioSession.sharedInstance().setActive(true)
+            // In pausa non si prende l'audio: potrebbe star suonando un'altra app.
+            if !paused { try AVAudioSession.sharedInstance().setActive(true) }
             let a = try AVAudioPlayer(contentsOf: song.url)
             a.delegate = self
-            a.prepareToPlay()
-            a.play()
+            if at > 0, at < a.duration - 5 { a.currentTime = at }
+            if !paused { a.prepareToPlay(); a.play() }
             audio = a
             error = nil
         } catch {
             self.error = "Non riesco ad aprire \(song.title)"
             // Un file rovinato non deve fermare la musica.
-            if skipBroken < 5, step() { start(skipBroken: skipBroken + 1) } else { playing = false }
+            if skipBroken < 5, step() { start(skipBroken: skipBroken + 1, paused: paused) } else { playing = false }
             return
         }
         current = song
-        playing = true
+        playing = !paused
         stats.open(song)
-        clock.time = 0
+        clock.time = audio?.currentTime ?? 0
         lyrics = LyricsDoc()
         artwork = nil
-        tick()
+        if paused { timer?.invalidate(); untouched = true } else { tick(); begun(song) }
         remember()
-        Recents.add(song.id)
-        if journey, guest == nil { UserDefaults.standard.set(song.id, forKey: "viaggioDa") }
+        savePoint()
         nowPlaying()
         Task { await loadExtras(song) }
     }
@@ -236,16 +254,26 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         if let d = try? JSONEncoder().encode(part) { UserDefaults.standard.set(d, forKey: "ultimaCoda") }
     }
 
-    private func restore() {
-        guard let d = UserDefaults.standard.data(forKey: "ultimaCoda"), let l = try? JSONDecoder().decode([Song].self, from: d),
-              let s = l.first(where: { FileManager.default.fileExists(atPath: $0.url.path) }) else { return }
-        play(s, in: l)
+    /// L'ultima canzone con quello che veniva dopo, dal minuto in cui eri. Con "paused" resta ferma finche' non premi play.
+    func restore(_ songs: [Song] = [], paused: Bool = false) {
+        guard current == nil, let d = UserDefaults.standard.data(forKey: "ultimaCoda"), let l = try? JSONDecoder().decode([Song].self, from: d) else { return }
+        let fresh = Dictionary(songs.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let list = l.map { fresh[$0.id] ?? $0 }.filter { FileManager.default.fileExists(atPath: $0.url.path) }
+        guard let first = list.first else { return }
+        let p = UserDefaults.standard.dictionary(forKey: "ultimoPunto"), same = p?["id"] as? String == first.id
+        journey = same && p?["viaggio"] as? Bool == true
+        guest = nil
+        original = list
+        queue = list
+        index = 0
+        start(skipBroken: 0, paused: paused, at: same ? p?["t"] as? Double ?? 0 : 0)
     }
 
     func pause() {
         audio?.pause()
         playing = false
         timer?.invalidate()
+        savePoint()
         stats.save()
         nowPlaying()
     }
@@ -255,6 +283,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         try? AVAudioSession.sharedInstance().setActive(true)
         a.play()
         playing = true
+        if untouched, let s = current { begun(s) }
         tick()
         nowPlaying()
     }
@@ -317,6 +346,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
                 guard let self, let a = self.audio, self.playing else { return }
                 self.clock.time = a.currentTime
                 self.stats.tick(a.currentTime)
+                if abs(a.currentTime - self.savedAt) > 15 { self.savePoint() }
                 if Live.shared.tick(a.currentTime), Live.barOn { self.systemPlayer() }
             }
         }

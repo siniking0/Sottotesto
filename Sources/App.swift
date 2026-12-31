@@ -39,7 +39,7 @@ struct SottotestoApp: App {
                 }
                 .onChange(of: theme.hex) { _ in player.nowPlaying() }
                 .onChange(of: phase) { p in
-                    if p == .background { player.stats.save() }
+                    if p == .background { player.stats.save(); player.savePoint() }
                     guard p == .active, !library.songs.isEmpty else { return }
                     Task {
                         await cloud.sync(library)
@@ -122,7 +122,12 @@ struct RootView: View {
         }
         .overlay(alignment: .top) { NoticePill() }
         .fullScreenCover(isPresented: $showPlayer) { PlayerView().tint(theme.color).preferredColorScheme(.dark) }
-        .onAppear { TempoHunt.shared.player = player; player.shift = { [weak library = library] id in library?.fixes.songs[Fixes.key(id)]?.shift ?? 0 } }
+        .onAppear {
+            TempoHunt.shared.player = player
+            player.shift = { [weak library = library] id in library?.fixes.songs[Fixes.key(id)]?.shift ?? 0 }
+            // L'ultima canzone torna nella barra, ferma, dal punto in cui eri.
+            player.restore(library.songs, paused: true)
+        }
         .onChange(of: library.fixes.v) { _ in player.reloadLyrics() }
         // Misura la spinta delle canzoni gia' dall'apertura, con calma, cosi' le playlist sono pronte.
         .task(id: library.songs.count) { try? await Task.sleep(nanoseconds: 8_000_000_000); if !Task.isCancelled, !library.busy, !library.songs.isEmpty { Energy.shared.start(library.songs) } }
