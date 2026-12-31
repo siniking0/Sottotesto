@@ -137,6 +137,15 @@ final class Energy: ObservableObject {
     @Published private(set) var marks: [String: [String]] = UserDefaults.standard.dictionary(forKey: "segni") as? [String: [String]] ?? [:] {
         didSet { UserDefaults.standard.set(marks, forKey: "segni") }
     }
+    /// Il file e' stato sostituito: i segni seguono la canzone.
+    func replace(_ old: String, with new: String) {
+        guard old != new, let m = marks[old] else { return }
+        var all = marks
+        all[old] = nil
+        if all[new] == nil { all[new] = m }
+        marks = all
+    }
+
     func reloadMarks() { marks = UserDefaults.standard.dictionary(forKey: "segni") as? [String: [String]] ?? [:] }
 
     func has(_ m: Mood, _ s: Song) -> Bool { marks[Library.moveKey(s)]?.contains(m.rawValue) ?? false }

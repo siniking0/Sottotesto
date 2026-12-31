@@ -25,6 +25,16 @@ final class Playlists: ObservableObject {
         return p.id
     }
 
+    /// Il file e' cambiato (sostituito, spostato o tolto perche' doppio): la canzone resta al suo posto nelle playlist.
+    func replace(_ old: String, with new: String) {
+        guard old != new, list.contains(where: { $0.songs.contains(old) }) else { return }
+        list = list.map { p in
+            var p = p, seen = Set<String>()
+            p.songs = p.songs.map { $0 == old ? new : $0 }.filter { seen.insert($0).inserted }
+            return p
+        }
+    }
+
     func contains(_ s: Song, in id: String) -> Bool { list.first { $0.id == id }?.songs.contains(Library.moveKey(s)) ?? false }
 
     func toggle(_ s: Song, in id: String) {

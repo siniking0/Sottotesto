@@ -576,6 +576,7 @@ final class Library: ObservableObject {
                 }
             }.value
             if access { u.stopAccessingSecurityScopedResource() }
+            for c in r.changed { follow(c) }
             copied += r.copied
             skipped += r.skipped
             failed += r.failed
@@ -586,11 +587,29 @@ final class Library: ObservableObject {
         return (copied, skipped, failed)
     }
 
+    /// Un file che c'era gia', sostituito o spostato durante l'importazione.
+    struct Changed: Sendable { let from: String; let to: String; let fromSize: Int; let toSize: Int }
+
+    /// Cuore, playlist, testo, segni e scelte fatte a mano seguono la canzone.
+    private func follow(_ c: Changed) {
+        func key(_ id: String, _ size: Int) -> String { (id as NSString).lastPathComponent + "|\(size)" }
+        let old = key(c.from, c.fromSize), new = key(c.to, c.toSize)
+        if c.from != c.to {
+            if favorites.contains(c.from) { favorites.insert(c.to); favorites.remove(c.from) }
+            if let t = LyricsStore.saved(c.from), LyricsStore.saved(c.to) == nil, (try? LyricsStore.save(t, for: c.to)) != nil { LyricsStore.remove(c.from) }
+        }
+        guard old != new else { return }
+        Playlists.shared.replace(old, with: new)
+        Energy.shared.replace(old, with: new)
+        if let m = moves[old] { var all = moves; all[old] = nil; if all[new] == nil { all[new] = m }; moves = all }
+        if let k = kindChoices[old] { var all = kindChoices; all[old] = nil; if all[new] == nil { all[new] = k }; kindChoices = all }
+    }
+
     /// Copia solo quello che manca: un file già presente, anche in un'altra cartella, viene saltato.
-    nonisolated private static func copyIn(_ source: URL, progress: @Sendable (Int, Int) -> Void) -> (copied: Int, skipped: Int, failed: Int) {
+    nonisolated private static func copyIn(_ source: URL, progress: @Sendable (Int, Int) -> Void) -> (copied: Int, skipped: Int, failed: Int, changed: [Changed]) {
         let fm = FileManager.default
         var isDir: ObjCBool = false
-        guard fm.fileExists(atPath: source.path, isDirectory: &isDir) else { return (0, 0, 1) }
+        guard fm.fileExists(atPath: source.path, isDirectory: &isDir) else { return (0, 0, 1, []) }
 
         var jobs: [(from: URL, to: URL)] = []
         let target = root.appendingPathComponent(source.lastPathComponent)
@@ -624,6 +643,7 @@ final class Library: ObservableObject {
         var copied = 0
         var skipped = 0
         var failed = 0
+        var changed: [Changed] = []
         for (i, j) in jobs.enumerated() {
             if i % 10 == 0 { progress(i + 1, jobs.count) }
             let isSong = audio.contains(j.from.pathExtension.lowercased())
@@ -631,6 +651,8 @@ final class Library: ObservableObject {
             let span = isSong ? AudioData.span(j.from) : nil
             if let span, let near = bySpan[span.length], let mine = AudioData.hash(j.from, span),
                let old = near.first(where: { hash($0.url, $0.span) == mine }) {
+                let was = size(old.url)
+                var now = old.url
                 // Stesso audio: se il file nuovo ha più dati (di solito il testo) prende il posto del vecchio.
                 if n > size(old.url) {
                     let temp = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString + "." + old.url.pathExtension)
@@ -641,8 +663,13 @@ final class Library: ObservableObject {
                 func id(_ u: URL) -> String { u.resolvingSymlinksInPath().path.replacingOccurrences(of: base, with: "") }
                 if official(id(old.url)) == nil, official(j.to.path.replacingOccurrences(of: root.path + "/", with: "")) != nil, !fm.fileExists(atPath: j.to.path) {
                     try? fm.createDirectory(at: j.to.deletingLastPathComponent(), withIntermediateDirectories: true)
-                    try? fm.moveItem(at: old.url, to: j.to)
+                    let from = id(old.url)
+                    if (try? fm.moveItem(at: old.url, to: j.to)) != nil {
+                        now = j.to
+                        changed.append(Changed(from: from, to: id(j.to), fromSize: was, toSize: size(j.to)))
+                    }
                 }
+                if now == old.url, size(now) != was { changed.append(Changed(from: id(now), to: id(now), fromSize: was, toSize: size(now))) }
                 skipped += 1
                 continue
             }
@@ -669,6 +696,6 @@ final class Library: ObservableObject {
                 if isSong { failed += 1 }
             }
         }
-        return (copied, skipped, failed)
+        return (copied, skipped, failed, changed)
     }
 }
