@@ -616,7 +616,11 @@ final class Library: ObservableObject {
         let old = key(c.from, c.fromSize), new = key(c.to, c.toSize)
         if c.from != c.to {
             if favorites.contains(c.from) { favorites.insert(c.to); favorites.remove(c.from) }
-            if let t = LyricsStore.saved(c.from), LyricsStore.saved(c.to) == nil, (try? LyricsStore.save(t, for: c.to)) != nil { LyricsStore.remove(c.from) }
+            if let t = LyricsStore.saved(c.from), LyricsStore.saved(c.to) == nil, (try? LyricsStore.save(t, for: c.to)) != nil {
+                if let k = LyricsStore.kept(c.from) { LyricsStore.keep(k, for: c.to) }
+                TempoHunt.shared.follow(c.from, c.to)
+                LyricsStore.remove(c.from)
+            }
         }
         guard old != new else { return }
         Playlists.shared.replace(old, with: new)

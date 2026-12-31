@@ -125,6 +125,18 @@ final class TempoHunt: ObservableObject {
 
     func stop() { UserDefaults.standard.set(false, forKey: "tempoGiro"); gate.stopped = true; task?.cancel() }
 
+    /// Si ferma senza dimenticare il giro, e aspetta che il lavoro in corso sia finito.
+    func pause() async {
+        gate.stopped = true
+        task?.cancel()
+        for _ in 0..<120 where running { try? await Task.sleep(nanoseconds: 250_000_000) }
+    }
+
+    func reload() { results = UserDefaults.standard.dictionary(forKey: "testiTempo") as? [String: String] ?? [:] }
+
+    /// Il file ha cambiato posto: l'esito lo segue.
+    func follow(_ a: String, _ b: String) { if let r = results.removeValue(forKey: a) { results[b] = r; save() } }
+
     /// Il telefono caldo o l'app dietro: si aspetta, anche a meta' canzone.
     private var mustWait: String? {
         if UIApplication.shared.applicationState != .active { return "In pausa" }
