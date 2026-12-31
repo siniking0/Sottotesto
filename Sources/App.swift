@@ -140,7 +140,7 @@ struct RootView: View {
         #if DEBUG
         .task { await preview() }
         .sheet(isPresented: Binding(get: { !extra.isEmpty }, set: { if !$0 { extra = "" } })) {
-            NavigationStack { if extra == "anno" { JourneyYear(year: 2022, songs: library.songs.filter { ($0.order ?? 0) / 10000 == 2022 }, road: library.songs, day: SongDates.of(library.songs, library.periods).born) } else if extra == "disco" { DiscView(name: "2 Alivë") } else if extra == "sigle" { AlbumView(name: "Altre") } else if extra == "blocco" { LivePreview() } else if extra == "ascolti" { StatsView() } else if extra == "testi" { MissingView() } else if extra == "fuori" { OutsideView(code: "SC") } else if extra.hasPrefix("copia") { Text(extra).padding() } else if extra == "palestra", let p = Playlists.shared.list.first { PlaylistView(id: p.id) } else if extra == "versioni", let s = library.songs.first(where: { library.versionCount($0) > 1 }) { VersionsView(song: s) } else { KindView() } }
+            NavigationStack { if extra == "anno" { JourneyYear(year: 2022, songs: library.songs.filter { ($0.order ?? 0) / 10000 == 2022 }, road: library.songs, day: SongDates.of(library.songs, library.periods).born) } else if extra == "disco" { DiscView(name: "2 Alivë") } else if extra == "sigle" { AlbumView(name: "Altre") } else if extra == "blocco" { LivePreview() } else if extra == "ascolti" { StatsView() } else if extra == "testi" { MissingView() } else if extra == "fuori" { OutsideView(code: "SC") } else if extra == "cerca" { SongsView(query: "popin") } else if extra.hasPrefix("copia") { Text(extra).padding() } else if extra == "palestra", let p = Playlists.shared.list.first { PlaylistView(id: p.id) } else if extra == "versioni", let s = library.songs.first(where: { library.versionCount($0) > 1 }) { VersionsView(song: s) } else { KindView() } }
         }
         #endif
     }
@@ -204,6 +204,9 @@ struct RootView: View {
                 Playlists.shared.reload(); Energy.shared.reloadMarks(); player.stats.reload(); await library.reloadAll()
                 extra = "copia: preferiti \(library.favorites.count), playlist \(id.map { Playlists.shared.songs($0, library).count } ?? -1), canzoni \(library.songs.count), file \(p.files.count)"
             } catch { extra = "copia: errore \(error)" }
+        case "cerca": extra = "cerca"
+        case "timer": player.sleep(minutes: 30); showPlayer = true
+        case "cocoon": tab = 3; theme.use(era: "COCOON e nuove", base: "F1F1F3")
         case "colore": tab = 3; theme.use(era: "LYFESTYLE", base: "B9521A")
         default: tab = 0
         }
@@ -318,9 +321,9 @@ struct SongRow: View {
 struct SongsView: View {
     @EnvironmentObject var library: Library
     @EnvironmentObject var player: Player
-    @State private var query = ""
-
+    @State private var query: String
     @State private var index: [SearchRow] = []
+    init(query: String = "") { _query = State(initialValue: query) }
 
     private var shown: [Song] {
         guard !TextTools.key(query).isEmpty else { return library.headSongs }

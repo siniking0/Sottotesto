@@ -4,9 +4,8 @@ on:
   push:
     branches-ignore: [main]
     paths: ['anteprima/**', '.github/workflows/anteprima.yml', 'Sources/**', 'Shared/**', 'Widget/**', 'project.yml']
-# Su questo ramo le schermate si salvano da sole in resoconto/: servono i permessi di scrittura.
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: foto-${{ github.ref }}
   cancel-in-progress: true
@@ -15,25 +14,48 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-26]
-    runs-on: ${{ matrix.mac }}
+        # "prima" compila il codice di partenza (la V11.5 piu' i soli casi di prova), "dopo" quello del ramo.
+        quando: [prima, dopo]
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scegli il codice
+        id: s
+        run: |
+          Q=${{ matrix.quando }}; L=""; M=0
+          for r in $(grep -vE '^(#|base |$)' anteprima/schermate.txt | tr -d '\r'); do
+            case "$r" in *+) [ $Q = prima ] && continue; r=${r%+};; esac
+            L="$L $r"; [ -f "resoconto/$Q/$r.jpg" ] || M=1
+          done
+          echo "lista=$L" >> "$GITHUB_OUTPUT"
+          # Le "prima" non cambiano mai: fatte una volta, bastano.
+          if [ $Q = prima ] && [ $M = 0 ]; then echo "fare=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "fare=si" >> "$GITHUB_OUTPUT"
+          if [ $Q = prima ]; then
+            B=$(awk '$1=="base"{print $2}' anteprima/schermate.txt | tr -d '\r')
+            rm -rf Sources Shared Widget Resources Assets.xcassets
+            git checkout -q "$B" -- Sources Shared Widget Resources Assets.xcassets project.yml
+          fi
       # Il programma gia' pronto (pochi secondi) al posto di Homebrew, che sui Mac piu' vecchi ci mette 5-9 minuti.
       - name: Prepara il progetto
+        if: steps.s.outputs.fare == 'si'
         run: |
           # ONNX Runtime di Microsoft (licenza MIT): fa girare le reti che mettono a tempo i testi.
           bash strumenti/libreria.sh
           curl -sSfL -o /tmp/x.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.42.0/xcodegen.zip && unzip -q /tmp/x.zip -d /tmp && chmod +x /tmp/xcodegen/bin/xcodegen && /tmp/xcodegen/bin/xcodegen generate \
             || { brew install xcodegen && xcodegen generate; }
       - name: Compila per il simulatore
+        if: steps.s.outputs.fare == 'si'
         run: |
           set -o pipefail
           X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -rV | head -1); [ -n "$X" ] && sudo xcode-select -s "$X"; xcodebuild -version
           xcodebuild -project Sottotesto.xcodeproj -scheme Sottotesto -configuration Debug -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO SWIFT_OPTIMIZATION_LEVEL=-O build > build.log 2>&1 && grep BUILD build.log || { grep -E "error:" build.log | sort -u | head -9 | sed "s|$PWD/||; s/^/::error::/"; exit 1; }
       - name: Fotografa
+        if: steps.s.outputs.fare == 'si'
         run: |
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; l=[(k,x) for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone') and 'Pro' in x['name']]; print(l[-1][1]['udid'])")
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
@@ -43,25 +65,44 @@ jobs:
           mkdir -p "$D"; python3 anteprima/dati.py "$D"; cp anteprima/tempo.m4a "$D/"
           xcrun simctl status_bar "$ID" override --time "9:41" --batteryState charged --batteryLevel 100 || true
           # Niente rete: nelle schermate non entrano foto, copertine o testi veri, e si vede che l'app va anche offline.
-          C=$(awk '$1=="cartella"{print $2}' anteprima/schermate.txt); [[ "$C" =~ ^[a-z0-9-]+$ ]]; mkdir -p "foto/$C"
-          for s in $(grep -vE '^(#|cartella |$)' anteprima/schermate.txt); do
+          C=${{ matrix.quando }}; mkdir -p "foto/$C"
+          for s in ${{ steps.s.outputs.lista }}; do
             xcrun simctl launch --terminate-running-process "$ID" it.sottotesto.player -senzarete -anteprima $s
             sleep 24
             if [ $s = isola ]; then xcrun simctl launch "$ID" com.apple.Preferences; sleep 5; fi
             xcrun simctl io "$ID" screenshot $s.png
             sips -Z 1100 -s format jpeg -s formatOptions 60 $s.png --out "foto/$C/$s.jpg" >/dev/null
           done
-          ls "$HOME/Library/Logs/DiagnosticReports" 2>/dev/null | grep -iE "sottotesto|UNRWidget" | sed 's/^/::warning::Chiusura: /' || echo "nessun crash"
-      - name: Salva le schermate sul ramo
-        if: github.ref == 'refs/heads/idee-claude-code'
-        run: |
+          K=$(ls "$HOME/Library/Logs/DiagnosticReports" 2>/dev/null | grep -iE "sottotesto|UNRWidget" || true)
+          if [ -n "$K" ]; then echo "$K" | sed 's/^/::warning::Chiusura: /'; else echo "nessun crash"; fi
+      - uses: actions/upload-artifact@v4
+        if: steps.s.outputs.fare == 'si'
+        with:
+          name: foto-${{ matrix.quando }}
+          path: foto
+  # Un lavoro a parte: e' l'unico che puo' scrivere, e scrive solo le schermate su questo ramo.
+  salva:
+    needs: foto
+    if: ${{ !cancelled() && github.ref == 'refs/heads/idee-claude-code' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: foto-*
+          path: ${{ runner.temp }}/foto
+          merge-multiple: true
+      - run: |
+          F="$RUNNER_TEMP/foto"; [ -n "$(ls "$F" 2>/dev/null)" ] || exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for i in 1 2 3 4 5; do
             git fetch -q origin idee-claude-code && git checkout -qf -B salva FETCH_HEAD
-            mkdir -p resoconto && cp -R foto/* resoconto/ && git add resoconto
+            mkdir -p resoconto && cp -R "$F"/* resoconto/ && git add resoconto
             git diff --cached --quiet && exit 0
-            git commit -qm "Schermate: $(ls foto | tr '\n' ' ')"
+            git commit -qm "Schermate: $(ls "$F" | tr '\n' ' ')"
             git push -q origin HEAD:refs/heads/idee-claude-code && exit 0
             sleep 5
           done
