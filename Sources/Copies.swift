@@ -279,7 +279,7 @@ struct CopiesView: View {
         defer { working = false }
         var ids = await library.throwAway(same)
         ids += await library.throwAway(similar)
-        for id in ids { player.stopIfPlaying(id) }
+        player.stopIfPlaying(Set(ids))
         same = []
         similar = []
         ready = false
