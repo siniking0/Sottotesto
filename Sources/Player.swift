@@ -26,6 +26,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     }
     @Published private(set) var shuffle = false
 
+    /// Copertina per la schermata di blocco: la stessa a ogni riga cantata.
+    private var systemCover: MPMediaItemArtwork?
     private var audio: AVAudioPlayer?
     private var queue: [Song] = []
     /// Messe in coda da te: suonano dopo quella in corso, poi si riprende l'elenco da dove era.
@@ -228,6 +230,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         clock.time = audio?.currentTime ?? 0
         lyrics = LyricsDoc()
         artwork = nil
+        systemCover = nil
         if paused { timer?.invalidate(); untouched = true } else { tick(); begun(song) }
         remember()
         savePoint()
@@ -248,8 +251,17 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             image = await Covers.load(Album(name: song.group, songs: original.filter { $0.group == song.group }))
         }
         guard current?.id == song.id else { return }
-        artwork = image
-        backdrop = image.map { Covers.tiny($0) }
+        // Rimpicciolita una volta sola, fuori dal main thread.
+        let source = image
+        let made = await Task.detached(priority: .userInitiated) { () -> (UIImage, UIImage, UIImage)? in
+            guard let i = source else { return nil }
+            let big = Covers.shrink(i, 1200)
+            return (big.preparingForDisplay() ?? big, Covers.shrink(i, 600), Covers.tiny(i))
+        }.value
+        guard current?.id == song.id else { return }
+        artwork = made?.0
+        systemCover = made.map { Player.cover($0.1) }
+        backdrop = made?.2
         nowPlaying()
     }
 
@@ -453,7 +465,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
             MPNowPlayingInfoPropertyElapsedPlaybackTime: audio?.currentTime ?? 0,
             MPNowPlayingInfoPropertyPlaybackRate: playing ? 1.0 : 0.0
         ]
-        if let a = artwork { i[MPMediaItemPropertyArtwork] = Player.cover(a) }
+        if let a = systemCover { i[MPMediaItemPropertyArtwork] = a }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = i
     }
 }
