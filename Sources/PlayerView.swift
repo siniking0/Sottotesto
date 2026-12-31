@@ -562,29 +562,31 @@ struct LyricsEditor: View {
     /// Il testo com'era all'apertura, per sapere se c'e' qualcosa da perdere.
     @State private var start = ""
     @State private var ready = false
-    /// Quello che c'era prima di Incolla o Cerca online.
-    @State private var before: String?
+    /// Quello che c'era prima di Incolla, Cerca online o di un testo salvato dai siti: si torna indietro un passo alla volta.
+    @State private var before: [String] = []
+    /// Una bozza mai salvata e' finita qui sopra: prima di chiudere si chiede.
+    @State private var draft = false
     @State private var leaving = false
     @State private var emptying = false
 
-    private var changed: Bool { ready && text != start }
+    private var changed: Bool { ready && (text != start || draft && !before.isEmpty) }
 
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Button("Cerca online") { Task { await search() } }.disabled(searching)
+                    Button("Cerca online") { Task { await search() } }.disabled(searching || !ready)
                     Spacer()
                     Button("Apri i siti") { genius = true }
                     Spacer()
                     PasteButton(payloadType: String.self) { s in
                         let joined = s.joined(separator: "\n")
                         Task { @MainActor in replace(joined) }
-                    }
+                    }.disabled(!ready)
                 }.buttonStyle(.bordered)
                 if !note.isEmpty { Text(note).font(.footnote).foregroundStyle(.secondary) }
-                if let b = before { Button("Torna al testo di prima") { text = b; before = nil; note = "" }.font(.footnote).frame(minHeight: 44) }
-                TextEditor(text: $text).autocorrectionDisabled().scrollContentBackground(.hidden)
+                if !before.isEmpty { Button("Torna al testo di prima") { text = before.removeLast(); note = "" }.font(.footnote).frame(minHeight: 44) }
+                TextEditor(text: $text).autocorrectionDisabled().scrollContentBackground(.hidden).disabled(!ready)
                     .padding(8).background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
             }
             .padding()
@@ -616,7 +618,7 @@ struct LyricsEditor: View {
     /// Mette un testo nuovo e tiene da parte quello di prima.
     private func replace(_ t: String) {
         guard t != text else { return }
-        before = text.isEmpty ? nil : text
+        if !text.isEmpty { before.append(text) }
         text = t
     }
 
@@ -624,6 +626,7 @@ struct LyricsEditor: View {
     private func afterSites() async {
         let t = await LyricsStore.load(id: song.id, url: song.url).raw
         guard t != start else { return }
+        if text != start, !text.isEmpty { draft = true }
         replace(t)
         start = t
     }

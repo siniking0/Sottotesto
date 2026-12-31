@@ -212,7 +212,7 @@ struct RootView: View {
 
     /// Se la canzone non ha testo lo cerca su LRCLIB una volta sola; se c'è resta salvato, anche offline.
     private func autoLyrics() async {
-        guard let s = player.current, let now = library.songs.first(where: { $0.id == s.id }), now.lyrics == 0, tried.insert(s.id).inserted else { return }
+        guard let s = player.current, let now = library.songs.first(where: { $0.id == s.id }), now.lyrics == 0, !HandMade.ids.contains(Fixes.key(s.id)), tried.insert(s.id).inserted else { return }
         guard let t = try? await OnlineLyrics.find(title: s.title, artist: s.artist, duration: s.duration, other: s.names ?? [], otherVersion: true) else { return }
         guard library.songs.first(where: { $0.id == s.id })?.lyrics == 0 else { return }
         try? library.setLyrics(t, for: s)
