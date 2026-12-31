@@ -27,6 +27,7 @@ def main():
         q = m[0].rstrip('.,;'); p = hashlib.sha256(q.encode()).hexdigest()[:12]; u = prima.get(p, {}).get('u')
         if not u:
             u = immagine(q); time.sleep(0.25)
+        if 'placeholder' in (u or ''): u = ''  # la pagina non ha una copertina sua
         if u: conta[1] += 1; out.append(dict(t=list(dict.fromkeys(A.names(nome)[0]))[:4], s=next((A.sec(c) for c in r if A.sec(c)), 0), u=re.sub(r'-(?:large|t\d+x\d+)\.', '-t500x500.', u), p=p))
         else: conta[2] += 1
     print('senza pagina', conta[0], 'trovate', conta[1], 'pagina non piu\' presente', conta[2])
