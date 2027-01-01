@@ -119,13 +119,12 @@ struct EraLink: View {
     @State private var picking = false
     @State private var choice: PhotosPickerItem?
     @State private var failed = false
+    @State private var open: Peek?
 
     var body: some View {
         let name = item.album.name
         let photo = photos.full(name)
-        NavigationLink {
-            if item.disc { DiscView(name: name).toolbar { EraPhotoButton(era: name) } } else { EraView(name: name) }
-        } label: {
+        Button { open = Peek(kind: .home(name, disc: item.disc)) } label: {
             EraPage(item: item, size: size, bottom: bottom, photo: photo, frame: photos.frame(name))
         }
             .buttonStyle(.plain)
@@ -138,6 +137,7 @@ struct EraLink: View {
                     .buttonStyle(.plain).offset(y: -size.height * 0.1)
                 }
             }
+            .sheet(item: $open) { PeekSheet(item: $0) }
             .photosPicker(isPresented: $picking, selection: $choice, matching: .images)
             .onChange(of: choice) { i in
                 guard let i else { return }

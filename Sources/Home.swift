@@ -7,6 +7,7 @@ struct HomeView: View {
     @EnvironmentObject var news: NewsStore
     @EnvironmentObject var player: Player
     @AppStorage("ultimiAscolti") private var recent = Data()
+    @State private var open: Peek?
     let openNews: () -> Void
 
     var body: some View {
@@ -37,6 +38,7 @@ struct HomeView: View {
             .overlay(alignment: .top) { StatusPill() }
         }
         .background { Backdrop().ignoresSafeArea() }
+        .sheet(item: $open) { PeekSheet(item: $0) }
         .toolbar(.hidden, for: .navigationBar)
         .task(id: library.songs.count) { await news.compare(library.songs) }
     }
@@ -100,7 +102,7 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 10) {
                 head("Fuori dalle ere")
                 ForEach(rest) { a in
-                    NavigationLink { AlbumView(name: a.name) } label: {
+                    Button { open = Peek(kind: .era(a.name)) } label: {
                         HStack {
                             Text(a.name).font(.headline)
                             Spacer()

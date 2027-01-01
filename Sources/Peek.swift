@@ -3,7 +3,7 @@ import SwiftUI
 /// Un album aperto da fuori: sale una scheda sopra la pagina, senza lasciarla.
 /// Parte a tre quarti; dalla maniglia in alto si fa piu' bassa o a tutto schermo.
 struct Peek: Identifiable {
-    enum Kind { case era(String), disc(String), only(String), never(Scrapped) }
+    enum Kind { case era(String), disc(String), only(String), never(Scrapped), home(String, disc: Bool) }
     let kind: Kind
     var id: String {
         switch kind {
@@ -11,6 +11,7 @@ struct Peek: Identifiable {
         case .disc(let n): return "r" + n
         case .only(let c): return "e" + c
         case .never(let s): return "m\(s.id)"
+        case .home(let n, let d): return (d ? "hr" : "hu") + n
         }
     }
 }
@@ -65,6 +66,8 @@ struct PeekSheet: View {
         case .disc(let n): DiscView(name: n)
         case .only(let c): ExclusiveView(code: c)
         case .never(let s): ScrappedView(item: s)
+        // Dalla Home: con il tasto per cambiare la foto dell'era.
+        case .home(let n, let d): if d { DiscView(name: n).toolbar { EraPhotoButton(era: n) } } else { EraView(name: n) }
         }
     }
 }
