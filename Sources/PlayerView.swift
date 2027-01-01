@@ -53,7 +53,11 @@ struct PlayerView: View {
                         first(g.size)
                             .background { GeometryReader { x in Color.clear.preference(key: PlayerScroll.self, value: x.frame(in: .named("lettore")).minY) } }
                         LyricsBox(editing: $editing, big: $big).padding(.horizontal, 16).id("testo")
-                        if let s = player.current { CreditsView(song: library.songs.first { $0.id == s.id } ?? s).padding(.horizontal, 16) }
+                        if let p = player.current {
+                            let s = library.songs.first { $0.id == p.id } ?? p
+                            CreditsView(song: s).padding(.horizontal, 16)
+                            NotesView(song: s).padding(.horizontal, 16).id("note")
+                        }
                     }
                     .padding(.bottom, 24)
                 }
@@ -69,8 +73,9 @@ struct PlayerView: View {
                 #if DEBUG
                 .task {
                     let args = ProcessInfo.processInfo.arguments
-                    guard args.contains("testo") || args.contains("italiano") else { return }
+                    guard args.contains("testo") || args.contains("italiano") || args.contains("note") else { return }
                     try? await Task.sleep(nanoseconds: 1_500_000_000)
+                    if args.contains("note") { proxy.scrollTo("note", anchor: .bottom); return }
                     if args.contains("italiano") {
                         Italian.shared.sample(player.lyrics)
                         UserDefaults.standard.set(true, forKey: "testoItaliano")

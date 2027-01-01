@@ -14,4 +14,4 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: swiftc -O -swift-version 5 Sources/Periods.swift Sources/Audio.swift Sources/Match.swift prova/main.swift -o p && ./p
+      - run: swiftc -O -swift-version 5 Sources/Periods.swift Sources/Audio.swift Sources/Match.swift Sources/NotesData.swift prova/main.swift -o p && ./p

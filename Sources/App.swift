@@ -144,6 +144,8 @@ struct RootView: View {
         }
         // Misura la spinta delle canzoni gia' dall'apertura, con calma, cosi' le playlist sono pronte.
         .task(id: library.songs.count) { try? await Task.sleep(nanoseconds: 8_000_000_000); if !Task.isCancelled, !library.busy, !library.songs.isEmpty { Energy.shared.start(library.songs) } }
+        // Le note del tracker, pronte anche senza rete.
+        .task { try? await Task.sleep(nanoseconds: 15_000_000_000); if !Task.isCancelled { await TrackNotes.shared.open() } }
         // Le copertine che mancano, una alla volta.
         .task(id: library.songs.count) { try? await Task.sleep(nanoseconds: 12_000_000_000); if !Task.isCancelled, !library.songs.isEmpty { await SongCovers.shared.start(library) } }
         .onChange(of: player.current?.id) { _ in Task { await autoLyrics() } }
@@ -217,6 +219,7 @@ struct RootView: View {
                 extra = "copia: preferiti \(library.favorites.count), playlist \(id.map { Playlists.shared.songs($0, library).count } ?? -1), canzoni \(library.songs.count), file \(p.files.count)"
             } catch { extra = "copia: errore \(error)" }
         case "cerca": extra = "cerca"
+        case "note": if let s = player.current { TrackNotes.shared.sample(s) }; showPlayer = true
         case "auto": try? await Task.sleep(nanoseconds: 2_000_000_000); extra = "auto"
         case "barra", "striscia":
             if args[i + 1] == "striscia", let s = library.songs.first(where: { $0.lyrics == 2 && library.versionCount($0) > 1 }) { player.play(s, in: library.songs); player.seek(13)
@@ -274,12 +277,17 @@ struct SongRow: View {
     let list: [Song]
     /// Dentro il Viaggio: si va in ordine di data e si ricorda il punto.
     var journey = false
+    /// Nella pagina del suo disco: album e data si leggono gia' in alto.
+    var inDisc = false
+    /// La data serve ancora dove le canzoni non sono uscite tutte insieme.
+    var dated = false
     @State private var moving = false
     @State private var adding = false
     @State private var choosing = false
 
     private var detail: String {
         var p: [String] = song.artist == "Yeat" ? [] : [song.artist]
+        if inDisc { return (p + (dated ? [song.made ?? ""] : [])).filter { !$0.isEmpty }.joined(separator: " · ") }
         p.append(song.era ?? (song.group == "Altre" ? "Altre" : song.album))
         if let d = song.made { p.append((song.released == true ? "uscita " : "") + d) }
         return p.joined(separator: " · ")
@@ -297,7 +305,7 @@ struct SongRow: View {
                             .foregroundStyle(player.current?.id == song.id ? theme.color : Color.primary)
                         if let b = song.badge { Badge(code: b) }
                     }
-                    Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    if !detail.isEmpty { Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                 }
                 Spacer(minLength: 4)
                 if song.kind == "?" { Image(systemName: "questionmark.circle").font(.caption).foregroundStyle(.orange).accessibilityLabel("Released o Unreleased, da confermare") }

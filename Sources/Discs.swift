@@ -37,12 +37,12 @@ struct DiscView: View {
             .frame(maxWidth: .infinity).padding(.vertical, 8)
             .listRowSeparator(.hidden).listRowBackground(Color.clear)
             if tracks.isEmpty {
-                ForEach(songs) { SongRow(song: $0, list: songs) }
+                ForEach(songs) { SongRow(song: $0, list: songs, inDisc: true, dated: disc == nil) }
             } else {
                 ForEach(onlyMissing ? missing : tracks) { t in
-                    if let mine = have[t.id] { ForEach(mine) { SongRow(song: $0, list: songs) } } else { gap(t) }
+                    if let mine = have[t.id] { ForEach(mine) { SongRow(song: $0, list: songs, inDisc: true) } } else { gap(t) }
                 }
-                if !onlyMissing, let more = have[0] { ForEach(more) { SongRow(song: $0, list: songs) } }
+                if !onlyMissing, let more = have[0] { ForEach(more) { SongRow(song: $0, list: songs, inDisc: true, dated: true) } }
             }
             // Fuori dal totale: uscite solo su CD, vinile o in vendita digitale.
             let extras = library.extras(name)
@@ -54,7 +54,7 @@ struct DiscView: View {
                     Text("Solo nelle edizioni a pagamento, non contano nel totale").font(.caption).foregroundStyle(.secondary)
                 }
                 .padding(.top, 14).listRowBackground(Color.clear).listRowSeparator(.hidden)
-                if !onlyMissing { ForEach(extras) { SongRow(song: $0, list: extras) } }
+                if !onlyMissing { ForEach(extras) { SongRow(song: $0, list: extras, inDisc: true, dated: true) } }
                 ForEach(lost) { gap($0) }
             }
         }

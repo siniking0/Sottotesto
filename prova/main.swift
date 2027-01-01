@@ -29,3 +29,12 @@ let good = [near(Match.point(15, from: v1, length: 60, to: v2, other: 70), 10), 
             near(Match.point(30, from: [], length: 60, to: v2, other: 60), 30), Match.point(30, from: [], length: 60, to: v2, other: 90) == nil]
 print("STESSA FRASE", good)
 if good.contains(false) { exit(1) }
+
+// Note del tracker: righe inventate, con virgolette e a capo nelle caselle.
+let foglio = "Titolo,,,\n\"Rec. Era\n(x)\",Name,\"Notes (Join)\",Track Length\nLyfëstyle [V1],\"Prova Uno [V2]\n(feat. X)\n(Altro nome, Terzo)\",\"OG Filename: prova uno_1\nTrack 1 on Luh Leakyz Vol. 1. Said \"\"ciao\"\" live. This leaked in May. Done, ok.\",2:44\n4L,Vuota,,1:00\n"
+let rr = NotesData.rows(Data(foglio.utf8), released: true), st = NotesData.story(rr.first?.t ?? "")
+let notes = [rr.count == 1, rr.first?.k == ["provauno", "altronome", "terzo"], rr.first?.v == "V2", rr.first?.s == 164, rr.first?.e == "Lyfëstyle [V1]", st.file == "prova uno_1",
+             st.text == "Track 1 on Luh Leakyz Vol. 1. Said \"ciao\" live. Done, ok.",
+             NotesData.pick(rr, seconds: 165, released: true, version: nil, disc: "Luh Leakyz Vol. 1", era: nil) != nil, NotesData.pick(rr, seconds: 120, released: true, version: nil, disc: nil, era: nil) == nil]
+print("NOTE", notes, st.text)
+if notes.contains(false) { exit(1) }

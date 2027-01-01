@@ -27,7 +27,7 @@ targets:
         SWIFT_OBJC_BRIDGING_HEADER: Sources/Rete/rete.h
         OTHER_LDFLAGS: ["$(inherited)", "-lc++"]
         MARKETING_VERSION: "11.5"
-        CURRENT_PROJECT_VERSION: "31"
+        CURRENT_PROJECT_VERSION: "32"
     info:
       path: Info.plist
       properties:
@@ -57,7 +57,7 @@ targets:
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
         MARKETING_VERSION: "11.5"
-        CURRENT_PROJECT_VERSION: "31"
+        CURRENT_PROJECT_VERSION: "32"
     info:
       path: Widget/Info.plist
       properties:
