@@ -146,6 +146,7 @@ struct AlbumsView: View {
 
     var body: some View {
         let tiles = exclusive ? only : released ? discs : periods
+        FindIn(songs: library.songs, prompt: "Cerca in tutte le canzoni") {
         ScrollView {
             VStack(spacing: 14) {
                 Picker("Sezione", selection: Binding(get: { journey ? 3 : exclusive ? 2 : released ? 1 : 0 }, set: { journey = $0 == 3; exclusive = $0 == 2; released = $0 == 1 })) {
@@ -175,6 +176,7 @@ struct AlbumsView: View {
             if library.songs.isEmpty && !library.busy { EmptyLibrary().padding(16) }
         }
         .glassPage()
+        }
         .navigationTitle("Album")
         .toolbar { NavigationLink { StatsView() } label: { Label("Ascolti", systemImage: "clock") } }
         .overlay(alignment: .top) { StatusPill() }
@@ -182,7 +184,7 @@ struct AlbumsView: View {
 
     /// Album cominciati e mai usciti.
     @ViewBuilder private var never: some View {
-        let list = Scrapped.all.map { a in (a, library.songs.filter { a.has($0) }) }.filter { !$0.1.isEmpty }
+        let list = library.neverOut
         if !list.isEmpty {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Mai usciti").font(.title2.bold())
@@ -256,6 +258,7 @@ struct ExclusiveView: View {
     var body: some View {
         let songs = library.songs.filter { $0.isExclusive && $0.badge == code }
         let groups = Dictionary(grouping: songs, by: { $0.group }).sorted { (library.periods.position($0.key) ?? 999) > (library.periods.position($1.key) ?? 999) }
+        FindIn(songs: songs) {
         List {
             ForEach(groups, id: \.key) { g in
                 Text(g.key).font(.title3.bold()).padding(.top, 8).listRowBackground(Color.clear).listRowSeparator(.hidden)
@@ -263,6 +266,7 @@ struct ExclusiveView: View {
             }
         }
         .listStyle(.plain).glassPage()
+        }
         .navigationTitle(ExclusiveView.names.first { $0.0 == code }?.1 ?? code).navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -298,6 +302,7 @@ struct AlbumView: View {
         let all = library.songs.filter { $0.group == name && $0.isUnreleased }
         let groups = parts(library.grouped(versionsOf: all))
         let songs = groups.flatMap { $0.songs }
+        FindIn(songs: all) {
         List {
             VStack(spacing: 14) {
                 AlbumCover(album: Album(name: name, songs: songs)).frame(maxWidth: 250)
@@ -328,6 +333,7 @@ struct AlbumView: View {
         }
         .listStyle(.plain)
         .glassPage()
+        }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {

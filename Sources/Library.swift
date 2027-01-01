@@ -57,10 +57,18 @@ struct SongGroup: Identifiable {
 
 @MainActor
 final class Library: ObservableObject {
-    @Published private(set) var songs: [Song] = [] { didSet { kin = nil; ranks = [:]; heads = nil } }
+    @Published private(set) var songs: [Song] = [] { didSet { kin = nil; ranks = [:]; heads = nil; lost = nil } }
     private var kin: Families?
     private var ranks: [String: (Int, Int, Int)] = [:]
     private var heads: [Song]?
+    private var lost: [(Scrapped, [Song])]?
+    /// Gli album mai usciti di cui hai qualcosa: si ricalcolano solo quando cambia la raccolta.
+    var neverOut: [(Scrapped, [Song])] {
+        if let l = lost { return l }
+        let l = Scrapped.all.map { a in (a, songs.filter { a.has($0) }) }.filter { !$0.1.isEmpty }
+        lost = l
+        return l
+    }
 
     /// Posto della canzone tra le sue versioni: le espressioni regolari si fanno una volta sola.
     func rank(_ s: Song) -> (Int, Int, Int) {

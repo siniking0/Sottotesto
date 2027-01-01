@@ -7,9 +7,9 @@ enum Backup {
     enum Problem: Error { case wrong }
 
     private static let keys = ["preferiti", "spostamenti", "versioneScelta", "testiMiei", "testiCorretti", "testiCercati", "colore", "coloreMio", "coloreEra", "coloreEraBase",
-                               "fotoEre", "playlist", "ultimiAscolti", "ordineAlbum", "misuraAlbum", "tieniVersioni", "raggruppaVersioni", "testoItaliano", "viaggioDa", "viaggioSolo", "viaggioOrdine", "copertinaTesto", "segni", "testiTempo"]
+                               "fotoEre", "playlist", "ultimiAscolti", "ordineAlbum", "misuraAlbum", "tieniVersioni", "raggruppaVersioni", "testoItaliano", "viaggioDa", "viaggioSolo", "viaggioOrdine", "segni", "testiTempo"]
     /// Aggiunte dopo: una copia vecchia non le contiene, e ripristinandola non si devono perdere.
-    private static let later: Set<String> = ["rigaLettore", "ripeti", "tempoMio"]
+    private static let later: Set<String> = ["rigaLettore", "ripeti", "tempoMio", "copertinaTesto"]
     /// Il tipo scelto a mano per ogni playlist.
     private static func isLater(_ k: String) -> Bool { later.contains(k) || k.hasPrefix("aria-") }
     private static let folders = ["Testi", "Copertine", "Foto ere", "Italiano"]

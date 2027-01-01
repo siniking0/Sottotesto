@@ -136,7 +136,9 @@ struct RootView: View {
         }
         .onChange(of: library.fixes.v) { _ in player.reloadLyrics() }
         // Le ere da scegliere nel widget per l'auto.
-        .task(id: library.songs.count) {
+        .task(id: library.busy ? -1 : library.periods.version * 100_000 + library.songs.count) {
+            // Solo a raccolta ordinata: prima le ere non hanno ancora il loro posto.
+            guard !library.busy, library.periods.version > 0 else { return }
             let l = library.albums.map { $0.name }.filter { $0 != "Altre" }
             guard !l.isEmpty else { return }
             Shared.save(eras: l.map { .init(name: $0, hex: EraPage.themes[$0.precomposedStringWithCanonicalMapping]?.hex ?? "30D158") })
@@ -173,7 +175,7 @@ struct RootView: View {
         case "provaalbum": showPlayer = true
         case "tempo": extra = "copia: " + (await TempoHunt.shared.selfTest(library))
         case "casuale": player.toggleShuffle(); extra = "disco"
-        case "album": tab = 1; UserDefaults.standard.set(false, forKey: "sezioneAlbum")
+        case "album", "trova": tab = 1; UserDefaults.standard.set(false, forKey: "sezioneAlbum")
         case "released": tab = 1; UserDefaults.standard.set(true, forKey: "sezioneAlbum"); UserDefaults.standard.set("medium", forKey: "misuraAlbum")
         case "piccoli": tab = 1; UserDefaults.standard.set("small", forKey: "misuraAlbum")
         case "news", "notizie": tab = 4; UserDefaults.standard.set(args[i + 1] == "news" ? 0 : 1, forKey: "sezioneNews")

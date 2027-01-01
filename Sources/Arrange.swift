@@ -38,6 +38,7 @@ struct PeriodsView: View {
             }
         }
         .glassPage()
+        .task { await PhotoClues.shared.look(library.songs) }
         .navigationTitle("Periodi").navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Annullare gli spostamenti fatti a mano?", isPresented: $confirmUndo, titleVisibility: .visible) {
             Button("Annulla gli spostamenti", role: .destructive) { library.undoMoves() }

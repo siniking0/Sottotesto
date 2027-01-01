@@ -13,6 +13,7 @@ struct DiscView: View {
         let have = Dictionary(grouping: songs, by: { $0.track ?? 0 })
         let tracks = disc?.tracks ?? []
         let missing = tracks.filter { have[$0.id] == nil }
+        FindIn(songs: songs + library.extras(name)) {
         List {
             VStack(spacing: 14) {
                 AlbumCover(album: Album(name: name, songs: songs)).frame(maxWidth: 230)
@@ -58,7 +59,8 @@ struct DiscView: View {
                 ForEach(lost) { gap($0) }
             }
         }
-        .listStyle(.plain).glassPage().navigationBarTitleDisplayMode(.inline)
+        .listStyle(.plain).glassPage()
+        }.navigationBarTitleDisplayMode(.inline)
     }
 
     private func gap(_ t: Periods.Track) -> some View {

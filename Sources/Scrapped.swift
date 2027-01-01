@@ -61,14 +61,16 @@ struct ScrappedView: View {
     let item: Scrapped
 
     var body: some View {
-        let songs = library.grouped(versionsOf: library.songs.filter { item.has($0) }).sorted { ($0.order ?? Int.max, $0.title) < ($1.order ?? Int.max, $1.title) }
+        let all = library.neverOut.first { $0.0.id == item.id }?.1 ?? []
+        let songs = library.grouped(versionsOf: all).sorted { ($0.order ?? Int.max, $0.title) < ($1.order ?? Int.max, $1.title) }
+        FindIn(songs: all) {
         List {
             VStack(spacing: 14) {
                 ScrappedCover(item: item, songs: songs).frame(maxWidth: 250)
                 VStack(spacing: 4) {
                     Text(item.name).font(.title2.bold()).multilineTextAlignment(.center)
                     if !item.sub.isEmpty { Text(item.sub).font(.headline).foregroundStyle(.secondary).multilineTextAlignment(.center) }
-                    Text("Mai uscito · " + item.years + " · " + (songs.count == 1 ? "1 canzone" : "\(songs.count) canzoni")).font(.subheadline).foregroundStyle(.secondary)
+                    Text("Mai uscito · " + item.years + " · " + (all.count == 1 ? "1 canzone" : "\(all.count) canzoni")).font(.subheadline).foregroundStyle(.secondary)
                 }
                 Text(item.note + (item.after.isEmpty ? "" : " Dopo è arrivato " + item.after + ".")).font(.subheadline).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 12) {
@@ -81,6 +83,7 @@ struct ScrappedView: View {
             .listRowSeparator(.hidden).listRowBackground(Color.clear)
             ForEach(songs) { SongRow(song: $0, list: songs, inDisc: true, dated: true) }
         }
-        .listStyle(.plain).glassPage().navigationBarTitleDisplayMode(.inline)
+        .listStyle(.plain).glassPage()
+        }.navigationBarTitleDisplayMode(.inline)
     }
 }

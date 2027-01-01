@@ -1,5 +1,17 @@
 [
 {
+"name": "ADL [V2]",
+"sub": "La seconda idea di ADL",
+"years": "2025",
+"after": "ADL",
+"note": "Una tappa di passaggio tra il primo ADL e quello uscito.",
+"eras": [
+"ADL [V2]"
+],
+"songs": [],
+"u": "https://audio.unreleased.world/covers/yeat/adl-v2-82f356f4b3.jpg"
+},
+{
 "name": "A DANGEROUS LYFE [V1]",
 "sub": "ADL V1",
 "years": "2024",
@@ -161,9 +173,136 @@
 "v": "",
 "e": "Trëndi",
 "s": 126
+},
+{
+"k": "iwas",
+"v": "",
+"e": "Trëndi",
+"s": 131
+},
+{
+"k": "woa",
+"v": "V1",
+"e": "Trëndi",
+"s": 206
+},
+{
+"k": "dopesickk",
+"v": "V2",
+"e": "Trëndi",
+"s": 130
 }
 ],
 "u": "https://i.ibb.co/yvKjD6W/My-Lyfe.jpg"
+},
+{
+"name": "Up 2 Më [V1]",
+"sub": "",
+"years": "2021",
+"after": "Up 2 Më",
+"note": "Prima versione di Up 2 Më, messa da parte per lavorare a My Lyfe e Trëndi. Qualche canzone è poi finita nel disco vero.",
+"eras": [
+"Up 2 Më [V1]"
+],
+"songs": [
+{
+"k": "aintnothin",
+"v": "",
+"e": "4L",
+"s": 181
+},
+{
+"k": "goodday",
+"v": "",
+"e": "4L",
+"s": 144
+},
+{
+"k": "didwrong",
+"v": "V2",
+"e": "4L",
+"s": 196
+},
+{
+"k": "hello",
+"v": "V2",
+"e": "4L",
+"s": 178
+},
+{
+"k": "neverchanged",
+"v": "",
+"e": "4L",
+"s": 147
+},
+{
+"k": "offrip",
+"v": "V1",
+"e": "4L",
+"s": 145
+},
+{
+"k": "sayinwords",
+"v": "",
+"e": "4L",
+"s": 136
+},
+{
+"k": "allithinkbout",
+"v": "",
+"e": "Trëndi",
+"s": 172
+},
+{
+"k": "bakonperks",
+"v": "",
+"e": "Trëndi",
+"s": 120
+},
+{
+"k": "bakoutside",
+"v": "",
+"e": "Trëndi",
+"s": 137
+},
+{
+"k": "krazyup",
+"v": "V2",
+"e": "Trëndi",
+"s": 169
+},
+{
+"k": "madboutthat",
+"v": "V1",
+"e": "Trëndi",
+"s": 130
+},
+{
+"k": "pullup",
+"v": "V1",
+"e": "Trëndi",
+"s": 158
+},
+{
+"k": "robbedbank",
+"v": "",
+"e": "Trëndi",
+"s": 185
+},
+{
+"k": "rokstar",
+"v": "",
+"e": "Trëndi",
+"s": 133
+},
+{
+"k": "rolledin",
+"v": "",
+"e": "Trëndi",
+"s": 120
+}
+],
+"u": "https://audio.unreleased.world/covers/yeat/up-2-me-v1-c75e947ce0.png"
 },
 {
 "name": "Two Face",
@@ -271,7 +410,7 @@
 "sub": "",
 "years": "2019",
 "after": "",
-"note": "Progetto di marzo 2019 rimasto privato; la stessa copertina è tornata a luglio su altri tre brani.",
+"note": "Progetto di marzo 2019 rimasto privato. La stessa copertina è tornata a luglio su altri tre brani.",
 "eras": [],
 "songs": [
 {
@@ -321,24 +460,6 @@
 "v": "V2",
 "e": "Different Creature",
 "s": 155
-},
-{
-"k": "allmylife",
-"v": "",
-"e": "I'm So Me",
-"s": 176
-},
-{
-"k": "holdon",
-"v": "",
-"e": "I'm So Me",
-"s": 149
-},
-{
-"k": "howifelt",
-"v": "",
-"e": "I'm So Me",
-"s": 184
 }
 ],
 "u": "https://i1.sndcdn.com/artworks-000497855595-pqkmwc-original.jpg"

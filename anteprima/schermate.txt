@@ -1,7 +1,7 @@
 # "base": il codice di partenza per le schermate "prima". Poi le schermate da fare, una per riga (i casi sono in App.swift, preview()).
 # Con un + in fondo: solo "dopo", perche' prima quella parte non c'era.
 base 84c993c9781790e8bc2a3c1cd2cd50ddb9073f1d
-disco
 note+
-player+
-scartati+
+album+
+sigle+
+trova+

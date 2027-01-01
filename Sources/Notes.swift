@@ -137,12 +137,22 @@ private struct NoteTranslation: ViewModifier {
 @available(iOS 18.0, *)
 private struct NoteTranslator: ViewModifier {
     let text: String
+    @State private var ask = false
     @State private var config: TranslationSession.Configuration?
 
     func body(content: Content) -> some View {
         content
-            .onAppear { start() }
-            .onChange(of: text) { _, _ in start() }
+            .task(id: text) {
+                ask = false
+                guard !text.isEmpty else { return }
+                // Da sola solo se le lingue ci sono gia': altrimenti iOS chiederebbe di scaricarle a ogni canzone.
+                let s = await LanguageAvailability().status(from: Locale.Language(identifier: "en"), to: Locale.Language(identifier: "it"))
+                guard !Task.isCancelled else { return }
+                if s == .installed { start() } else { ask = s == .supported }
+            }
+            .overlay(alignment: .topTrailing) {
+                if ask, !text.isEmpty { Button("Traduci") { start() }.font(.footnote).frame(minHeight: 44).padding(.trailing, 20).padding(.top, 14) }
+            }
             .translationTask(config) { session in
                 let t = text
                 guard !t.isEmpty, let r = try? await session.translate(t) else { return }

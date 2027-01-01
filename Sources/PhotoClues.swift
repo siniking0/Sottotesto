@@ -24,6 +24,7 @@ final class PhotoClues: ObservableObject {
             let k = Library.moveKey(s)
             if marks[k] == nil {
                 let image = await TagReader.artwork(s.url)
+                if Task.isCancelled { break }
                 marks[k] = await Task.detached(priority: .utility) { image.flatMap { PhotoClues.mark($0) } ?? 0 }.value
             }
             if i % 25 == 0 { progress = Double(i) / Double(songs.count) }
@@ -84,6 +85,5 @@ struct PhotoCluesSection: View {
                 } header: { Text("Dalla foto: \(list.count)") } footer: { Text("Hanno la stessa foto di almeno quattro canzoni di quel periodo. È un indizio: decidi tu.") }
             }
         }
-        .task { await clues.look(library.songs) }
     }
 }
