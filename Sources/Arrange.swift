@@ -24,6 +24,7 @@ struct PeriodsView: View {
                 Text("Periodi e date vengono dal tracker: è la data di creazione, non quella del leak. Per le canzoni pubblicate è la data di uscita.")
             }
             .listRowBackground(Color.white.opacity(0.08))
+            PhotoCluesSection()
             if !doubt.isEmpty {
                 Section {
                     ForEach(doubt) { s in

@@ -1,0 +1,554 @@
+[
+{
+"name": "A DANGEROUS LYFE [V1]",
+"sub": "ADL V1",
+"years": "2024",
+"after": "ADL",
+"note": "Il primo ADL, previsto entro fine 2024, poi rimandato e ripensato aggiungendo il tema dell'amore.",
+"eras": [
+"A DANGEROUS LYFE [V1]"
+],
+"songs": [],
+"u": "https://audio.unreleased.world/covers/yeat/a-dangerous-lyfe-v1-e641c3925d.png"
+},
+{
+"name": "AftërLyfe (Deluxe)",
+"sub": "",
+"years": "2023",
+"after": "",
+"note": "Edizione allargata di AftërLyfe, cancellata a maggio 2023 perché Yeat preferiva fare un album nuovo.",
+"eras": [
+"AftërLyfe (Deluxe)"
+],
+"songs": [],
+"u": ""
+},
+{
+"name": "Lyfëstyle [V1]",
+"sub": "",
+"years": "2023",
+"after": "LYFESTYLE",
+"note": "La prima Lyfëstyle, pensata per il 2023 e superata da 2093; il titolo è tornato nel 2024.",
+"eras": [
+"Lyfëstyle [V1]"
+],
+"songs": [],
+"u": "https://audio.unreleased.world/covers/yeat/lyfestyle-v1-2e299346d8.jpg"
+},
+{
+"name": "Super geëky",
+"sub": "P!nk Lyfë, con Lil Uzi Vert",
+"years": "2022",
+"after": "",
+"note": "Album in coppia con Lil Uzi Vert, annunciato sui social nella primavera 2022 e poi sparito.",
+"eras": [
+"Super geëky"
+],
+"songs": [],
+"u": "https://audio.unreleased.world/covers/yeat/super-geeky-6942b9c9f8.jpg"
+},
+{
+"name": "NOCTURNAL",
+"sub": "",
+"years": "2021",
+"after": "",
+"note": "EP mostrato da Yeat in un'anteprima a gennaio 2021, poi accantonato mentre nasceva Alivë.",
+"eras": [],
+"songs": [
+{
+"k": "rackiefitness",
+"v": "V1",
+"e": "Alivë",
+"s": 141
+},
+{
+"k": "2high",
+"v": "V1",
+"e": "Alivë",
+"s": 168
+},
+{
+"k": "hello",
+"v": "",
+"e": "Alivë",
+"s": 110
+},
+{
+"k": "feelit",
+"v": "V1",
+"e": "Alivë",
+"s": 160
+}
+],
+"u": "https://i.ibb.co/jkSDh9R1/Nocturnal.jpg"
+},
+{
+"name": "4L with us",
+"sub": "4L V1",
+"years": "2021",
+"after": "4L",
+"note": "Prima idea di 4L, con una scaletta quasi del tutto diversa da quella uscita a giugno 2021.",
+"eras": [
+"4L with us"
+],
+"songs": [],
+"u": "https://audio.unreleased.world/covers/yeat/4l-with-us-5811366fea.png"
+},
+{
+"name": "My Lyfe",
+"sub": "",
+"years": "2021",
+"after": "Trëndi",
+"note": "EP dell'estate 2021 con copertina già fatta, scartato prima che uscisse Trëndi.",
+"eras": [],
+"songs": [
+{
+"k": "bootup",
+"v": "V1",
+"e": "Trëndi",
+"s": 227
+},
+{
+"k": "twizz",
+"v": "",
+"e": "Trëndi",
+"s": 180
+},
+{
+"k": "hundun",
+"v": "V1",
+"e": "Trëndi",
+"s": 124
+},
+{
+"k": "perctivated",
+"v": "V1",
+"e": "Trëndi",
+"s": 151
+},
+{
+"k": "aintworried",
+"v": "",
+"e": "Trëndi",
+"s": 127
+},
+{
+"k": "ucouldtell",
+"v": "V3",
+"e": "Trëndi",
+"s": 148
+},
+{
+"k": "getbusy",
+"v": "V1",
+"e": "Trëndi",
+"s": 157
+},
+{
+"k": "nohandoutz",
+"v": "V1",
+"e": "Trëndi",
+"s": 150
+},
+{
+"k": "still",
+"v": "V2",
+"e": "Trëndi",
+"s": 126
+},
+{
+"k": "nolz",
+"v": "",
+"e": "Trëndi",
+"s": 126
+}
+],
+"u": "https://i.ibb.co/yvKjD6W/My-Lyfe.jpg"
+},
+{
+"name": "Two Face",
+"sub": "",
+"years": "2019",
+"after": "",
+"note": "Quindici brani caricati in privato a febbraio 2019, con una copertina già pronta, ma mai pubblicati.",
+"eras": [],
+"songs": [
+{
+"k": "2bright",
+"v": "",
+"e": "Elegance",
+"s": 140
+},
+{
+"k": "2faced",
+"v": "",
+"e": "Elegance",
+"s": 173
+},
+{
+"k": "bankcallin",
+"v": "",
+"e": "Elegance",
+"s": 130
+},
+{
+"k": "bluegatorade",
+"v": "",
+"e": "Elegance",
+"s": 159
+},
+{
+"k": "bluegatorade",
+"v": "",
+"e": "Elegance",
+"s": 154
+},
+{
+"k": "cdg",
+"v": "",
+"e": "Elegance",
+"s": 138
+},
+{
+"k": "chemhigh",
+"v": "",
+"e": "Elegance",
+"s": 152
+},
+{
+"k": "fearful",
+"v": "",
+"e": "Elegance",
+"s": 147
+},
+{
+"k": "gotitback",
+"v": "",
+"e": "Elegance",
+"s": 181
+},
+{
+"k": "lavibes",
+"v": "",
+"e": "Elegance",
+"s": 125
+},
+{
+"k": "moneymunchies",
+"v": "",
+"e": "Elegance",
+"s": 224
+},
+{
+"k": "redflu",
+"v": "V1",
+"e": "Elegance",
+"s": 96
+},
+{
+"k": "saylessdomore",
+"v": "",
+"e": "Elegance",
+"s": 149
+},
+{
+"k": "stackup",
+"v": "",
+"e": "Elegance",
+"s": 150
+},
+{
+"k": "thatsy",
+"v": "",
+"e": "Elegance",
+"s": 121
+}
+],
+"u": "https://i1.sndcdn.com/artworks-000482152413-x6u8hb-original.jpg"
+},
+{
+"name": "Chemistry",
+"sub": "",
+"years": "2019",
+"after": "",
+"note": "Progetto di marzo 2019 rimasto privato; la stessa copertina è tornata a luglio su altri tre brani.",
+"eras": [],
+"songs": [
+{
+"k": "dontremember",
+"v": "",
+"e": "Elegance",
+"s": 121
+},
+{
+"k": "original",
+"v": "",
+"e": "Elegance",
+"s": 137
+},
+{
+"k": "getaway",
+"v": "",
+"e": "Elegance",
+"s": 153
+},
+{
+"k": "job",
+"v": "",
+"e": "Elegance",
+"s": 150
+},
+{
+"k": "chemhigh",
+"v": "",
+"e": "Elegance",
+"s": 152
+},
+{
+"k": "go4years",
+"v": "",
+"e": "Different Creature",
+"s": 136
+},
+{
+"k": "byebye",
+"v": "",
+"e": "Elegance",
+"s": 165
+},
+{
+"k": "number1wish",
+"v": "V2",
+"e": "Different Creature",
+"s": 155
+},
+{
+"k": "allmylife",
+"v": "",
+"e": "I'm So Me",
+"s": 176
+},
+{
+"k": "holdon",
+"v": "",
+"e": "I'm So Me",
+"s": 149
+},
+{
+"k": "howifelt",
+"v": "",
+"e": "I'm So Me",
+"s": 184
+}
+],
+"u": "https://i1.sndcdn.com/artworks-000497855595-pqkmwc-original.jpg"
+},
+{
+"name": "Alien EP",
+"sub": "",
+"years": "2019",
+"after": "",
+"note": "EP di sette brani rimasto privato, preparato una settimana dopo Chemistry.",
+"eras": [],
+"songs": [
+{
+"k": "cantwait",
+"v": "",
+"e": "Elegance",
+"s": 116
+},
+{
+"k": "calmdown",
+"v": "V1",
+"e": "Elegance",
+"s": 141
+},
+{
+"k": "switchit",
+"v": "",
+"e": "Elegance",
+"s": 124
+},
+{
+"k": "inmyhead",
+"v": "",
+"e": "Elegance",
+"s": 161
+},
+{
+"k": "steady",
+"v": "V1",
+"e": "Elegance",
+"s": 197
+},
+{
+"k": "number1wish",
+"v": "V2",
+"e": "Different Creature",
+"s": 155
+},
+{
+"k": "sinkedin",
+"v": "V2",
+"e": "Elegance",
+"s": 149
+}
+],
+"u": "https://i1.sndcdn.com/artworks-000501686244-z79kwe-original.jpg"
+},
+{
+"name": "Elegance",
+"sub": "",
+"years": "2019",
+"after": "",
+"note": "EP chiuso a maggio 2019 e rimasto privato. I fan lo hanno scoperto solo anni dopo.",
+"eras": [],
+"songs": [
+{
+"k": "drama",
+"v": "",
+"e": "Elegance",
+"s": 160
+},
+{
+"k": "popit",
+"v": "",
+"e": "Elegance",
+"s": 148
+},
+{
+"k": "job",
+"v": "",
+"e": "Elegance",
+"s": 150
+},
+{
+"k": "itsme",
+"v": "",
+"e": "Elegance",
+"s": 173
+},
+{
+"k": "runitbakk",
+"v": "",
+"e": "Elegance",
+"s": 164
+},
+{
+"k": "percten",
+"v": "",
+"e": "Elegance",
+"s": 151
+},
+{
+"k": "okok",
+"v": "",
+"e": "Elegance",
+"s": 155
+},
+{
+"k": "2much",
+"v": "",
+"e": "Elegance",
+"s": 166
+},
+{
+"k": "nosuchthin",
+"v": "",
+"e": "Elegance",
+"s": 140
+},
+{
+"k": "longtime",
+"v": "V1",
+"e": "Elegance",
+"s": 143
+},
+{
+"k": "longtime",
+"v": "V2",
+"e": "Elegance",
+"s": 142
+},
+{
+"k": "tiimeless",
+"v": "",
+"e": "Elegance",
+"s": 153
+},
+{
+"k": "donthavthis",
+"v": "",
+"e": "Elegance",
+"s": 167
+},
+{
+"k": "getit",
+"v": "V1",
+"e": "Different Creature",
+"s": 145
+},
+{
+"k": "sinkedin",
+"v": "V2",
+"e": "Elegance",
+"s": 149
+},
+{
+"k": "moneytall",
+"v": "V2",
+"e": "Elegance",
+"s": 192
+}
+],
+"u": "https://i1.sndcdn.com/artworks-000538798950-za758f-original.jpg"
+},
+{
+"name": "DC2",
+"sub": "Different Creature 2",
+"years": "2019-2020",
+"after": "",
+"note": "Seguito di Different Creature con Clibbo, saltato anche per problemi con l'etichetta.",
+"eras": [
+"DC2"
+],
+"songs": [],
+"u": "https://audio.unreleased.world/covers/yeat/dc2-6e67b0d548.jpg"
+},
+{
+"name": "Slime In Da City",
+"sub": "Con 2kthagoon e GojiBeanBryant",
+"years": "2018",
+"after": "",
+"note": "EP di gruppo con 2kthagoon e GojiBeanBryant: qualche brano registrato, ma il progetto non si è mai concretizzato.",
+"eras": [
+"Slime In Da City"
+],
+"songs": [],
+"u": "https://audio.unreleased.world/covers/yeat/slime-in-da-city-cd82e2f28b.jpg"
+},
+{
+"name": "Collaboration with SwagHollywood",
+"sub": "",
+"years": "2018",
+"after": "",
+"note": "EP a due con SwagHollywood, promesso sui social nel 2018 e rimasto incompiuto.",
+"eras": [
+"Collaboration with SwagHollywood"
+],
+"songs": [],
+"u": "https://audio.unreleased.world/covers/yeat/collaboration-with-swaghollywood-1094fae579.jpg"
+},
+{
+"name": "Super Sonic",
+"sub": "Con Danny Wolf",
+"years": "2018",
+"after": "",
+"note": "Mixtape con il produttore Danny Wolf, caricato solo in privato ad agosto 2018 e poi abbandonato.",
+"eras": [
+"Super Sonic"
+],
+"songs": [],
+"u": "https://audio.unreleased.world/covers/yeat/super-sonic-6c17b0cac8.jpg"
+}
+]

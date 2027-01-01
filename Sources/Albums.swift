@@ -168,6 +168,7 @@ struct AlbumsView: View {
                         NavigationLink { if exclusive { ExclusiveView(code: String(t.id.dropFirst())) } else if released { DiscView(name: t.album.name) } else { AlbumView(name: t.album.name) } } label: { tile(t) }.buttonStyle(.plain)
                     }
                 }
+                if !exclusive, !released { never }
                 }
             }
             .padding(16)
@@ -177,6 +178,30 @@ struct AlbumsView: View {
         .navigationTitle("Album")
         .toolbar { NavigationLink { StatsView() } label: { Label("Ascolti", systemImage: "clock") } }
         .overlay(alignment: .top) { StatusPill() }
+    }
+
+    /// Album cominciati e mai usciti.
+    @ViewBuilder private var never: some View {
+        let list = Scrapped.all.map { a in (a, library.songs.filter { a.has($0) }) }.filter { !$0.1.isEmpty }
+        if !list.isEmpty {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Mai usciti").font(.title2.bold())
+                Text("Album iniziati e poi lasciati").font(.subheadline).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 18).id("maiusciti")
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: size == .small ? 10 : 16, alignment: .top), count: size.columns), spacing: size == .small ? 16 : 22) {
+                ForEach(list, id: \.0.id) { a, songs in
+                    NavigationLink { ScrappedView(item: a) } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            ScrappedCover(item: a, songs: songs).padding(.bottom, 4)
+                            Text(a.name).font(size == .small ? .footnote.weight(.semibold) : size == .medium ? .headline : .title3.bold()).lineLimit(1)
+                            Text(a.years + (size == .small ? "" : " · " + (songs.count == 1 ? "1 canzone" : "\(songs.count) canzoni"))).font(size == .small ? .caption2 : .subheadline).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                        .contentShape(Rectangle())
+                    }.buttonStyle(.plain)
+                }
+            }
+        }
     }
 
     private func tile(_ t: Tile) -> some View {
