@@ -85,26 +85,36 @@ struct Splash: View {
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var gone = false
     @State private var removed = false
+    @State private var signed = false
 
     var body: some View {
         if !removed {
             ZStack {
                 Color.black
                 Image("Apertura").scaleEffect(gone && !still ? 1.08 : 1).accessibilityHidden(true)
+                VStack { Spacer(); Signature().padding(.bottom, 64).opacity(signed ? 1 : 0) }
             }
             .ignoresSafeArea()
             .opacity(gone ? 0 : 1)
             .allowsHitTesting(false)
             .task {
+                withAnimation(.easeOut(duration: 0.3)) { signed = true }
                 #if DEBUG
                 if ProcessInfo.processInfo.arguments.contains("apertura") { return }
                 #endif
-                try? await Task.sleep(nanoseconds: 700_000_000)
+                try? await Task.sleep(nanoseconds: 1_300_000_000)
                 withAnimation(.easeInOut(duration: 0.45)) { gone = true }
                 try? await Task.sleep(nanoseconds: 500_000_000)
                 removed = true
             }
         }
+    }
+}
+
+/// La firma: all'apertura e in fondo a Gestione.
+struct Signature: View {
+    var body: some View {
+        (Text("Made by ").foregroundColor(.white.opacity(0.6)) + Text("Sinisa").bold().foregroundColor(.white)).font(.callout).kerning(0.5)
     }
 }
 
@@ -233,6 +243,8 @@ struct RootView: View {
             }
             showPlayer = true
         case "scorri", "scorriprova": tab = 0; if library.songs.count > 2 { player.play(library.songs[1], in: library.songs) }
+        case "apri50", "apri75", "apri100": tab = 1; UserDefaults.standard.set(true, forKey: "sezioneAlbum"); UserDefaults.standard.set("medium", forKey: "misuraAlbum")
+        case "firma": tab = 3
         case "timer": player.sleep(minutes: 30); showPlayer = true
         case "cocoon": tab = 3; theme.use(era: "COCOON e nuove", base: "F1F1F3")
         case "colore": tab = 3; theme.use(era: "LYFESTYLE", base: "B9521A")
@@ -415,6 +427,7 @@ struct ToolsView: View {
     @State private var picking = false
 
     var body: some View {
+        ScrollViewReader { down in
         List {
             Group {
             Section("Raccolta") {
@@ -460,12 +473,17 @@ struct ToolsView: View {
             }
             }
             .listRowBackground(Color.white.opacity(0.08))
+            Section { Signature().frame(maxWidth: .infinity).padding(.vertical, 6) }.listRowBackground(Color.clear).id("firma")
         }
+        #if DEBUG
+        .task { if ProcessInfo.processInfo.arguments.contains("firma") { try? await Task.sleep(nanoseconds: 4_000_000_000); down.scrollTo("firma", anchor: .bottom) } }
+        #endif
         .glassPage()
         .navigationTitle("Gestione")
         .overlay(alignment: .top) { StatusPill() }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.folder, .audio], allowsMultipleSelection: true) { r in
             if case .success(let urls) = r { Task { await library.importItems(urls) } }
+        }
         }
     }
 

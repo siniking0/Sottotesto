@@ -136,6 +136,7 @@ struct AlbumsView: View {
     @AppStorage("sezioneEsclusive") private var exclusive = false
     @AppStorage("sezioneViaggio") private var journey = false
     @AppStorage("misuraAlbum") private var size = CoverSize.medium
+    @State private var open: Peek?
 
     private struct Tile: Identifiable {
         let id: String
@@ -166,7 +167,7 @@ struct AlbumsView: View {
                 }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: size == .small ? 10 : 16, alignment: .top), count: size.columns), spacing: size == .small ? 16 : 22) {
                     ForEach(tiles) { t in
-                        NavigationLink { if exclusive { ExclusiveView(code: String(t.id.dropFirst())) } else if released { DiscView(name: t.album.name) } else { AlbumView(name: t.album.name) } } label: { tile(t) }.buttonStyle(.plain)
+                        Button { open = Peek(kind: exclusive ? .only(String(t.id.dropFirst())) : released ? .disc(t.album.name) : .era(t.album.name)) } label: { tile(t) }.buttonStyle(.plain)
                     }
                 }
                 if !exclusive, !released { never }
@@ -178,6 +179,10 @@ struct AlbumsView: View {
         .glassPage()
         }
         .navigationTitle("Album")
+        .sheet(item: $open) { PeekSheet(item: $0) }
+        #if DEBUG
+        .task { if ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("apri") }) { try? await Task.sleep(nanoseconds: 4_000_000_000); open = Peek(kind: .disc("2 Alivë")) } }
+        #endif
         .toolbar { NavigationLink { StatsView() } label: { Label("Ascolti", systemImage: "clock") } }
         .overlay(alignment: .top) { StatusPill() }
     }
@@ -193,7 +198,7 @@ struct AlbumsView: View {
             .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 18).id("maiusciti")
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: size == .small ? 10 : 16, alignment: .top), count: size.columns), spacing: size == .small ? 16 : 22) {
                 ForEach(list, id: \.0.id) { a, songs in
-                    NavigationLink { ScrappedView(item: a) } label: {
+                    Button { open = Peek(kind: .never(a)) } label: {
                         VStack(alignment: .leading, spacing: 3) {
                             ScrappedCover(item: a, songs: songs).padding(.bottom, 4)
                             Text(a.name).font(size == .small ? .footnote.weight(.semibold) : size == .medium ? .headline : .title3.bold()).lineLimit(1)
@@ -305,9 +310,8 @@ struct AlbumView: View {
         FindIn(songs: all) {
         List {
             VStack(spacing: 14) {
-                AlbumCover(album: Album(name: name, songs: songs)).frame(maxWidth: 250)
-                VStack(spacing: 4) {
-                    Text(name).font(.title2.bold()).multilineTextAlignment(.center)
+                AlbumHead { AlbumCover(album: Album(name: name, songs: songs)) } info: {
+                    Text(name).font(.title2.bold())
                     Text(summary(all)).font(.subheadline).foregroundStyle(.secondary)
                     if !note.isEmpty { Text(note).font(.footnote).foregroundStyle(.orange) }
                 }

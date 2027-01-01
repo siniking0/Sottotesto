@@ -16,9 +16,8 @@ struct DiscView: View {
         FindIn(songs: songs + library.extras(name)) {
         List {
             VStack(spacing: 14) {
-                AlbumCover(album: Album(name: name, songs: songs)).frame(maxWidth: 230)
-                VStack(spacing: 4) {
-                    Text(name).font(.title2.bold()).multilineTextAlignment(.center)
+                AlbumHead(side: 230) { AlbumCover(album: Album(name: name, songs: songs)) } info: {
+                    Text(name).font(.title2.bold())
                     if let d = disc {
                         Text("Uscito il " + d.date).font(.subheadline).foregroundStyle(.secondary)
                         Text("Ne hai \(tracks.count - missing.count) su \(tracks.count)").font(.subheadline).foregroundStyle(.secondary)

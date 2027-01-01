@@ -66,10 +66,9 @@ struct ScrappedView: View {
         FindIn(songs: all) {
         List {
             VStack(spacing: 14) {
-                ScrappedCover(item: item, songs: songs).frame(maxWidth: 250)
-                VStack(spacing: 4) {
-                    Text(item.name).font(.title2.bold()).multilineTextAlignment(.center)
-                    if !item.sub.isEmpty { Text(item.sub).font(.headline).foregroundStyle(.secondary).multilineTextAlignment(.center) }
+                AlbumHead { ScrappedCover(item: item, songs: songs) } info: {
+                    Text(item.name).font(.title2.bold())
+                    if !item.sub.isEmpty { Text(item.sub).font(.headline).foregroundStyle(.secondary) }
                     Text("Mai uscito · " + item.years + " · " + (all.count == 1 ? "1 canzone" : "\(all.count) canzoni")).font(.subheadline).foregroundStyle(.secondary)
                 }
                 Text(item.note + (item.after.isEmpty ? "" : " Dopo è arrivato " + item.after + ".")).font(.subheadline).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
