@@ -15,8 +15,9 @@ jobs:
       fail-fast: false
       matrix:
         # "prima" compila il codice di partenza (la V11.5 piu' i soli casi di prova), "dopo" quello del ramo.
-        quando: [prima, dopo]
-    runs-on: macos-26
+        quando: [dopo]
+        mac: [macos-26, macos-15]
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -79,7 +80,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: steps.s.outputs.fare == 'si'
         with:
-          name: foto-${{ matrix.quando }}
+          name: foto-${{ matrix.quando }}-${{ matrix.mac }}
           path: foto
   # Un lavoro a parte: e' l'unico che puo' scrivere, e scrive solo le schermate su questo ramo.
   salva:

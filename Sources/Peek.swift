@@ -47,8 +47,9 @@ struct PeekSheet: View {
             }
         }
         .environment(\.peeking, true)
+        .overlay(alignment: .top) { NoticePill() }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if player.current != nil { MiniPlayer().onTapGesture { full = true } }
+            if player.current != nil { MiniPlayer().contextMenu { if let s = player.current { MarkMenu(song: s) } }.onTapGesture { full = true } }
         }
         .fullScreenCover(isPresented: $full) { PlayerView().tint(theme.color).preferredColorScheme(.dark) }
         .presentationDetents([.fraction(0.5), .fraction(0.75), .large], selection: $size)

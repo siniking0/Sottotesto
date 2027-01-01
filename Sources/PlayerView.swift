@@ -6,6 +6,8 @@ struct MiniPlayer: View {
     @EnvironmentObject var clock: Clock
     @State private var x: CGFloat = 0
     @State private var width: CGFloat = 1
+    /// Da che parte sta arrivando l'altra canzone: resta finche' la barra non e' tornata ferma.
+    @State private var side: CGFloat = 0
     /// La canzone sta gia' cambiando: un altro dito non conta.
     @State private var leaving = false
     @GestureState private var held = false
@@ -34,7 +36,7 @@ struct MiniPlayer: View {
     private var panels: [Panel] {
         guard let c = player.current else { return [] }
         var l = [Panel(id: c.id, song: c, slot: 0)]
-        if x != 0, let s = x < 0 ? player.after : player.before { l.append(Panel(id: s.id == c.id ? s.id + "|2" : s.id, song: s, slot: x < 0 ? 1 : -1)) }
+        if side != 0, let s = side > 0 ? player.after : player.before { l.append(Panel(id: s.id == c.id ? s.id + "|2" : s.id, song: s, slot: side)) }
         return l
     }
 
@@ -77,6 +79,7 @@ struct MiniPlayer: View {
                 let d = v.translation.width
                 // Prima della prima canzone non c'e' niente: la barra fa resistenza.
                 x = d > 0 && player.before == nil ? d / 5 : d
+                side = d < 0 ? 1 : -1
             }
             .onEnded { v in
                 guard !leaving, x != 0 else { return }
@@ -87,11 +90,18 @@ struct MiniPlayer: View {
             }
     }
 
-    private func back() { withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { x = 0 } }
+    private func back() {
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { x = 0 }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 450_000_000)
+            if x == 0, !leaving { side = 0 }
+        }
+    }
 
     private func change(next: Bool) {
         let was = player.current?.id
         leaving = true
+        side = next ? 1 : -1
         withAnimation(.easeOut(duration: 0.18)) { x = (next ? -1 : 1) * (width + 16) }
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 190_000_000)
@@ -100,6 +110,7 @@ struct MiniPlayer: View {
                 // Se intanto la canzone e' finita da sola, non se ne salta un'altra.
                 if player.current?.id == was { if next { player.next() } else { player.previous(skip: true) } }
                 x = 0
+                side = 0
                 leaving = false
             }
         }
@@ -111,7 +122,7 @@ struct MiniPlayer: View {
         let args = ProcessInfo.processInfo.arguments
         guard args.contains("scorri") || args.contains("scorriprova") else { return }
         try? await Task.sleep(nanoseconds: 3_000_000_000)
-        guard args.contains("scorriprova") else { x = -width * 0.5; return }
+        guard args.contains("scorriprova") else { side = 1; x = -width * 0.5; return }
         let a = player.current?.id, n = player.after?.id
         x = -40; change(next: true)
         try? await Task.sleep(nanoseconds: 4_000_000_000)
