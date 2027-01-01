@@ -136,7 +136,7 @@ struct AlbumsView: View {
     @AppStorage("sezioneEsclusive") private var exclusive = false
     @AppStorage("sezioneViaggio") private var journey = false
     @AppStorage("misuraAlbum") private var size = CoverSize.medium
-    @State private var open: Peek?
+    @State private var going: Place?
 
     private struct Tile: Identifiable {
         let id: String
@@ -167,7 +167,8 @@ struct AlbumsView: View {
                 }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: size == .small ? 10 : 16, alignment: .top), count: size.columns), spacing: size == .small ? 16 : 22) {
                     ForEach(tiles) { t in
-                        Button { open = Peek(kind: exclusive ? .only(String(t.id.dropFirst())) : released ? .disc(t.album.name) : .era(t.album.name)) } label: { tile(t) }.buttonStyle(.plain)
+                        let p = Place(kind: exclusive ? .only(String(t.id.dropFirst())) : released ? .disc : .era, album: t.album, info: t.info)
+                        tile(t).opens(p) { going = p }
                     }
                 }
                 if !exclusive, !released { never }
@@ -179,10 +180,7 @@ struct AlbumsView: View {
         .glassPage()
         }
         .navigationTitle("Album")
-        .sheet(item: $open) { PeekSheet(item: $0) }
-        #if DEBUG
-        .task { if ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("apri") }) { try? await Task.sleep(nanoseconds: 4_000_000_000); open = Peek(kind: .disc("2 Alivë")) } }
-        #endif
+        .navigationDestination(isPresented: Binding(get: { going != nil }, set: { if !$0 { going = nil } })) { if let p = going { p.page } }
         .toolbar { NavigationLink { StatsView() } label: { Label("Ascolti", systemImage: "clock") } }
         .overlay(alignment: .top) { StatusPill() }
     }
@@ -198,14 +196,14 @@ struct AlbumsView: View {
             .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 18).id("maiusciti")
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: size == .small ? 10 : 16, alignment: .top), count: size.columns), spacing: size == .small ? 16 : 22) {
                 ForEach(list, id: \.0.id) { a, songs in
-                    Button { open = Peek(kind: .never(a)) } label: {
+                    let n = a.years + " · " + (songs.count == 1 ? "1 canzone" : "\(songs.count) canzoni")
+                    let p = Place(kind: .never(a), album: Album(name: a.name, songs: songs), info: "Mai uscito · " + n)
                         VStack(alignment: .leading, spacing: 3) {
                             ScrappedCover(item: a, songs: songs).padding(.bottom, 4)
                             Text(a.name).font(size == .small ? .footnote.weight(.semibold) : size == .medium ? .headline : .title3.bold()).lineLimit(1)
                             Text(a.years + (size == .small ? "" : " · " + (songs.count == 1 ? "1 canzone" : "\(songs.count) canzoni"))).font(size == .small ? .caption2 : .subheadline).foregroundStyle(.secondary).lineLimit(1)
                         }
-                        .contentShape(Rectangle())
-                    }.buttonStyle(.plain)
+                        .opens(p) { going = p }
                 }
             }
         }
@@ -310,8 +308,9 @@ struct AlbumView: View {
         FindIn(songs: all) {
         List {
             VStack(spacing: 14) {
-                AlbumHead { AlbumCover(album: Album(name: name, songs: songs)) } info: {
-                    Text(name).font(.title2.bold())
+                AlbumCover(album: Album(name: name, songs: songs)).frame(maxWidth: 250)
+                VStack(spacing: 4) {
+                    Text(name).font(.title2.bold()).multilineTextAlignment(.center)
                     Text(summary(all)).font(.subheadline).foregroundStyle(.secondary)
                     if !note.isEmpty { Text(note).font(.footnote).foregroundStyle(.orange) }
                 }

@@ -136,6 +136,7 @@ struct RootView: View {
             page { FavoritesView() }.tabItem { Label("Preferiti", systemImage: "heart") }.tag(2)
             page { ToolsView() }.tabItem { Label("Gestione", systemImage: "slider.horizontal.3") }.tag(3)
         }
+        .overlay { PopLayer() }
         .overlay(alignment: .top) { NoticePill() }
         .fullScreenCover(isPresented: $showPlayer) { PlayerView().tint(theme.color).preferredColorScheme(.dark) }
         .onAppear {
@@ -243,7 +244,11 @@ struct RootView: View {
             }
             showPlayer = true
         case "scorri", "scorriprova": tab = 0; if library.songs.count > 2 { player.play(library.songs[1], in: library.songs) }
-        case "apri50", "apri75", "apri100": tab = 1; UserDefaults.standard.set(true, forKey: "sezioneAlbum"); UserDefaults.standard.set("medium", forKey: "misuraAlbum")
+        case "carta":
+            tab = 1; UserDefaults.standard.set(true, forKey: "sezioneAlbum"); UserDefaults.standard.set("medium", forKey: "misuraAlbum")
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            let l = library.released("2 Alivë")
+            Pop.shared.item = .init(place: Place(kind: .disc, album: Album(name: "2 Alivë", songs: l), info: "Prova"), from: CGRect(x: 16, y: 300, width: 170, height: 170), enter: {})
         case "firma": tab = 3
         case "timer": player.sleep(minutes: 30); showPlayer = true
         case "cocoon": tab = 3; theme.use(era: "COCOON e nuove", base: "F1F1F3")

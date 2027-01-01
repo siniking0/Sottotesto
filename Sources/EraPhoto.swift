@@ -116,18 +116,17 @@ struct EraLink: View {
     let item: EraItem
     let size: CGSize
     let bottom: CGFloat
+    let go: (Place) -> Void
     @State private var picking = false
     @State private var choice: PhotosPickerItem?
     @State private var failed = false
-    @State private var open: Peek?
 
     var body: some View {
         let name = item.album.name
         let photo = photos.full(name)
-        Button { open = Peek(kind: .home(name, disc: item.disc)) } label: {
-            EraPage(item: item, size: size, bottom: bottom, photo: photo, frame: photos.frame(name))
-        }
-            .buttonStyle(.plain)
+        let place = Place(kind: .home(disc: item.disc), album: item.album, info: [item.years, item.count].filter { !$0.isEmpty }.joined(separator: " · "))
+        EraPage(item: item, size: size, bottom: bottom, photo: photo, frame: photos.frame(name))
+            .opens(place) { go(place) }
             .overlay {
                 if photo == nil {
                     Button { picking = true } label: {
@@ -137,7 +136,6 @@ struct EraLink: View {
                     .buttonStyle(.plain).offset(y: -size.height * 0.1)
                 }
             }
-            .sheet(item: $open) { PeekSheet(item: $0) }
             .photosPicker(isPresented: $picking, selection: $choice, matching: .images)
             .onChange(of: choice) { i in
                 guard let i else { return }

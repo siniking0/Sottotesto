@@ -7,7 +7,7 @@ struct HomeView: View {
     @EnvironmentObject var news: NewsStore
     @EnvironmentObject var player: Player
     @AppStorage("ultimiAscolti") private var recent = Data()
-    @State private var open: Peek?
+    @State private var going: Place?
     let openNews: () -> Void
 
     var body: some View {
@@ -19,7 +19,7 @@ struct HomeView: View {
                     if eras.isEmpty {
                         if !library.busy { EmptyLibrary().padding(.horizontal, 16).padding(.top, safe.top + 80) }
                     } else {
-                        EraPager(eras: eras, start: start(eras), size: CGSize(width: g.size.width, height: g.size.height + safe.top + safe.bottom), bottom: safe.bottom + (player.current == nil ? 0 : 70))
+                        EraPager(eras: eras, start: start(eras), size: CGSize(width: g.size.width, height: g.size.height + safe.top + safe.bottom), bottom: safe.bottom + (player.current == nil ? 0 : 70), go: { going = $0 })
                     }
                     below
                 }
@@ -38,8 +38,8 @@ struct HomeView: View {
             .overlay(alignment: .top) { StatusPill() }
         }
         .background { Backdrop().ignoresSafeArea() }
-        .sheet(item: $open) { PeekSheet(item: $0) }
         .toolbar(.hidden, for: .navigationBar)
+        .navigationDestination(isPresented: Binding(get: { going != nil }, set: { if !$0 { going = nil } })) { if let p = going { p.page } }
         .task(id: library.songs.count) { await news.compare(library.songs) }
     }
 
@@ -102,7 +102,7 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 10) {
                 head("Fuori dalle ere")
                 ForEach(rest) { a in
-                    Button { open = Peek(kind: .era(a.name)) } label: {
+                    NavigationLink { AlbumView(name: a.name) } label: {
                         HStack {
                             Text(a.name).font(.headline)
                             Spacer()
@@ -166,6 +166,7 @@ struct EraPager: View {
     let start: String
     let size: CGSize
     let bottom: CGFloat
+    let go: (Place) -> Void
     @State private var at: String?
     @State private var ready = false
 
@@ -199,7 +200,7 @@ struct EraPager: View {
     }
 
     private func page(_ a: EraItem) -> some View {
-        EraLink(item: a, size: size, bottom: bottom)
+        EraLink(item: a, size: size, bottom: bottom, go: go)
             .frame(width: size.width, height: size.height)
     }
 }
