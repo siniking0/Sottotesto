@@ -464,8 +464,13 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         start(skipBroken: 0)
     }
 
-    func previous() {
-        if clock.time > 3 || (guest == nil && index == 0) { seek(0); return }
+    /// Quella che parte andando avanti e quella che torna andando indietro: la barra le mostra mentre scorri.
+    var after: Song? { waiting.first ?? (queue.indices.contains(index + 1) ? queue[index + 1] : queue.first) }
+    var before: Song? { guest != nil ? (queue.indices.contains(index) ? queue[index] : nil) : (queue.indices.contains(index - 1) ? queue[index - 1] : nil) }
+
+    /// skip: va subito a quella prima, senza ripartire da capo.
+    func previous(skip: Bool = false) {
+        if (!skip && clock.time > 3) || (guest == nil && index == 0) { seek(0); return }
         if guest != nil { guest = nil } else { index -= 1 }
         start(skipBroken: 0)
     }

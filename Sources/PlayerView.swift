@@ -1,26 +1,126 @@
 import SwiftUI
 
+/// La barra in basso. Col dito: verso sinistra la canzone dopo, verso destra quella prima.
 struct MiniPlayer: View {
     @EnvironmentObject var player: Player
     @EnvironmentObject var clock: Clock
+    @State private var x: CGFloat = 0
+    @State private var width: CGFloat = 1
+    /// La canzone sta gia' cambiando: un altro dito non conta.
+    @State private var leaving = false
+    @GestureState private var held = false
+
     var body: some View {
         HStack(spacing: 12) {
-            if let s = player.current { SongThumb(song: s, side: 40) }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(player.current?.title ?? "").font(.subheadline.weight(.semibold)).lineLimit(1)
-                Text(line).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            }
-            Spacer()
-            Button { player.toggle() } label: { Image(systemName: player.playing ? "pause.fill" : "play.fill").font(.title3).frame(width: 40, height: 40) }
+            strip
+            Button { player.toggle() } label: { Image(systemName: player.playing ? "pause.fill" : "play.fill").font(.title3).frame(width: 44, height: 44) }
                 .accessibilityLabel(player.playing ? "Pausa" : "Riproduci")
-            Button { player.next() } label: { Image(systemName: "forward.fill").font(.title3).frame(width: 40, height: 40) }
-                .accessibilityLabel("Successiva")
         }
-        .padding(.leading, 10).padding(.trailing, 8).padding(.vertical, 8)
+        .padding(.leading, 10).padding(.trailing, 8).padding(.vertical, 6)
         .glass(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .contentShape(Rectangle())
+        .highPriorityGesture(swipe)
+        // Se il sistema interrompe il dito, la barra torna a posto da sola.
+        .onChange(of: held) { h in if !h, !leaving, x != 0 { back() } }
         .padding(.horizontal, 10).padding(.bottom, 6)
+        #if DEBUG
+        .task { await sample() }
+        #endif
     }
+
+    private struct Panel: Identifiable { let id: String; let song: Song; let slot: CGFloat }
+
+    /// La canzone di adesso e, mentre scorri, quella che sta arrivando.
+    private var panels: [Panel] {
+        guard let c = player.current else { return [] }
+        var l = [Panel(id: c.id, song: c, slot: 0)]
+        if x != 0, let s = x < 0 ? player.after : player.before { l.append(Panel(id: s.id == c.id ? s.id + "|2" : s.id, song: s, slot: x < 0 ? 1 : -1)) }
+        return l
+    }
+
+    private var strip: some View {
+        Color.clear.frame(height: 44).frame(maxWidth: .infinity)
+            .overlay {
+                GeometryReader { g in
+                    ZStack(alignment: .leading) {
+                        ForEach(panels) { p in
+                            label(p).frame(width: g.size.width, height: 44, alignment: .leading)
+                                .offset(x: x + p.slot * (g.size.width + 16))
+                                .transition(.identity)
+                        }
+                    }
+                    .onAppear { width = g.size.width }
+                    .onChange(of: g.size.width) { width = $0 }
+                }
+            }
+            .clipped()
+            .accessibilityElement(children: .combine)
+            .accessibilityAction(named: "Successiva") { player.next() }
+            .accessibilityAction(named: "Precedente") { player.previous(skip: true) }
+    }
+
+    private func label(_ p: Panel) -> some View {
+        HStack(spacing: 12) {
+            SongThumb(song: p.song, side: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(p.song.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                Text(p.slot == 0 ? line : p.song.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+        }
+    }
+
+    private var swipe: some Gesture {
+        DragGesture(minimumDistance: 12)
+            .updating($held) { _, h, _ in h = true }
+            .onChanged { v in
+                guard !leaving, x != 0 || abs(v.translation.width) > abs(v.translation.height) else { return }
+                let d = v.translation.width
+                // Prima della prima canzone non c'e' niente: la barra fa resistenza.
+                x = d > 0 && player.before == nil ? d / 5 : d
+            }
+            .onEnded { v in
+                guard !leaving, x != 0 else { return }
+                let d = v.translation.width, far = v.predictedEndTranslation.width
+                // Tornare indietro col dito annulla, anche dopo aver superato il punto.
+                let go = d * far > 0 && (abs(d) > width * 0.35 || abs(far) > width * 0.7)
+                if go, d < 0 || player.before != nil { change(next: d < 0) } else { back() }
+            }
+    }
+
+    private func back() { withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { x = 0 } }
+
+    private func change(next: Bool) {
+        let was = player.current?.id
+        leaving = true
+        withAnimation(.easeOut(duration: 0.18)) { x = (next ? -1 : 1) * (width + 16) }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 190_000_000)
+            var t = Transaction(); t.disablesAnimations = true
+            withTransaction(t) {
+                // Se intanto la canzone e' finita da sola, non se ne salta un'altra.
+                if player.current?.id == was { if next { player.next() } else { player.previous(skip: true) } }
+                x = 0
+                leaving = false
+            }
+        }
+    }
+
+    #if DEBUG
+    /// Solo simulatore: la barra a meta' strada, oppure avanti e indietro con il controllo dell'esito.
+    private func sample() async {
+        let args = ProcessInfo.processInfo.arguments
+        guard args.contains("scorri") || args.contains("scorriprova") else { return }
+        try? await Task.sleep(nanoseconds: 3_000_000_000)
+        guard args.contains("scorriprova") else { x = -width * 0.5; return }
+        let a = player.current?.id, n = player.after?.id
+        x = -40; change(next: true)
+        try? await Task.sleep(nanoseconds: 4_000_000_000)
+        let b = player.current?.id, t = clock.time, p = player.before?.id
+        x = 40; change(next: false)
+        try? await Task.sleep(nanoseconds: 1_000_000_000)
+        try? "avanti \(b == n && b != a) indietro \(player.current?.id == a && p == a) dopo \(Int(t)) secondi, barra ferma \(x == 0 && !leaving)".write(to: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("esito.txt"), atomically: true, encoding: .utf8)
+    }
+    #endif
 
     private var line: String {
         if let i = player.lyrics.index(at: clock.time), !player.lyrics.lines[i].text.isEmpty { return player.lyrics.lines[i].text }
