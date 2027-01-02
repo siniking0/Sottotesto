@@ -86,11 +86,21 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     func sleepAfterSong() { sleep(minutes: nil); sleepAtEnd = true }
 
-    /// Negli ultimi 10 secondi il volume scende, poi pausa.
+    /// Negli ultimi 10 secondi il volume scende, poi pausa. Con un testo a tempo prima finisce la riga.
     private func checkSleep(_ a: AVAudioPlayer) {
         guard let end = sleepAt else { return }
-        let left = end.timeIntervalSinceNow
-        if left <= 0 { sleepAt = nil; pause(); a.volume = 1 } else if left < 10 { a.volume = Float(left / 10) }
+        var left = end.timeIntervalSinceNow
+        // Il punto della canzone in cui scade il timer: se li' si canta, si arriva alla riga dopo.
+        if let stop = lineEnd(a.currentTime + left) { left = stop - a.currentTime }
+        if left <= 0 { sleepAt = nil; pause(); a.volume = 1 } else { a.volume = left < 10 ? Float(left / 10) : 1 }
+    }
+
+    /// Quando finisce la riga cantata in quel punto. Nil se non c'e' un testo a tempo, se li' nessuno canta o se manca piu' di 12 secondi.
+    private func lineEnd(_ point: Double) -> Double? {
+        // Punto sotto zero: la canzone e' partita a timer gia' scaduto, non si aspetta.
+        guard point >= 0, lyrics.isSynced, let now = lyrics.lines.last(where: { ($0.time ?? .infinity) <= point }), !now.text.isEmpty,
+              let next = lyrics.lines.first(where: { ($0.time ?? -1) > point })?.time, next - point <= 12 else { return nil }
+        return next
     }
 
     /// Scaduto mentre era in pausa: non deve fermare la musica appena riparte.
@@ -101,6 +111,8 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
     /// Rimessa solo una parte dell'elenco: quello intero su disco non si tocca finche' non premi play.
     private var partial = false
     private var savedAt = 0.0
+    /// Dove ti eri fermato e quando: dopo una chiamata o una pausa lunga si riparte da capo frase.
+    private var stopped: (at: Double, when: Date)?
 
     /// Ricorda canzone e minuto, per riaprire l'app da qui.
     func savePoint() {
@@ -238,6 +250,7 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         guard queue.indices.contains(index) else { return }
         let song = guest ?? queue[index]
         dropOldSleep()
+        stopped = nil
         stats.close()
         audio?.stop()
         audio = nil
@@ -410,7 +423,15 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         start(skipBroken: 0, paused: paused, at: same ? p?["t"] as? Double ?? 0 : 0)
     }
 
+    /// Inizio della riga che si stava cantando. Solo con un testo a tempo, e non se la riga e' lontana.
+    private func lineStart(_ now: Double) -> Double? {
+        guard lyrics.isSynced, let l = lyrics.lines.last(where: { ($0.time ?? .infinity) <= now }),
+              !l.text.isEmpty, let t = l.time, now - t < 10 else { return nil }
+        return max(0, t)
+    }
+
     func pause() {
+        if playing, let a = audio { stopped = (a.currentTime, Date()) }
         audio?.pause()
         playing = false
         timer?.invalidate()
@@ -424,6 +445,12 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         dropOldSleep()
         try? AVAudioSession.sharedInstance().setActive(true)
         a.volume = 1
+        // Se nel frattempo hai spostato il punto, resta dove l'hai messo.
+        if let s = stopped, Date().timeIntervalSince(s.when) > 30, abs(a.currentTime - s.at) < 0.5, let t = lineStart(a.currentTime) {
+            a.currentTime = t
+            clock.time = t
+        }
+        stopped = nil
         a.play()
         playing = true
         if untouched, let s = current { begun(s) }
@@ -527,7 +554,11 @@ final class Player: NSObject, ObservableObject, AVAudioPlayerDelegate {
         Task { @MainActor in
             if type == AVAudioSession.InterruptionType.began.rawValue {
                 self.resumeAfterCall = self.playing
-                if self.playing { self.pause() }
+                if self.playing {
+                    self.pause()
+                    // Dopo una chiamata si riparte da capo frase anche se e' durata poco.
+                    self.stopped?.when = .distantPast
+                }
             } else if self.resumeAfterCall, AVAudioSession.InterruptionOptions(rawValue: opts).contains(.shouldResume) {
                 self.resume()
             }

@@ -94,7 +94,7 @@ private struct PopCard: View {
 
     var body: some View {
         GeometryReader { g in
-            let full = CGSize(width: min(g.size.width - 32, 480), height: min(g.size.height * 0.72, 680))
+            let full = CGSize(width: min(g.size.width - 56, 440), height: min(g.size.height * 0.6, 580))
             let now = open || still ? full : item.from.size
             let at = open || still ? CGPoint(x: g.size.width / 2, y: g.size.height / 2) : CGPoint(x: item.from.midX, y: item.from.midY)
             let shape = RoundedRectangle(cornerRadius: open ? 32 : 12, style: .continuous)
