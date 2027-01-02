@@ -1,20 +1,19 @@
 # Novita' dal tracker
 
-Ultimo controllo: 2027-01-01. Elenco versione 18, 2948 voci.
+Ultimo controllo: 2027-01-02. Elenco versione 19, 2949 voci.
 
 ## Diventate ascoltabili negli ultimi 7 giorni
 
 - Tomorrow (We Us) · 2:40 · Snippet · High Quality
 - KING 2 MY THRONE (2093) · 3:05 · Tagged · CD Quality
 - 1st time (4L) · creata 25 mag 2021 · 2:11 · Full · High Quality
-- 1093 [V3] (2093) · creata feb 2024 · 2:36 · OG File · Lossless
-- bought the earth [V2] (2093) · creata feb 2024 · 2:58 · OG File · Lossless
-- keep pushin [V2] (2093) · creata feb 2024 · 2:46 · OG File · Lossless
-- Lyfestyle [V4] (2093) · creata feb 2024 · 3:56 · OG File · Lossless
-- mr.inbetweenit [V2] (2093) · creata feb 2024 · 3:18 · OG File · Lossless
-- Psycho CEO [V3] (2093) · creata feb 2024 · 3:45 · OG File · Lossless
-- psychocaine [V2] (2093) · creata feb 2024 · 2:46 · OG File · Lossless
-- stand on it [V4] (2093) · creata feb 2024 · 3:00 · OG File · Lossless
+
+## Cambiamenti del 2027-01-02
+
+### Voci nuove: 1
+
+- Placeholder (Ongoing) · Rumored · Not Available
+
 
 ## Cambiamenti del 2027-01-01
 
